@@ -2,251 +2,653 @@
 
 - **System Standard**: `50.0 Hz` nominal, `49.50 Hz` contingency security threshold
 - **Loaded Scenarios**: `750` (`synthetic_fallback=False`)
-- **Validation-Selected Best Regressor**: `linear` (`best_regressor.joblib`)
+- **Validation-Selected Best Regressor**: `mlp` (`best_regressor.joblib`)
 - **Proposed Nonlinear Regressor**: `gbdt` (`gbdt.joblib`)
-- **Validation-Selected Best Classifier**: `calibrated_gb_platt` (`calibrated_gb.joblib`)
-- **Loaded Model Artifacts**: `['analytical', 'best_classifier', 'best_regressor', 'calibrated_gb', 'calibrated_gb_iso', 'calibrated_gb_platt', 'dt', 'dt_clf', 'gbdt', 'gbdt_clf', 'lgbm', 'lgbm_clf', 'linear', 'logistic_clf', 'mean', 'rf', 'rf_clf']`
+- **Validation-Selected Best Classifier**: `calibrated_ridge_platt` (`calibrated_gb.joblib`)
+- **Loaded Model Artifacts**: `['analytical', 'best_classifier', 'best_regressor', 'calibrated_gb', 'calibrated_gb_iso', 'calibrated_gb_platt', 'calibrated_ridge', 'calibrated_ridge_iso', 'calibrated_ridge_platt', 'dt', 'dt_clf', 'gbdt', 'gbdt_clf', 'lgbm', 'lgbm_clf', 'linear', 'logistic_clf', 'mean', 'mlp', 'physics_sfr', 'rf', 'rf_clf', 'svr']`
 
 ## 1. Observation Window Sensitivity ($T_{\text{obs}} \in [0.5, 2.0]$ s — Proposed GBDT + Calibrated GBDT)
 
 ### 1A. Held-Out ID Test (`N = 52`, 100% Strictly Pre-Nadir)
 | window_obs | mae | rmse | r2 | f1 | ece | evaluation_population | n_causal | n_eligible | n_excluded | n_total | causal_valid_ratio | excluded_scenario_ids | t_lead | t_lead_median | t_lead_min | bias | median_ae | p95_ae | precision | recall | pr_auc | roc_auc | brier_score | fnr | fpr_secure | fnr_insecure | missed_insecure_count | mae_raw | rmse_raw | f1_raw |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.5000 | 0.0124 | 0.0167 | 0.9956 | 1.0000 | 0.0457 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.7942 | 1.7800 | 1.5800 | -0.0031 | 0.0086 | 0.0366 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0115 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0124 | 0.0167 | 1.0000 |
-| 1.0000 | 0.0077 | 0.0113 | 0.9980 | 0.9767 | 0.0267 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.2942 | 1.2800 | 1.0800 | 0.0014 | 0.0059 | 0.0179 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0141 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0077 | 0.0113 | 0.9767 |
-| 1.5000 | 0.0069 | 0.0118 | 0.9978 | 1.0000 | 0.0441 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.7942 | 0.7800 | 0.5800 | -0.0001 | 0.0046 | 0.0188 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0112 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0069 | 0.0118 | 1.0000 |
-| 2.0000 | 0.0074 | 0.0136 | 0.9971 | 0.9767 | 0.0258 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.2942 | 0.2800 | 0.0800 | 0.0023 | 0.0041 | 0.0232 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0172 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0074 | 0.0136 | 0.9767 |
+| 0.5000 | 0.0123 | 0.0167 | 0.9956 | 1.0000 | 0.0463 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.7945 | 1.7864 | 1.5727 | -0.0033 | 0.0086 | 0.0366 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0118 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0123 | 0.0167 | 1.0000 |
+| 1.0000 | 0.0081 | 0.0122 | 0.9976 | 0.9767 | 0.0282 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.2945 | 1.2864 | 1.0727 | 0.0014 | 0.0063 | 0.0178 | 0.9545 | 1.0000 | 0.9955 | 0.9969 | 0.0170 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0081 | 0.0122 | 0.9767 |
+| 1.5000 | 0.0071 | 0.0122 | 0.9976 | 1.0000 | 0.0440 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.7945 | 0.7864 | 0.5727 | -0.0001 | 0.0044 | 0.0198 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0111 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0071 | 0.0122 | 1.0000 |
+| 2.0000 | 0.0074 | 0.0135 | 0.9971 | 0.9767 | 0.0253 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.2945 | 0.2864 | 0.0727 | 0.0022 | 0.0042 | 0.0227 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0170 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0074 | 0.0135 | 0.9767 |
 
 ### 1B. Held-Out OOD Test (`window_specific_causal`: non-causal `2.0 s` cases excluded)
 | window_obs | mae | rmse | r2 | f1 | ece | evaluation_population | n_causal | n_eligible | n_excluded | n_total | causal_valid_ratio | excluded_scenario_ids | t_lead | t_lead_median | t_lead_min | bias | median_ae | p95_ae | precision | recall | pr_auc | roc_auc | brier_score | fnr | fpr_secure | fnr_insecure | missed_insecure_count | mae_raw | rmse_raw | f1_raw |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.5000 | 0.0279 | 0.0621 | 0.9664 | 0.9831 | 0.0319 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 1.7749 | 1.7800 | 1.2800 | 0.0094 | 0.0107 | 0.1180 | 0.9831 | 0.9831 | 0.9988 | 0.9993 | 0.0161 | 0.0169 | 0.0169 | 0.0099 | 3 | 0.0279 | 0.0621 | 0.9831 |
-| 1.0000 | 0.0184 | 0.0533 | 0.9753 | 0.9860 | 0.0224 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 1.2749 | 1.2800 | 0.7800 | 0.0106 | 0.0062 | 0.0559 | 0.9778 | 0.9944 | 0.9998 | 0.9999 | 0.0086 | 0.0056 | 0.0056 | 0.0132 | 4 | 0.0184 | 0.0533 | 0.9860 |
-| 1.5000 | 0.0218 | 0.0580 | 0.9707 | 0.9943 | 0.0304 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 0.7749 | 0.7800 | 0.2800 | 0.0083 | 0.0067 | 0.0874 | 1.0000 | 0.9887 | 0.9999 | 0.9999 | 0.0100 | 0.0113 | 0.0113 | 0.0000 | 0 | 0.0218 | 0.0580 | 0.9943 |
-| 2.0000 | 0.0229 | 0.0610 | 0.9679 | 0.9861 | 0.0346 | window_specific_causal | 472 | 472 | 8 | 480 | 0.9833 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren30_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen38_loss332_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.2812 | 0.2800 | 0.0200 | 0.0100 | 0.0073 | 0.0909 | 0.9725 | 1.0000 | 0.9999 | 0.9999 | 0.0122 | 0.0000 | 0.0000 | 0.0169 | 5 | 0.0229 | 0.0610 | 0.9861 |
+| 0.5000 | 0.0283 | 0.0649 | 0.9636 | 0.9858 | 0.0332 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 1.7790 | 1.7853 | 1.2757 | 0.0101 | 0.0108 | 0.1230 | 0.9886 | 0.9831 | 0.9989 | 0.9993 | 0.0162 | 0.0169 | 0.0169 | 0.0066 | 2 | 0.0283 | 0.0649 | 0.9858 |
+| 1.0000 | 0.0190 | 0.0563 | 0.9726 | 0.9860 | 0.0239 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 1.2790 | 1.2853 | 0.7757 | 0.0106 | 0.0063 | 0.0604 | 0.9778 | 0.9944 | 0.9999 | 0.9999 | 0.0083 | 0.0056 | 0.0056 | 0.0132 | 4 | 0.0190 | 0.0563 | 0.9860 |
+| 1.5000 | 0.0225 | 0.0612 | 0.9676 | 0.9943 | 0.0306 | window_specific_causal | 480 | 480 | 0 | 480 | 1.0000 |  | 0.7790 | 0.7853 | 0.2757 | 0.0092 | 0.0067 | 0.0871 | 1.0000 | 0.9887 | 0.9999 | 0.9999 | 0.0100 | 0.0113 | 0.0113 | 0.0000 | 0 | 0.0225 | 0.0612 | 0.9943 |
+| 2.0000 | 0.0234 | 0.0637 | 0.9652 | 0.9861 | 0.0344 | window_specific_causal | 474 | 474 | 6 | 480 | 0.9875 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.2843 | 0.2861 | 0.0046 | 0.0102 | 0.0072 | 0.0945 | 0.9725 | 1.0000 | 0.9999 | 0.9999 | 0.0121 | 0.0000 | 0.0000 | 0.0168 | 5 | 0.0234 | 0.0637 | 0.9861 |
 
 ### 1C. Held-Out OOD Test (`common_causal_intersection` across all 4 windows)
 | window_obs | mae | rmse | r2 | f1 | ece | evaluation_population | n_causal | n_eligible | n_excluded | n_total | causal_valid_ratio | excluded_scenario_ids | t_lead | t_lead_median | t_lead_min | bias | median_ae | p95_ae | precision | recall | pr_auc | roc_auc | brier_score | fnr | fpr_secure | fnr_insecure | missed_insecure_count | mae_raw | rmse_raw | f1_raw |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.5000 | 0.0272 | 0.0618 | 0.9670 | 0.9831 | 0.0331 | common_causal_intersection | 472 | 472 | 8 | 480 | 0.9833 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren30_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen38_loss332_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 1.7812 | 1.7800 | 1.5200 | 0.0103 | 0.0102 | 0.1170 | 0.9831 | 0.9831 | 0.9988 | 0.9993 | 0.0162 | 0.0169 | 0.0169 | 0.0102 | 3 | 0.0272 | 0.0618 | 0.9831 |
-| 1.0000 | 0.0184 | 0.0537 | 0.9752 | 0.9860 | 0.0226 | common_causal_intersection | 472 | 472 | 8 | 480 | 0.9833 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren30_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen38_loss332_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 1.2812 | 1.2800 | 1.0200 | 0.0110 | 0.0061 | 0.0588 | 0.9778 | 0.9944 | 0.9998 | 0.9999 | 0.0087 | 0.0056 | 0.0056 | 0.0136 | 4 | 0.0184 | 0.0537 | 0.9860 |
-| 1.5000 | 0.0218 | 0.0584 | 0.9706 | 0.9943 | 0.0307 | common_causal_intersection | 472 | 472 | 8 | 480 | 0.9833 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren30_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen38_loss332_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.7812 | 0.7800 | 0.5200 | 0.0087 | 0.0065 | 0.0877 | 1.0000 | 0.9887 | 0.9999 | 0.9999 | 0.0102 | 0.0113 | 0.0113 | 0.0000 | 0 | 0.0218 | 0.0584 | 0.9943 |
-| 2.0000 | 0.0229 | 0.0610 | 0.9679 | 0.9861 | 0.0346 | common_causal_intersection | 472 | 472 | 8 | 480 | 0.9833 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren30_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen38_loss332_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.2812 | 0.2800 | 0.0200 | 0.0100 | 0.0073 | 0.0909 | 0.9725 | 1.0000 | 0.9999 | 0.9999 | 0.0122 | 0.0000 | 0.0000 | 0.0169 | 5 | 0.0229 | 0.0610 | 0.9861 |
+| 0.5000 | 0.0277 | 0.0646 | 0.9642 | 0.9858 | 0.0343 | common_causal_intersection | 474 | 474 | 6 | 480 | 0.9875 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 1.7843 | 1.7861 | 1.5046 | 0.0108 | 0.0108 | 0.1190 | 0.9886 | 0.9831 | 0.9989 | 0.9993 | 0.0162 | 0.0169 | 0.0169 | 0.0067 | 2 | 0.0277 | 0.0646 | 0.9858 |
+| 1.0000 | 0.0191 | 0.0566 | 0.9726 | 0.9860 | 0.0240 | common_causal_intersection | 474 | 474 | 6 | 480 | 0.9875 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 1.2843 | 1.2861 | 1.0046 | 0.0109 | 0.0062 | 0.0606 | 0.9778 | 0.9944 | 0.9999 | 0.9999 | 0.0084 | 0.0056 | 0.0056 | 0.0135 | 4 | 0.0191 | 0.0566 | 0.9860 |
+| 1.5000 | 0.0225 | 0.0615 | 0.9675 | 0.9943 | 0.0307 | common_causal_intersection | 474 | 474 | 6 | 480 | 0.9875 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.7843 | 0.7861 | 0.5046 | 0.0095 | 0.0067 | 0.0882 | 1.0000 | 0.9887 | 0.9999 | 0.9999 | 0.0101 | 0.0113 | 0.0113 | 0.0000 | 0 | 0.0225 | 0.0615 | 0.9943 |
+| 2.0000 | 0.0234 | 0.0637 | 0.9652 | 0.9861 | 0.0344 | common_causal_intersection | 474 | 474 | 6 | 480 | 0.9875 | scen_gen31_loss573_ren10_ld120_000;scen_gen32_loss650_ren10_ld120_000;scen_gen32_loss650_ren20_ld120_000;scen_gen35_loss650_ren40_ld120_000;scen_gen39_loss1000_ren40_ld110_000;scen_gen39_loss700_ren40_ld120_000 | 0.2843 | 0.2861 | 0.0046 | 0.0102 | 0.0072 | 0.0945 | 0.9725 | 1.0000 | 0.9999 | 0.9999 | 0.0121 | 0.0000 | 0.0000 | 0.0168 | 5 | 0.0234 | 0.0637 | 0.9861 |
 
-### 1D. Validation-Selected Regressor (`linear`) Window Sensitivity (ID Test)
+### 1D. Ridge Linear Regressor Window Sensitivity (ID Test)
 | window_obs | mae | rmse | r2 | f1 | ece | evaluation_population | n_causal | n_eligible | n_excluded | n_total | causal_valid_ratio | excluded_scenario_ids | t_lead | t_lead_median | t_lead_min | bias | median_ae | p95_ae | precision | recall | pr_auc | roc_auc | brier_score | fnr | fpr_secure | fnr_insecure | missed_insecure_count | mae_raw | rmse_raw | f1_raw |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.5000 | 0.0063 | 0.0093 | 0.9986 | 1.0000 | 0.0457 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.7942 | 1.7800 | 1.5800 | -0.0009 | 0.0043 | 0.0206 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0115 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0063 | 0.0093 | 1.0000 |
-| 1.0000 | 0.0034 | 0.0046 | 0.9997 | 0.9767 | 0.0267 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.2942 | 1.2800 | 1.0800 | -0.0004 | 0.0023 | 0.0095 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0141 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0034 | 0.0046 | 0.9767 |
-| 1.5000 | 0.0030 | 0.0044 | 0.9997 | 1.0000 | 0.0441 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.7942 | 0.7800 | 0.5800 | -0.0004 | 0.0023 | 0.0086 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0112 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0030 | 0.0044 | 1.0000 |
-| 2.0000 | 0.0026 | 0.0037 | 0.9998 | 0.9767 | 0.0258 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.2942 | 0.2800 | 0.0800 | -0.0002 | 0.0019 | 0.0068 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0172 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0026 | 0.0037 | 0.9767 |
+| 0.5000 | 0.0063 | 0.0093 | 0.9986 | 1.0000 | 0.0463 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.7945 | 1.7864 | 1.5727 | -0.0009 | 0.0043 | 0.0206 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0118 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0063 | 0.0093 | 1.0000 |
+| 1.0000 | 0.0031 | 0.0042 | 0.9997 | 0.9767 | 0.0282 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 1.2945 | 1.2864 | 1.0727 | -0.0003 | 0.0023 | 0.0092 | 0.9545 | 1.0000 | 0.9955 | 0.9969 | 0.0170 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0031 | 0.0042 | 0.9767 |
+| 1.5000 | 0.0030 | 0.0044 | 0.9997 | 1.0000 | 0.0440 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.7945 | 0.7864 | 0.5727 | -0.0004 | 0.0023 | 0.0086 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0111 | 0.0000 | 0.0000 | 0.0000 | 0 | 0.0030 | 0.0044 | 1.0000 |
+| 2.0000 | 0.0026 | 0.0037 | 0.9998 | 0.9767 | 0.0253 | window_specific_causal | 52 | 52 | 0 | 52 | 1.0000 |  | 0.2945 | 0.2864 | 0.0727 | -0.0002 | 0.0019 | 0.0068 | 0.9545 | 1.0000 | 1.0000 | 1.0000 | 0.0170 | 0.0000 | 0.0000 | 0.0323 | 1 | 0.0026 | 0.0037 | 0.9767 |
 
 ## 2. Out-of-Distribution Generalization (ID Held-Out Test vs OOD-RES / Load / Combined)
 
 ### 2A. Proposed GBDT + Calibrated GBDT
 | Regime | N | MAE (Hz) | RMSE (Hz) | Bias (Hz) | P95 AE (Hz) | R2 | F1 | PR-AUC | Brier | ECE | FNR_insecure | Missed_Insecure | Interval_Hz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ID Held-Out Test | 52 | 0.0077 | 0.0113 | 0.0014 | 0.0179 | 0.9980 | 0.9767 | 1.0000 | 0.0141 | 0.0267 | 0.0323 | 1 | 0.6616 |
-| OOD-RES (40-50%) | 180 | 0.0267 | 0.0720 | 0.0191 | 0.1271 | 0.9593 | 1.0000 | 1.0000 | 0.0055 | 0.0216 | 0.0000 | 0 | 0.7428 |
-| OOD-Load (0.80, 1.20) | 180 | 0.0078 | 0.0105 | 0.0006 | 0.0201 | 0.9981 | 0.9792 | 0.9996 | 0.0118 | 0.0263 | 0.0353 | 3 | 0.6671 |
-| OOD-Combined (RES + Load) | 120 | 0.0217 | 0.0584 | 0.0128 | 0.0659 | 0.9707 | 0.9851 | 1.0000 | 0.0084 | 0.0250 | 0.0115 | 1 | 0.7272 |
-| OOD-All | 480 | 0.0184 | 0.0533 | 0.0106 | 0.0559 | 0.9753 | 0.9860 | 0.9998 | 0.0086 | 0.0224 | 0.0132 | 4 | 0.7105 |
+| ID Held-Out Test | 52 | 0.0081 | 0.0122 | 0.0014 | 0.0178 | 0.9976 | 0.9767 | 0.9955 | 0.0170 | 0.0282 | 0.0323 | 1 | 0.0568 |
+| OOD-RES (40-50%) | 180 | 0.0279 | 0.0754 | 0.0196 | 0.1307 | 0.9558 | 1.0000 | 1.0000 | 0.0057 | 0.0219 | 0.0000 | 0 | 0.0919 |
+| OOD-Load (0.80, 1.20) | 180 | 0.0078 | 0.0105 | 0.0004 | 0.0205 | 0.9981 | 0.9792 | 0.9997 | 0.0110 | 0.0301 | 0.0353 | 3 | 0.0617 |
+| OOD-Combined (RES + Load) | 120 | 0.0226 | 0.0630 | 0.0124 | 0.0663 | 0.9664 | 0.9851 | 1.0000 | 0.0082 | 0.0246 | 0.0115 | 1 | 0.0968 |
+| OOD-All | 480 | 0.0190 | 0.0563 | 0.0106 | 0.0604 | 0.9726 | 0.9860 | 0.9999 | 0.0083 | 0.0239 | 0.0132 | 4 | 0.0818 |
 
 | Metric | ID Held-Out Test (10-30%) | OOD Test (40-50% / Load Shift) | Generalization Gap |
 | --- | --- | --- | --- |
-| MAE | 0.0077 | 0.0184 | 0.0107 |
-| RMSE | 0.0113 | 0.0533 | 0.0420 |
+| MAE | 0.0081 | 0.0190 | 0.0109 |
+| RMSE | 0.0122 | 0.0563 | 0.0441 |
 | BIAS | 0.0014 | 0.0106 | 0.0092 |
-| P95_AE | 0.0179 | 0.0559 | 0.0380 |
-| R2 | 0.9980 | 0.9753 | -0.0227 |
+| P95_AE | 0.0178 | 0.0604 | 0.0426 |
+| R2 | 0.9976 | 0.9726 | -0.0250 |
 | F1 | 0.9767 | 0.9860 | -0.0093 |
-| PR_AUC | 1.0000 | 0.9998 | -0.0002 |
-| ECE | 0.0267 | 0.0224 | -0.0043 |
-| BRIER_SCORE | 0.0141 | 0.0086 | -0.0055 |
+| PR_AUC | 0.9955 | 0.9999 | 0.0044 |
+| ECE | 0.0282 | 0.0239 | -0.0043 |
+| BRIER_SCORE | 0.0170 | 0.0083 | -0.0087 |
 | FNR_INSECURE | 0.0323 | 0.0132 | -0.0191 |
 
 - **Partition Protocol**: `metadata_partitions` (train=148, val=70, held-out test=52)
 - **ID Scenarios**: 270 (evaluated strictly on 52 held-out test)
 - **OOD Scenarios**: 480 (RES=180, Load=180, Combined=120)
 - **Distribution Shift Detected**: True
-- **Generalization Gap (Delta MAE)**: 0.0107 Hz
+- **Generalization Gap (Delta MAE)**: 0.0109 Hz
 
-### 2B. Validation-Selected `linear` vs Proposed `gbdt` Across OOD Regimes
-| Regime | N | Validation_Selected_Ridge_MAE_Hz | Validation_Selected_Ridge_RMSE_Hz | Validation_Selected_Ridge_R2 | Proposed_GBDT_MAE_Hz | Proposed_GBDT_RMSE_Hz | Proposed_GBDT_R2 | Calibrated_GBDT_F1 | Calibrated_GBDT_FNR_Insecure |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ID Held-Out Test | 52 | 0.0034 | 0.0046 | 0.9997 | 0.0077 | 0.0113 | 0.9980 | 0.9767 | 0.0323 |
-| OOD-RES (40-50%) | 180 | 0.0054 | 0.0076 | 0.9995 | 0.0267 | 0.0720 | 0.9593 | 1.0000 | 0.0000 |
-| OOD-Load (0.80, 1.20) | 180 | 0.0046 | 0.0070 | 0.9992 | 0.0078 | 0.0105 | 0.9981 | 0.9792 | 0.0353 |
-| OOD-Combined (RES + Load) | 120 | 0.0069 | 0.0096 | 0.9992 | 0.0217 | 0.0584 | 0.9707 | 0.9851 | 0.0115 |
-| OOD-All | 480 | 0.0054 | 0.0080 | 0.9994 | 0.0184 | 0.0533 | 0.9753 | 0.9860 | 0.0132 |
+### 2B. Validation-Selected `mlp`, `physics_sfr`, `gbdt`, and Calibrated Ridge vs. Calibrated GBDT Across OOD Regimes
+| Regime | N | Validation_Selected_Ridge_MAE_Hz | Validation_Selected_Ridge_RMSE_Hz | Validation_Selected_Ridge_R2 | Proposed_GBDT_MAE_Hz | Proposed_GBDT_RMSE_Hz | Proposed_GBDT_R2 | Calibrated_GBDT_F1 | Calibrated_GBDT_FNR_Insecure | Calibrated_GBDT_Brier | Calibrated_GBDT_ECE | Calibrated_GBDT_Missed_Insecure | Physics_SFR_MAE_Hz | Physics_SFR_RMSE_Hz | Physics_SFR_R2 | Calibrated_Ridge_Platt_F1 | Calibrated_Ridge_Platt_Brier | Calibrated_Ridge_Platt_ECE | Calibrated_Ridge_Platt_FNR_Insecure | Calibrated_Ridge_Platt_Missed_Insecure | Calibrated_Ridge_Iso_F1 | Calibrated_Ridge_Iso_Brier | Calibrated_Ridge_Iso_ECE | Calibrated_Ridge_Iso_FNR_Insecure | Calibrated_Ridge_Iso_Missed_Insecure |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ID Held-Out Test | 52 | 0.0031 | 0.0042 | 0.9997 | 0.0081 | 0.0122 | 0.9976 | 0.9767 | 0.0323 | 0.0170 | 0.0282 | 1 | 0.1246 | 0.1528 | 0.6299 | 1.0000 | 0.0070 | 0.0290 | 0.0000 | 0 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0 |
+| OOD-RES (40-50%) | 180 | 0.0061 | 0.0092 | 0.9993 | 0.0279 | 0.0754 | 0.9558 | 1.0000 | 0.0000 | 0.0057 | 0.0219 | 0 | 0.1862 | 0.2250 | 0.6060 | 1.0000 | 0.0057 | 0.0209 | 0.0000 | 0 | 0.9897 | 0.0029 | 0.0056 | 0.0000 | 0 |
+| OOD-Load (0.80, 1.20) | 180 | 0.0046 | 0.0065 | 0.9993 | 0.0078 | 0.0105 | 0.9981 | 0.9792 | 0.0353 | 0.0110 | 0.0301 | 3 | 0.1285 | 0.1733 | 0.4792 | 0.9896 | 0.0102 | 0.0183 | 0.0235 | 2 | 0.9894 | 0.0069 | 0.0066 | 0.0000 | 0 |
+| OOD-Combined (RES + Load) | 120 | 0.0079 | 0.0121 | 0.9988 | 0.0226 | 0.0630 | 0.9664 | 0.9851 | 0.0115 | 0.0082 | 0.0246 | 1 | 0.2108 | 0.2752 | 0.3587 | 1.0000 | 0.0059 | 0.0218 | 0.0000 | 0 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0 |
+| OOD-All | 480 | 0.0060 | 0.0092 | 0.9993 | 0.0190 | 0.0563 | 0.9726 | 0.9860 | 0.0132 | 0.0083 | 0.0239 | 4 | 0.1707 | 0.2217 | 0.5751 | 0.9944 | 0.0074 | 0.0191 | 0.0066 | 2 | 0.9915 | 0.0037 | 0.0046 | 0.0000 | 0 |
 
-## 3. PMU Measurement Noise Stress Benchmark
+## 3. PMU Measurement Noise Study (IEEE C37.118 0–5 mHz, 10 mHz, 20 mHz; Multi-Trial MC)
 
-### 3A. Proposed GBDT + Calibrated GBDT
-| noise_std_hz | mae | rmse | ece | bias | median_ae | p95_ae | r2 | precision | recall | f1 | fnr_insecure | missed_insecure_count | fpr_secure | brier_score | prob_stability_mad | n_features_used | mae_raw | rmse_raw | f1_raw |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.0000 | 0.0077 | 0.0113 | 0.0267 | 0.0014 | 0.0059 | 0.0179 | 0.9980 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0141 | 0.0000 | 14.0000 | 0.0077 | 0.0113 | 0.9767 |
-| 0.0050 | 0.0082 | 0.0113 | 0.0380 | 0.0002 | 0.0062 | 0.0228 | 0.9980 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0140 | 0.0007 | 14.0000 | 0.0082 | 0.0113 | 0.9767 |
-| 0.0100 | 0.0085 | 0.0119 | 0.0272 | -0.0006 | 0.0060 | 0.0205 | 0.9977 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0139 | 0.0018 | 14.0000 | 0.0085 | 0.0119 | 0.9767 |
-| 0.0200 | 0.0101 | 0.0144 | 0.0245 | -0.0035 | 0.0074 | 0.0270 | 0.9967 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0127 | 0.0065 | 14.0000 | 0.0101 | 0.0144 | 0.9767 |
-| 0.0500 | 0.0114 | 0.0164 | 0.0418 | -0.0051 | 0.0071 | 0.0390 | 0.9957 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0210 | 0.0131 | 14.0000 | 0.0114 | 0.0164 | 0.9767 |
+### 3A. Proposed GBDT + Calibrated GBDT (Clean-Trained Multi-Trial Stress)
+| noise_std_hz | mae | rmse | ece | mae_std | rmse_std | bias | median_ae | p95_ae | r2 | precision | recall | f1 | f1_std | fnr_insecure | fnr_std | missed_insecure_count | missed_insecure_mean | missed_insecure_std | fpr_secure | brier_score | brier_std | ece_std | prob_stability_mad | n_trials | n_features_used | mae_raw | rmse_raw | f1_raw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.0000 | 0.0081 | 0.0122 | 0.0282 | 0.0000 | 0.0000 | 0.0014 | 0.0063 | 0.0178 | 0.9976 | 0.9545 | 1.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0170 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 14.0000 | 0.0081 | 0.0122 | 0.9767 |
+| 0.0020 | 0.0085 | 0.0122 | 0.0259 | 0.0002 | 0.0006 | 0.0007 | 0.0065 | 0.0225 | 0.9976 | 0.9545 | 1.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0172 | 0.0003 | 0.0052 | 0.0007 | 5.0000 | 14.0000 | 0.0085 | 0.0122 | 0.9767 |
+| 0.0050 | 0.0087 | 0.0126 | 0.0230 | 0.0001 | 0.0005 | 0.0003 | 0.0064 | 0.0250 | 0.9975 | 0.9545 | 1.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0159 | 0.0014 | 0.0104 | 0.0019 | 5.0000 | 14.0000 | 0.0087 | 0.0126 | 0.9767 |
+| 0.0100 | 0.0084 | 0.0121 | 0.0312 | 0.0003 | 0.0010 | -0.0004 | 0.0060 | 0.0233 | 0.9977 | 0.9545 | 1.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0150 | 0.0022 | 0.0098 | 0.0028 | 5.0000 | 14.0000 | 0.0084 | 0.0121 | 0.9767 |
+| 0.0200 | 0.0096 | 0.0143 | 0.0340 | 0.0007 | 0.0016 | -0.0017 | 0.0066 | 0.0272 | 0.9967 | 0.9545 | 1.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0164 | 0.0022 | 0.0062 | 0.0058 | 5.0000 | 14.0000 | 0.0096 | 0.0143 | 0.9767 |
 
-### 3B. Validation-Selected `linear` Under Identical PMU Noise
-| noise_std_hz | mae | rmse | ece | bias | median_ae | p95_ae | r2 | precision | recall | f1 | fnr_insecure | missed_insecure_count | fpr_secure | brier_score | prob_stability_mad | n_features_used | mae_raw | rmse_raw | f1_raw |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.0000 | 0.0034 | 0.0046 | 0.0267 | -0.0004 | 0.0023 | 0.0095 | 0.9997 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0141 | 0.0000 | 14.0000 | 0.0034 | 0.0046 | 0.9767 |
-| 0.0050 | 0.0050 | 0.0065 | 0.0380 | -0.0034 | 0.0040 | 0.0136 | 0.9993 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0140 | 0.0007 | 14.0000 | 0.0050 | 0.0065 | 0.9767 |
-| 0.0100 | 0.0087 | 0.0107 | 0.0272 | -0.0075 | 0.0069 | 0.0196 | 0.9982 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0139 | 0.0018 | 14.0000 | 0.0087 | 0.0107 | 0.9767 |
-| 0.0200 | 0.0183 | 0.0208 | 0.0245 | -0.0180 | 0.0185 | 0.0340 | 0.9931 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0127 | 0.0065 | 14.0000 | 0.0183 | 0.0208 | 0.9767 |
-| 0.0500 | 0.0571 | 0.0610 | 0.0418 | -0.0569 | 0.0562 | 0.0880 | 0.9410 | 0.9545 | 1.0000 | 0.9767 | 0.0323 | 1.0000 | 0.0000 | 0.0210 | 0.0131 | 14.0000 | 0.0571 | 0.0610 | 0.9767 |
+### 3B. Validation-Selected `mlp` + Calibrated Ridge (Clean-Trained Multi-Trial Stress)
+| noise_std_hz | mae | rmse | ece | mae_std | rmse_std | bias | median_ae | p95_ae | r2 | precision | recall | f1 | f1_std | fnr_insecure | fnr_std | missed_insecure_count | missed_insecure_mean | missed_insecure_std | fpr_secure | brier_score | brier_std | ece_std | prob_stability_mad | n_trials | n_features_used | mae_raw | rmse_raw | f1_raw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.0000 | 0.0031 | 0.0042 | 0.0290 | 0.0000 | 0.0000 | -0.0003 | 0.0023 | 0.0092 | 0.9997 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0070 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 14.0000 | 0.0031 | 0.0042 | 1.0000 |
+| 0.0020 | 0.0183 | 0.0246 | 0.0299 | 0.0025 | 0.0029 | -0.0167 | 0.0129 | 0.0501 | 0.9903 | 1.0000 | 0.9905 | 0.9951 | 0.0109 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0095 | 0.0107 | 0.0082 | 0.0087 | 0.0201 | 5.0000 | 14.0000 | 0.0183 | 0.0246 | 0.9951 |
+| 0.0050 | 0.0490 | 0.0651 | 0.0665 | 0.0064 | 0.0079 | -0.0483 | 0.0370 | 0.1374 | 0.9320 | 0.9900 | 0.8571 | 0.9179 | 0.0235 | 0.0065 | 0.0144 | 0.0000 | 0.2000 | 0.4472 | 0.1429 | 0.0542 | 0.0190 | 0.0158 | 0.0665 | 5.0000 | 14.0000 | 0.0490 | 0.0651 | 0.9179 |
+| 0.0100 | 0.0965 | 0.1234 | 0.1235 | 0.0045 | 0.0044 | -0.0961 | 0.0728 | 0.2634 | 0.7584 | 0.9875 | 0.6857 | 0.8081 | 0.0362 | 0.0065 | 0.0144 | 0.0000 | 0.2000 | 0.4472 | 0.3143 | 0.1081 | 0.0252 | 0.0221 | 0.1311 | 5.0000 | 14.0000 | 0.0965 | 0.1234 | 0.8081 |
+| 0.0200 | 0.2090 | 0.2599 | 0.2289 | 0.0147 | 0.0184 | -0.2089 | 0.1685 | 0.5018 | -0.0753 | 1.0000 | 0.4381 | 0.6061 | 0.0719 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.5619 | 0.2108 | 0.0267 | 0.0216 | 0.2394 | 5.0000 | 14.0000 | 0.2090 | 0.2599 | 0.6061 |
+
+### 3C. Unconfounded Matched-Noise vs. Clean-Trained Mismatch (ID Test & OOD-All)
+| protocol | model | model_key | split | noise_std_hz | noise_std_mhz | n_trials | n_scenarios | tuned_param | mae_mean_hz | mae_std_hz | rmse_mean_hz | rmse_std_hz | r2_mean | brier_mean | brier_std | ece_mean | ece_std | f1_mean | f1_std | fnr_insecure_mean | fnr_insecure_std | missed_insecure_mean | missed_insecure_std |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0000 | 0.0000 | 1 | 52 | alpha=0.1 | 0.0034 | 0.0000 | 0.0046 | 0.0000 | 0.9997 | 0.0069 | 0.0000 | 0.0291 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0000 | 0.0000 | 1 | 52 | alpha=0.1 | 0.0034 | 0.0000 | 0.0046 | 0.0000 | 0.9997 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0000 | 0.0000 | 1 | 52 | gbdt_tuned | 0.0081 | 0.0000 | 0.0122 | 0.0000 | 0.9976 | 0.0170 | 0.0000 | 0.0282 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0000 | 0.0000 | 1 | 52 | gbdt_tuned | 0.0081 | 0.0000 | 0.0122 | 0.0000 | 0.9976 | 0.0209 | 0.0000 | 0.0271 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0000 | 0.0000 | 1 | 52 | alpha=0.1 | 0.0034 | 0.0000 | 0.0046 | 0.0000 | 0.9997 | 0.0069 | 0.0000 | 0.0291 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0000 | 0.0000 | 1 | 52 | alpha=0.1 | 0.0034 | 0.0000 | 0.0046 | 0.0000 | 0.9997 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0000 | 0.0000 | 1 | 52 | gbdt_tuned | 0.0081 | 0.0000 | 0.0122 | 0.0000 | 0.9976 | 0.0170 | 0.0000 | 0.0282 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0000 | 0.0000 | 1 | 52 | gbdt_tuned | 0.0081 | 0.0000 | 0.0122 | 0.0000 | 0.9976 | 0.0209 | 0.0000 | 0.0271 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0000 | 0.0000 | 1 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0073 | 0.0000 | 0.0200 | 0.0000 | 0.9944 | 0.0000 | 0.0066 | 0.0000 | 2.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0000 | 0.0000 | 1 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0030 | 0.0000 | 0.0047 | 0.0000 | 0.9972 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0000 | 0.0000 | 1 | 480 | gbdt_tuned | 0.0190 | 0.0000 | 0.0563 | 0.0000 | 0.9726 | 0.0083 | 0.0000 | 0.0239 | 0.0000 | 0.9860 | 0.0000 | 0.0132 | 0.0000 | 4.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0000 | 0.0000 | 1 | 480 | gbdt_tuned | 0.0190 | 0.0000 | 0.0563 | 0.0000 | 0.9726 | 0.0063 | 0.0000 | 0.0053 | 0.0000 | 0.9860 | 0.0000 | 0.0132 | 0.0000 | 4.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0000 | 0.0000 | 1 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0073 | 0.0000 | 0.0200 | 0.0000 | 0.9944 | 0.0000 | 0.0066 | 0.0000 | 2.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0000 | 0.0000 | 1 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0030 | 0.0000 | 0.0047 | 0.0000 | 0.9972 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0000 | 0.0000 | 1 | 480 | gbdt_tuned | 0.0190 | 0.0000 | 0.0563 | 0.0000 | 0.9726 | 0.0083 | 0.0000 | 0.0239 | 0.0000 | 0.9860 | 0.0000 | 0.0132 | 0.0000 | 4.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0000 | 0.0000 | 1 | 480 | gbdt_tuned | 0.0190 | 0.0000 | 0.0563 | 0.0000 | 0.9726 | 0.0063 | 0.0000 | 0.0053 | 0.0000 | 0.9860 | 0.0000 | 0.0132 | 0.0000 | 4.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0020 | 2.0000 | 5 | 52 | alpha=0.1 | 0.0033 | 0.0001 | 0.0045 | 0.0001 | 0.9997 | 0.0069 | 0.0003 | 0.0289 | 0.0005 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0020 | 2.0000 | 5 | 52 | alpha=0.1 | 0.0033 | 0.0001 | 0.0045 | 0.0001 | 0.9997 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0020 | 2.0000 | 5 | 52 | gbdt_tuned | 0.0079 | 0.0002 | 0.0117 | 0.0002 | 0.9978 | 0.0174 | 0.0003 | 0.0342 | 0.0097 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0020 | 2.0000 | 5 | 52 | gbdt_tuned | 0.0079 | 0.0002 | 0.0117 | 0.0002 | 0.9978 | 0.0192 | 0.0000 | 0.0192 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0020 | 2.0000 | 5 | 52 | alpha=0.1 | 0.0035 | 0.0001 | 0.0048 | 0.0001 | 0.9996 | 0.0068 | 0.0002 | 0.0289 | 0.0004 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0020 | 2.0000 | 5 | 52 | alpha=0.1 | 0.0035 | 0.0001 | 0.0048 | 0.0001 | 0.9996 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0020 | 2.0000 | 5 | 52 | gbdt_tuned | 0.0085 | 0.0002 | 0.0122 | 0.0006 | 0.9976 | 0.0172 | 0.0003 | 0.0259 | 0.0052 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0020 | 2.0000 | 5 | 52 | gbdt_tuned | 0.0085 | 0.0002 | 0.0122 | 0.0006 | 0.9976 | 0.0210 | 0.0004 | 0.0271 | 0.0008 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0020 | 2.0000 | 5 | 480 | alpha=0.1 | 0.0058 | 0.0000 | 0.0090 | 0.0000 | 0.9993 | 0.0073 | 0.0001 | 0.0205 | 0.0011 | 0.9944 | 0.0000 | 0.0066 | 0.0000 | 2.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0020 | 2.0000 | 5 | 480 | alpha=0.1 | 0.0058 | 0.0000 | 0.0090 | 0.0000 | 0.9993 | 0.0033 | 0.0003 | 0.0048 | 0.0005 | 0.9949 | 0.0024 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0020 | 2.0000 | 5 | 480 | gbdt_tuned | 0.0188 | 0.0001 | 0.0561 | 0.0001 | 0.9728 | 0.0089 | 0.0002 | 0.0212 | 0.0022 | 0.9843 | 0.0015 | 0.0152 | 0.0018 | 4.6000 | 0.5477 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0020 | 2.0000 | 5 | 480 | gbdt_tuned | 0.0188 | 0.0001 | 0.0561 | 0.0001 | 0.9728 | 0.0065 | 0.0001 | 0.0062 | 0.0009 | 0.9833 | 0.0019 | 0.0191 | 0.0028 | 5.8000 | 0.8367 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0020 | 2.0000 | 5 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0072 | 0.0001 | 0.0197 | 0.0010 | 0.9949 | 0.0013 | 0.0059 | 0.0015 | 1.8000 | 0.4472 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0020 | 2.0000 | 5 | 480 | alpha=0.1 | 0.0059 | 0.0000 | 0.0093 | 0.0000 | 0.9993 | 0.0035 | 0.0004 | 0.0053 | 0.0004 | 0.9943 | 0.0020 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0020 | 2.0000 | 5 | 480 | gbdt_tuned | 0.0191 | 0.0001 | 0.0562 | 0.0001 | 0.9727 | 0.0087 | 0.0002 | 0.0219 | 0.0009 | 0.9849 | 0.0015 | 0.0145 | 0.0018 | 4.4000 | 0.5477 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0020 | 2.0000 | 5 | 480 | gbdt_tuned | 0.0191 | 0.0001 | 0.0562 | 0.0001 | 0.9727 | 0.0068 | 0.0002 | 0.0050 | 0.0009 | 0.9843 | 0.0015 | 0.0152 | 0.0018 | 4.6000 | 0.5477 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0050 | 5.0000 | 5 | 52 | alpha=0.1 | 0.0036 | 0.0002 | 0.0048 | 0.0002 | 0.9996 | 0.0070 | 0.0004 | 0.0293 | 0.0005 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0050 | 5.0000 | 5 | 52 | alpha=0.1 | 0.0036 | 0.0002 | 0.0048 | 0.0002 | 0.9996 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0050 | 5.0000 | 5 | 52 | gbdt_tuned | 0.0074 | 0.0003 | 0.0107 | 0.0003 | 0.9982 | 0.0168 | 0.0006 | 0.0264 | 0.0120 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0050 | 5.0000 | 5 | 52 | gbdt_tuned | 0.0074 | 0.0003 | 0.0107 | 0.0003 | 0.9982 | 0.0192 | 0.0000 | 0.0192 | 0.0000 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0050 | 5.0000 | 5 | 52 | alpha=0.1 | 0.0047 | 0.0003 | 0.0060 | 0.0002 | 0.9994 | 0.0068 | 0.0004 | 0.0289 | 0.0006 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0050 | 5.0000 | 5 | 52 | alpha=0.1 | 0.0047 | 0.0003 | 0.0060 | 0.0002 | 0.9994 | 0.0003 | 0.0007 | 0.0011 | 0.0024 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0050 | 5.0000 | 5 | 52 | gbdt_tuned | 0.0087 | 0.0001 | 0.0126 | 0.0005 | 0.9975 | 0.0159 | 0.0014 | 0.0230 | 0.0104 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0050 | 5.0000 | 5 | 52 | gbdt_tuned | 0.0087 | 0.0001 | 0.0126 | 0.0005 | 0.9975 | 0.0177 | 0.0040 | 0.0201 | 0.0066 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0050 | 5.0000 | 5 | 480 | alpha=0.1 | 0.0056 | 0.0000 | 0.0088 | 0.0000 | 0.9993 | 0.0073 | 0.0002 | 0.0203 | 0.0015 | 0.9944 | 0.0020 | 0.0066 | 0.0023 | 2.0000 | 0.7071 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0050 | 5.0000 | 5 | 480 | alpha=0.1 | 0.0056 | 0.0000 | 0.0088 | 0.0000 | 0.9993 | 0.0032 | 0.0004 | 0.0050 | 0.0017 | 0.9937 | 0.0037 | 0.0007 | 0.0015 | 0.2000 | 0.4472 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0050 | 5.0000 | 5 | 480 | gbdt_tuned | 0.0187 | 0.0001 | 0.0560 | 0.0001 | 0.9729 | 0.0089 | 0.0003 | 0.0174 | 0.0018 | 0.9860 | 0.0000 | 0.0132 | 0.0000 | 4.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0050 | 5.0000 | 5 | 480 | gbdt_tuned | 0.0187 | 0.0001 | 0.0560 | 0.0001 | 0.9729 | 0.0066 | 0.0007 | 0.0036 | 0.0013 | 0.9832 | 0.0019 | 0.0165 | 0.0023 | 5.0000 | 0.7071 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0050 | 5.0000 | 5 | 480 | alpha=0.1 | 0.0064 | 0.0001 | 0.0095 | 0.0001 | 0.9992 | 0.0072 | 0.0003 | 0.0189 | 0.0019 | 0.9932 | 0.0032 | 0.0046 | 0.0018 | 1.4000 | 0.5477 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0050 | 5.0000 | 5 | 480 | alpha=0.1 | 0.0064 | 0.0001 | 0.0095 | 0.0001 | 0.9992 | 0.0060 | 0.0011 | 0.0073 | 0.0018 | 0.9903 | 0.0016 | 0.0007 | 0.0015 | 0.2000 | 0.4472 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0050 | 5.0000 | 5 | 480 | gbdt_tuned | 0.0192 | 0.0001 | 0.0563 | 0.0001 | 0.9727 | 0.0089 | 0.0004 | 0.0217 | 0.0028 | 0.9854 | 0.0012 | 0.0139 | 0.0015 | 4.2000 | 0.4472 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0050 | 5.0000 | 5 | 480 | gbdt_tuned | 0.0192 | 0.0001 | 0.0563 | 0.0001 | 0.9727 | 0.0072 | 0.0005 | 0.0066 | 0.0008 | 0.9833 | 0.0039 | 0.0178 | 0.0038 | 5.4000 | 1.1402 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0100 | 10.0000 | 5 | 52 | alpha=0.01 | 0.0038 | 0.0003 | 0.0054 | 0.0003 | 0.9995 | 0.0067 | 0.0006 | 0.0289 | 0.0011 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0100 | 10.0000 | 5 | 52 | alpha=0.01 | 0.0038 | 0.0003 | 0.0054 | 0.0003 | 0.9995 | 0.0006 | 0.0006 | 0.0026 | 0.0023 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0100 | 10.0000 | 5 | 52 | gbdt_tuned | 0.0077 | 0.0002 | 0.0100 | 0.0002 | 0.9984 | 0.0160 | 0.0021 | 0.0318 | 0.0098 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0100 | 10.0000 | 5 | 52 | gbdt_tuned | 0.0077 | 0.0002 | 0.0100 | 0.0002 | 0.9984 | 0.0177 | 0.0025 | 0.0191 | 0.0024 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0100 | 10.0000 | 5 | 52 | alpha=0.1 | 0.0083 | 0.0004 | 0.0099 | 0.0001 | 0.9985 | 0.0071 | 0.0013 | 0.0276 | 0.0023 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0100 | 10.0000 | 5 | 52 | alpha=0.1 | 0.0083 | 0.0004 | 0.0099 | 0.0001 | 0.9985 | 0.0045 | 0.0062 | 0.0085 | 0.0063 | 0.9951 | 0.0109 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0100 | 10.0000 | 5 | 52 | gbdt_tuned | 0.0084 | 0.0003 | 0.0121 | 0.0010 | 0.9977 | 0.0150 | 0.0022 | 0.0312 | 0.0098 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0100 | 10.0000 | 5 | 52 | gbdt_tuned | 0.0084 | 0.0003 | 0.0121 | 0.0010 | 0.9977 | 0.0155 | 0.0090 | 0.0227 | 0.0080 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0100 | 10.0000 | 5 | 480 | alpha=0.01 | 0.0055 | 0.0000 | 0.0086 | 0.0001 | 0.9994 | 0.0075 | 0.0002 | 0.0200 | 0.0015 | 0.9944 | 0.0020 | 0.0046 | 0.0018 | 1.4000 | 0.5477 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0100 | 10.0000 | 5 | 480 | alpha=0.01 | 0.0055 | 0.0000 | 0.0086 | 0.0001 | 0.9994 | 0.0045 | 0.0011 | 0.0058 | 0.0009 | 0.9915 | 0.0028 | 0.0020 | 0.0018 | 0.6000 | 0.5477 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0100 | 10.0000 | 5 | 480 | gbdt_tuned | 0.0181 | 0.0001 | 0.0553 | 0.0000 | 0.9735 | 0.0093 | 0.0004 | 0.0185 | 0.0021 | 0.9832 | 0.0034 | 0.0165 | 0.0040 | 5.0000 | 1.2247 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0100 | 10.0000 | 5 | 480 | gbdt_tuned | 0.0181 | 0.0001 | 0.0553 | 0.0000 | 0.9735 | 0.0053 | 0.0004 | 0.0037 | 0.0016 | 0.9910 | 0.0012 | 0.0073 | 0.0015 | 2.2000 | 0.4472 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0100 | 10.0000 | 5 | 480 | alpha=0.1 | 0.0090 | 0.0002 | 0.0116 | 0.0002 | 0.9988 | 0.0080 | 0.0005 | 0.0199 | 0.0021 | 0.9892 | 0.0013 | 0.0020 | 0.0018 | 0.6000 | 0.5477 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0100 | 10.0000 | 5 | 480 | alpha=0.1 | 0.0090 | 0.0002 | 0.0116 | 0.0002 | 0.9988 | 0.0109 | 0.0023 | 0.0136 | 0.0022 | 0.9845 | 0.0044 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0100 | 10.0000 | 5 | 480 | gbdt_tuned | 0.0196 | 0.0002 | 0.0563 | 0.0001 | 0.9726 | 0.0091 | 0.0003 | 0.0189 | 0.0024 | 0.9854 | 0.0023 | 0.0139 | 0.0028 | 4.2000 | 0.8367 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0100 | 10.0000 | 5 | 480 | gbdt_tuned | 0.0196 | 0.0002 | 0.0563 | 0.0001 | 0.9726 | 0.0075 | 0.0009 | 0.0055 | 0.0006 | 0.9838 | 0.0023 | 0.0158 | 0.0028 | 4.8000 | 0.8367 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0200 | 20.0000 | 5 | 52 | alpha=0.001 | 0.0047 | 0.0003 | 0.0060 | 0.0003 | 0.9994 | 0.0067 | 0.0003 | 0.0286 | 0.0006 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0200 | 20.0000 | 5 | 52 | alpha=0.001 | 0.0047 | 0.0003 | 0.0060 | 0.0003 | 0.9994 | 0.0002 | 0.0002 | 0.0015 | 0.0012 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0200 | 20.0000 | 5 | 52 | gbdt_tuned | 0.0066 | 0.0006 | 0.0090 | 0.0012 | 0.9987 | 0.0072 | 0.0007 | 0.0299 | 0.0011 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0200 | 20.0000 | 5 | 52 | gbdt_tuned | 0.0066 | 0.0006 | 0.0090 | 0.0012 | 0.9987 | 0.0009 | 0.0005 | 0.0056 | 0.0015 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | ID Test | 0.0200 | 20.0000 | 5 | 52 | alpha=0.1 | 0.0181 | 0.0013 | 0.0203 | 0.0014 | 0.9935 | 0.0120 | 0.0007 | 0.0305 | 0.0027 | 0.9756 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | ID Test | 0.0200 | 20.0000 | 5 | 52 | alpha=0.1 | 0.0181 | 0.0013 | 0.0203 | 0.0014 | 0.9935 | 0.0270 | 0.0088 | 0.0291 | 0.0081 | 0.9654 | 0.0140 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | ID Test | 0.0200 | 20.0000 | 5 | 52 | gbdt_tuned | 0.0096 | 0.0007 | 0.0143 | 0.0016 | 0.9967 | 0.0164 | 0.0022 | 0.0340 | 0.0062 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | ID Test | 0.0200 | 20.0000 | 5 | 52 | gbdt_tuned | 0.0096 | 0.0007 | 0.0143 | 0.0016 | 0.9967 | 0.0196 | 0.0058 | 0.0246 | 0.0111 | 0.9767 | 0.0000 | 0.0323 | 0.0000 | 1.0000 | 0.0000 |
+| matched_noise | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0200 | 20.0000 | 5 | 480 | alpha=0.001 | 0.0058 | 0.0001 | 0.0092 | 0.0000 | 0.9993 | 0.0078 | 0.0004 | 0.0191 | 0.0016 | 0.9910 | 0.0023 | 0.0092 | 0.0036 | 2.8000 | 1.0954 |
+| matched_noise | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0200 | 20.0000 | 5 | 480 | alpha=0.001 | 0.0058 | 0.0001 | 0.0092 | 0.0000 | 0.9993 | 0.0049 | 0.0007 | 0.0055 | 0.0018 | 0.9926 | 0.0025 | 0.0040 | 0.0015 | 1.2000 | 0.4472 |
+| matched_noise | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0200 | 20.0000 | 5 | 480 | gbdt_tuned | 0.0177 | 0.0001 | 0.0552 | 0.0001 | 0.9737 | 0.0075 | 0.0001 | 0.0194 | 0.0014 | 0.9932 | 0.0016 | 0.0066 | 0.0000 | 2.0000 | 0.0000 |
+| matched_noise | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0200 | 20.0000 | 5 | 480 | gbdt_tuned | 0.0177 | 0.0001 | 0.0552 | 0.0001 | 0.9737 | 0.0083 | 0.0006 | 0.0101 | 0.0013 | 0.9840 | 0.0016 | 0.0033 | 0.0000 | 1.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Platt) | calibrated_ridge_platt | OOD-All | 0.0200 | 20.0000 | 5 | 480 | alpha=0.1 | 0.0175 | 0.0002 | 0.0202 | 0.0002 | 0.9965 | 0.0140 | 0.0012 | 0.0241 | 0.0021 | 0.9697 | 0.0062 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | OOD-All | 0.0200 | 20.0000 | 5 | 480 | alpha=0.1 | 0.0175 | 0.0002 | 0.0202 | 0.0002 | 0.9965 | 0.0278 | 0.0019 | 0.0297 | 0.0019 | 0.9600 | 0.0017 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| clean_mismatched | Calibrated GBDT (Platt) | calibrated_gb_platt | OOD-All | 0.0200 | 20.0000 | 5 | 480 | gbdt_tuned | 0.0202 | 0.0002 | 0.0567 | 0.0000 | 0.9722 | 0.0102 | 0.0007 | 0.0178 | 0.0026 | 0.9838 | 0.0031 | 0.0152 | 0.0038 | 4.6000 | 1.1402 |
+| clean_mismatched | Calibrated GBDT (Isotonic) | calibrated_gb_iso | OOD-All | 0.0200 | 20.0000 | 5 | 480 | gbdt_tuned | 0.0202 | 0.0002 | 0.0567 | 0.0000 | 0.9722 | 0.0094 | 0.0010 | 0.0061 | 0.0020 | 0.9788 | 0.0025 | 0.0211 | 0.0018 | 6.4000 | 0.5477 |
 
 - **Causal Windowed OLS vs 2-Point ROCOF Variance Ratio**: `0.0003` (`var_ols=0.001616`, `var_2pt=4.642054`)
 
-## 4. Computational Latency & Measured ODE Simulation Speedup (Desktop Benchmark)
+## 4. Computational Latency Relative to 20 ms (50 fps) PMU Frame Budget (Desktop Benchmark)
 
-| Stage | Median (ms) | Mean (ms) | Std (ms) | P95 (ms) | P99 (ms) |
-| --- | --- | --- | --- | --- | --- |
-| 1. Causal Window Slicing | 0.1444 | 0.1650 | 0.0732 | 0.2642 | 0.3963 |
-| 2. 14-Feature Extraction | 0.8056 | 0.8721 | 0.1726 | 1.1835 | 1.5245 |
-| 3. Nadir Regression Inference | 0.7672 | 0.7992 | 0.1686 | 1.1760 | 1.2869 |
-| 4. Security Classification Inference | 0.6516 | 0.7077 | 0.1686 | 1.0592 | 1.1599 |
-| 5. Probability Calibration & Decision | 0.0270 | 0.0289 | 0.0076 | 0.0477 | 0.0503 |
-| 6. Total End-to-End Online Prediction | 2.5306 | 2.5768 | 0.4348 | 3.2345 | 3.9396 |
-| Reference: 10s Time-Domain ODE Simulation | 161.1669 | 167.1225 | 40.6379 | 221.2675 | 231.0011 |
+| Stage | Median (ms) | Mean (ms) | Std (ms) | P95 (ms) | P99 (ms) | Pct of 20 ms Frame (Median %) | Pct of 20 ms Frame (P99 %) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Causal Window Slicing | 0.1961 | 0.2212 | 0.0866 | 0.4176 | 0.5146 | 0.9800 | 2.5700 |
+| 2. 14-Feature Extraction | 0.9248 | 0.9870 | 0.1942 | 1.3502 | 1.5607 | 4.6200 | 7.8000 |
+| 3. Nadir Regression Inference | 1.0507 | 1.1841 | 0.3345 | 1.7348 | 2.3981 | 5.2500 | 11.9900 |
+| 4. Security Classification Inference | 0.9456 | 1.0506 | 0.3673 | 1.9479 | 2.2046 | 4.7300 | 11.0200 |
+| 5. Probability Calibration & Decision | 0.0388 | 0.0435 | 0.0147 | 0.0708 | 0.0885 | 0.1900 | 0.4400 |
+| 6. Total End-to-End Online Prediction | 3.2861 | 3.3643 | 0.5601 | 4.2888 | 4.7131 | 16.4300 | 23.5700 |
+| Reference: 10s Time-Domain ODE Simulation | 159.3776 | 165.3774 | 29.9955 | 206.9282 | 213.0117 | 796.8900 | 1065.0600 |
 
-| Metric | Value | Target |
+| Metric | Value | Budget |
 | --- | --- | --- |
-| End-to-End Median Online Latency | 2.531 ms | < 10.0 ms |
-| End-to-End P95 / P99 Tail Latency | 3.235 / 3.940 ms | < 10.0 ms |
-| Measured 10s Dynamic ODE Simulation (Median) | 161.17 ms (hardware_measured=True) | Hardware Reference |
-| Computational Speedup Ratio (Median Sim / Median Online) | 63.7x | Sub-Frame Screening (20 ms 50-fps frame; desktop benchmark) |
+| End-to-End Median Online Latency | 3.286 ms (16.43% of 20 ms 50-fps frame) | < 10.0 ms (50% of 20 ms frame) |
+| End-to-End P95 / P99 Tail Latency | 4.289 / 4.713 ms (21.44% / 23.57% of 20 ms frame) | < 10.0 ms (50% of 20 ms frame) |
+| Nominal PMU Reporting Frame Budget (50 fps) | 20.0 ms | IEEE C37.118 50 fps |
 | Repetitions / Warm-up Runs | 100 / 10 | >= 100 / 10 |
-| Latency Compliant (< 10 ms) | True | PASS |
+| Sub-Frame Latency Compliant (< 10 ms) | True | PASS |
 
 - **Hardware / OS**: `Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz` (12 cores), `macOS-26.6.1-x86_64-i386-64bit`
 - **Software Stack**: Python `3.9.6`, NumPy `2.0.2`, SciPy `1.13.1`, scikit-learn `1.6.1`
 
 ### 4B. Model Variant Latency Comparison (`N = 100` repetitions)
-| Pipeline_Variant | Median_Total_ms | Mean_Total_ms | P95_Total_ms | P99_Total_ms | Regressor_Stage_Median_ms | Nominal_50fps_Frame_ms |
-| --- | --- | --- | --- | --- | --- | --- |
-| Validation-Selected (linear) + Calibrated GBDT | 2.2810 | 2.3808 | 3.0800 | 3.5657 | 0.5426 | 20.0000 |
-| Proposed GBDT + Calibrated GBDT | 2.5310 | 2.5768 | 3.2345 | 3.9396 | 0.7672 | 20.0000 |
+| Pipeline_Variant | Median_Total_ms | Mean_Total_ms | P95_Total_ms | P99_Total_ms | Pct_of_20ms_Frame_Median | Pct_of_20ms_Frame_P99 | Regressor_Stage_Median_ms | Nominal_50fps_Frame_ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ridge + Calibrated GBDT (Platt) | 2.7540 | 2.9902 | 5.2896 | 5.6963 | 13.7700 | 28.4800 | 0.6314 | 20.0000 |
+| Proposed GBDT + Calibrated GBDT | 3.2860 | 3.3643 | 4.2888 | 4.7131 | 16.4300 | 23.5700 | 1.0507 | 20.0000 |
 
 ## 5. Paired Statistical Significance Tests (Sign-Flip Permutation + Holm FWER Adjustment)
 
 ### 5A. Nadir Regression vs Proposed `gbdt` (ID Test `N = 52`)
 | reference_model | baseline_model | n_paired | metric | direction | reference_score | baseline_score | delta_ref_minus_base | ci95_low | ci95_high | test_statistic | p_value_permutation | p_holm_adjusted | p_value_bootstrap | p_value_wilcoxon | significant_unadjusted_005 | significant_holm_005 | significant_p005 | practical_significance | test_disagreement_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| gbdt | mean | 52 | mae | lower_is_better | 0.0077 | 0.2104 | -0.2027 | -0.2413 | -0.1672 | -0.2027 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
-| gbdt | analytical | 52 | mae | lower_is_better | 0.0077 | 0.0042 | 0.0035 | 0.0017 | 0.0056 | 0.0035 | 0.0004 | 0.0016 | 0.0010 | 0.0001 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| gbdt | linear | 52 | mae | lower_is_better | 0.0077 | 0.0034 | 0.0043 | 0.0025 | 0.0065 | 0.0043 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| gbdt | dt | 52 | mae | lower_is_better | 0.0077 | 0.0111 | -0.0034 | -0.0053 | -0.0015 | -0.0034 | 0.0014 | 0.0042 | 0.0005 | 0.0042 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| gbdt | rf | 52 | mae | lower_is_better | 0.0077 | 0.0091 | -0.0013 | -0.0028 | 0.0000 | -0.0013 | 0.0710 | 0.1420 | 0.0645 | 0.0956 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| gbdt | gbdt | 52 | mae | lower_is_better | 0.0077 | 0.0077 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
-| gbdt | lgbm | 52 | mae | lower_is_better | 0.0077 | 0.0086 | -0.0009 | -0.0028 | 0.0010 | -0.0009 | 0.3769 | 0.3769 | 0.3648 | 0.0594 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| gbdt | mean | 52 | mae | lower_is_better | 0.0081 | 0.2104 | -0.2023 | -0.2406 | -0.1669 | -0.2023 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| gbdt | physics_sfr | 52 | mae | lower_is_better | 0.0081 | 0.1246 | -0.1165 | -0.1413 | -0.0941 | -0.1165 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| gbdt | analytical | 52 | mae | lower_is_better | 0.0081 | 0.0041 | 0.0040 | 0.0020 | 0.0063 | 0.0040 | 0.0002 | 0.0018 | 0.0005 | 0.0001 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| gbdt | linear | 52 | mae | lower_is_better | 0.0081 | 0.0031 | 0.0050 | 0.0031 | 0.0075 | 0.0050 | 0.0002 | 0.0018 | 0.0015 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| gbdt | dt | 52 | mae | lower_is_better | 0.0081 | 0.0109 | -0.0027 | -0.0049 | -0.0006 | -0.0027 | 0.0188 | 0.0564 | 0.0120 | 0.0170 | True | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| gbdt | rf | 52 | mae | lower_is_better | 0.0081 | 0.0089 | -0.0008 | -0.0019 | 0.0004 | -0.0008 | 0.2116 | 0.4231 | 0.2069 | 0.0197 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| gbdt | gbdt | 52 | mae | lower_is_better | 0.0081 | 0.0081 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
+| gbdt | lgbm | 52 | mae | lower_is_better | 0.0081 | 0.0086 | -0.0004 | -0.0018 | 0.0012 | -0.0004 | 0.5983 | 0.5983 | 0.5542 | 0.0120 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| gbdt | mlp | 52 | mae | lower_is_better | 0.0081 | 0.0026 | 0.0056 | 0.0034 | 0.0082 | 0.0056 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| gbdt | svr | 52 | mae | lower_is_better | 0.0081 | 0.0040 | 0.0041 | 0.0021 | 0.0063 | 0.0041 | 0.0002 | 0.0018 | 0.0010 | 0.0000 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
 
-### 5B. Nadir Regression vs Validation-Selected `linear` (ID Test `N = 52`)
+### 5B. Nadir Regression vs Ridge (`linear`, ID Test `N = 52`)
 | reference_model | baseline_model | n_paired | metric | direction | reference_score | baseline_score | delta_ref_minus_base | ci95_low | ci95_high | test_statistic | p_value_permutation | p_holm_adjusted | p_value_bootstrap | p_value_wilcoxon | significant_unadjusted_005 | significant_holm_005 | significant_p005 | practical_significance | test_disagreement_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| linear | mean | 52 | mae | lower_is_better | 0.0034 | 0.2104 | -0.2070 | -0.2461 | -0.1715 | -0.2070 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
-| linear | analytical | 52 | mae | lower_is_better | 0.0034 | 0.0042 | -0.0008 | -0.0016 | 0.0001 | -0.0008 | 0.0878 | 0.0878 | 0.0710 | 0.0316 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
-| linear | linear | 52 | mae | lower_is_better | 0.0034 | 0.0034 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
-| linear | dt | 52 | mae | lower_is_better | 0.0034 | 0.0111 | -0.0077 | -0.0104 | -0.0053 | -0.0077 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
-| linear | rf | 52 | mae | lower_is_better | 0.0034 | 0.0091 | -0.0056 | -0.0086 | -0.0032 | -0.0056 | 0.0002 | 0.0012 | 0.0020 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
-| linear | gbdt | 52 | mae | lower_is_better | 0.0034 | 0.0077 | -0.0043 | -0.0066 | -0.0024 | -0.0043 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| linear | lgbm | 52 | mae | lower_is_better | 0.0034 | 0.0086 | -0.0052 | -0.0076 | -0.0032 | -0.0052 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | mean | 52 | mae | lower_is_better | 0.0031 | 0.2104 | -0.2073 | -0.2466 | -0.1715 | -0.2073 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | physics_sfr | 52 | mae | lower_is_better | 0.0031 | 0.1246 | -0.1215 | -0.1465 | -0.0986 | -0.1215 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | analytical | 52 | mae | lower_is_better | 0.0031 | 0.0041 | -0.0010 | -0.0019 | -0.0001 | -0.0010 | 0.0382 | 0.1146 | 0.0310 | 0.0105 | True | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| linear | linear | 52 | mae | lower_is_better | 0.0031 | 0.0031 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
+| linear | dt | 52 | mae | lower_is_better | 0.0031 | 0.0109 | -0.0077 | -0.0108 | -0.0053 | -0.0077 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | rf | 52 | mae | lower_is_better | 0.0031 | 0.0089 | -0.0058 | -0.0085 | -0.0038 | -0.0058 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | gbdt | 52 | mae | lower_is_better | 0.0031 | 0.0081 | -0.0050 | -0.0074 | -0.0030 | -0.0050 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | lgbm | 52 | mae | lower_is_better | 0.0031 | 0.0086 | -0.0055 | -0.0075 | -0.0036 | -0.0055 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | mlp | 52 | mae | lower_is_better | 0.0031 | 0.0026 | 0.0006 | -0.0001 | 0.0012 | 0.0006 | 0.1258 | 0.2515 | 0.1304 | 0.2293 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| linear | svr | 52 | mae | lower_is_better | 0.0031 | 0.0040 | -0.0009 | -0.0026 | 0.0005 | -0.0009 | 0.3125 | 0.3125 | 0.2704 | 0.8770 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
 
-### 5C. Nadir Regression vs Validation-Selected `linear` (OOD Test `N = 480`)
+### 5C. Nadir Regression vs Ridge (`linear`, OOD Test `N = 480`)
 | reference_model | baseline_model | n_paired | metric | direction | reference_score | baseline_score | delta_ref_minus_base | ci95_low | ci95_high | test_statistic | p_value_permutation | p_holm_adjusted | p_value_bootstrap | p_value_wilcoxon | significant_unadjusted_005 | significant_holm_005 | significant_p005 | practical_significance | test_disagreement_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| linear | mean | 480 | mae | lower_is_better | 0.0054 | 0.2799 | -0.2745 | -0.2953 | -0.2532 | -0.2745 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
-| linear | analytical | 480 | mae | lower_is_better | 0.0054 | 0.0058 | -0.0004 | -0.0009 | 0.0001 | -0.0004 | 0.1568 | 0.1568 | 0.1594 | 0.9368 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
-| linear | linear | 480 | mae | lower_is_better | 0.0054 | 0.0054 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
-| linear | dt | 480 | mae | lower_is_better | 0.0054 | 0.0244 | -0.0190 | -0.0236 | -0.0147 | -0.0190 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
-| linear | rf | 480 | mae | lower_is_better | 0.0054 | 0.0227 | -0.0173 | -0.0226 | -0.0125 | -0.0173 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
-| linear | gbdt | 480 | mae | lower_is_better | 0.0054 | 0.0184 | -0.0129 | -0.0176 | -0.0089 | -0.0129 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
-| linear | lgbm | 480 | mae | lower_is_better | 0.0054 | 0.0274 | -0.0220 | -0.0276 | -0.0167 | -0.0220 | 0.0002 | 0.0012 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | mean | 480 | mae | lower_is_better | 0.0060 | 0.2804 | -0.2744 | -0.2952 | -0.2531 | -0.2744 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | physics_sfr | 480 | mae | lower_is_better | 0.0060 | 0.1707 | -0.1647 | -0.1775 | -0.1528 | -0.1647 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | analytical | 480 | mae | lower_is_better | 0.0060 | 0.0063 | -0.0003 | -0.0009 | 0.0003 | -0.0003 | 0.3599 | 0.7199 | 0.3628 | 0.3290 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| linear | linear | 480 | mae | lower_is_better | 0.0060 | 0.0060 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
+| linear | dt | 480 | mae | lower_is_better | 0.0060 | 0.0230 | -0.0170 | -0.0216 | -0.0130 | -0.0170 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | rf | 480 | mae | lower_is_better | 0.0060 | 0.0223 | -0.0164 | -0.0217 | -0.0117 | -0.0164 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | gbdt | 480 | mae | lower_is_better | 0.0060 | 0.0190 | -0.0131 | -0.0176 | -0.0089 | -0.0131 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | moderate (5-20 mHz MAE difference) | consistent |
+| linear | lgbm | 480 | mae | lower_is_better | 0.0060 | 0.0277 | -0.0217 | -0.0278 | -0.0163 | -0.0217 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
+| linear | mlp | 480 | mae | lower_is_better | 0.0060 | 0.0058 | 0.0002 | -0.0003 | 0.0007 | 0.0002 | 0.3631 | 0.7199 | 0.3548 | 0.3840 | False | False | False | negligible (<5 mHz; below typical PMU frequency noise floor) | consistent |
+| linear | svr | 480 | mae | lower_is_better | 0.0060 | 0.0659 | -0.0599 | -0.0739 | -0.0463 | -0.0599 | 0.0002 | 0.0018 | 0.0005 | 0.0000 | True | True | True | material (>=20 mHz MAE difference) | consistent |
 
 ### 5D. Calibrated Probability Brier Loss vs Baselines (Holm-Adjusted)
 | reference_model | baseline_model | n_paired | metric | direction | reference_score | baseline_score | delta_ref_minus_base | ci95_low | ci95_high | test_statistic | p_value_permutation | p_holm_adjusted | p_value_bootstrap | p_value_wilcoxon | significant_unadjusted_005 | significant_holm_005 | significant_p005 | practical_significance | test_disagreement_note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| calibrated_gb_platt | logistic_clf | 52 | brier_score | lower_is_better | 0.0141 | 0.0132 | 0.0009 | -0.0127 | 0.0203 | 0.0009 | 1.0000 | 1.0000 | 0.9220 | 0.0000 | False | False | False | negligible (<0.002 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
-| calibrated_gb_platt | dt_clf | 52 | brier_score | lower_is_better | 0.0141 | 0.0192 | -0.0051 | -0.0292 | 0.0102 | -0.0051 | 1.0000 | 1.0000 | 0.6357 | 0.0000 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
-| calibrated_gb_platt | rf_clf | 52 | brier_score | lower_is_better | 0.0141 | 0.0093 | 0.0048 | 0.0008 | 0.0097 | 0.0048 | 0.0410 | 0.2050 | 0.0365 | 0.0000 | True | False | False | small (0.002-0.010 Brier difference) | consistent |
-| calibrated_gb_platt | gbdt_clf | 52 | brier_score | lower_is_better | 0.0141 | 0.0192 | -0.0051 | -0.0305 | 0.0097 | -0.0051 | 0.9998 | 1.0000 | 0.6462 | 0.7916 | False | False | False | small (0.002-0.010 Brier difference) | consistent |
-| calibrated_gb_platt | lgbm_clf | 52 | brier_score | lower_is_better | 0.0141 | 0.0181 | -0.0040 | -0.0260 | 0.0101 | -0.0040 | 0.9992 | 1.0000 | 0.6642 | 0.5178 | False | False | False | small (0.002-0.010 Brier difference) | consistent |
-| calibrated_gb_platt | calibrated_gb_platt | 52 | brier_score | lower_is_better | 0.0141 | 0.0141 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
-| calibrated_gb_platt | calibrated_gb_iso | 52 | brier_score | lower_is_better | 0.0141 | 0.0080 | 0.0061 | 0.0018 | 0.0124 | 0.0061 | 0.0002 | 0.0012 | 0.0295 | 0.0000 | True | True | True | small (0.002-0.010 Brier difference) | consistent |
+| calibrated_gb_platt | logistic_clf | 52 | brier_score | lower_is_better | 0.0170 | 0.0219 | -0.0049 | -0.0222 | 0.0068 | -0.0049 | 0.7754 | 1.0000 | 0.5347 | 0.0000 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | dt_clf | 52 | brier_score | lower_is_better | 0.0170 | 0.0192 | -0.0022 | -0.0201 | 0.0095 | -0.0022 | 1.0000 | 1.0000 | 0.7736 | 0.0000 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | rf_clf | 52 | brier_score | lower_is_better | 0.0170 | 0.0077 | 0.0092 | 0.0001 | 0.0233 | 0.0092 | 0.0804 | 0.5627 | 0.1054 | 0.0014 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | gbdt_clf | 52 | brier_score | lower_is_better | 0.0170 | 0.0191 | -0.0021 | -0.0207 | 0.0092 | -0.0021 | 0.9986 | 1.0000 | 0.7626 | 0.0158 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | lgbm_clf | 52 | brier_score | lower_is_better | 0.0170 | 0.0106 | 0.0064 | -0.0021 | 0.0164 | 0.0064 | 0.1758 | 1.0000 | 0.1619 | 0.7987 | False | False | False | small (0.002-0.010 Brier difference) | consistent |
+| calibrated_gb_platt | calibrated_gb_platt | 52 | brier_score | lower_is_better | 0.0170 | 0.0170 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | False | False | False | self_reference | self_reference |
+| calibrated_gb_platt | calibrated_gb_iso | 52 | brier_score | lower_is_better | 0.0170 | 0.0209 | -0.0039 | -0.0217 | 0.0063 | -0.0039 | 1.0000 | 1.0000 | 0.6277 | 0.0000 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | calibrated_ridge_platt | 52 | brier_score | lower_is_better | 0.0170 | 0.0070 | 0.0100 | -0.0009 | 0.0292 | 0.0100 | 0.2262 | 1.0000 | 0.2169 | 0.0070 | False | False | False | small (0.002-0.010 Brier difference) | Wilcoxon tests rank symmetry of non-zero differences (sensitive to many tiny probability/residual offsets vs rare large errors), whereas primary sign-flip permutation tests mean loss difference E[d_i]=0. |
+| calibrated_gb_platt | calibrated_ridge_iso | 52 | brier_score | lower_is_better | 0.0170 | 0.0000 | 0.0170 | 0.0018 | 0.0452 | 0.0170 | 0.0002 | 0.0016 | 0.0935 | 0.0000 | True | True | True | material (>=0.010 Brier difference) | consistent |
 
 ### 5E. Probability Decision-Threshold Sweep (`tau_prob` on Held-Out ID Test)
 | proba_threshold | tp | tn | fp | fn | missed_insecure_count | false_alarm_count | fnr_insecure | fpr_secure | precision | recall | f1 | accuracy | pr_auc | roc_auc |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.3000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 1.0000 | 1.0000 |
-| 0.5000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 1.0000 | 1.0000 |
-| 0.6000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 1.0000 | 1.0000 |
-| 0.7000 | 20.0000 | 31.0000 | 0.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0476 | 1.0000 | 0.9524 | 0.9756 | 0.9808 | 1.0000 | 1.0000 |
-| 0.8000 | 19.0000 | 31.0000 | 0.0000 | 2.0000 | 0.0000 | 2.0000 | 0.0000 | 0.0952 | 1.0000 | 0.9048 | 0.9500 | 0.9615 | 1.0000 | 1.0000 |
-| 0.9000 | 19.0000 | 31.0000 | 0.0000 | 2.0000 | 0.0000 | 2.0000 | 0.0000 | 0.0952 | 1.0000 | 0.9048 | 0.9500 | 0.9615 | 1.0000 | 1.0000 |
+| 0.3000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 0.9955 | 0.9969 |
+| 0.5000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 0.9955 | 0.9969 |
+| 0.6000 | 21.0000 | 30.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0323 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9808 | 0.9955 | 0.9969 |
+| 0.7000 | 20.0000 | 30.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0323 | 0.0476 | 0.9524 | 0.9524 | 0.9524 | 0.9615 | 0.9955 | 0.9969 |
+| 0.8000 | 19.0000 | 31.0000 | 0.0000 | 2.0000 | 0.0000 | 2.0000 | 0.0000 | 0.0952 | 1.0000 | 0.9048 | 0.9500 | 0.9615 | 0.9955 | 0.9969 |
+| 0.9000 | 19.0000 | 31.0000 | 0.0000 | 2.0000 | 0.0000 | 2.0000 | 0.0000 | 0.0952 | 1.0000 | 0.9048 | 0.9500 | 0.9615 | 0.9955 | 0.9969 |
 
 ### 5F. Physical Security-Threshold Sensitivity (`f_thresh` in 49.20–49.80 Hz)
 | f_threshold_hz | id_test_n | id_secure_frac | id_f1 | id_recall | id_fnr_insecure | id_missed_insecure | id_brier | id_ece | ood_n | ood_secure_frac | ood_f1 | ood_fnr_insecure | ood_brier | ood_ece |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 49.2000 | 52.0000 | 0.8077 | 0.9882 | 1.0000 | 0.1000 | 1.0000 | 0.0091 | 0.0243 | 480.0000 | 0.6750 | 0.9969 | 0.0064 | 0.0053 | 0.0136 |
-| 49.4000 | 52.0000 | 0.5385 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0003 | 0.0051 | 480.0000 | 0.4813 | 1.0000 | 0.0000 | 0.0050 | 0.0190 |
-| 49.5000 | 52.0000 | 0.4038 | 0.9767 | 1.0000 | 0.0323 | 1.0000 | 0.0141 | 0.0267 | 480.0000 | 0.3688 | 0.9860 | 0.0132 | 0.0086 | 0.0224 |
-| 49.6000 | 52.0000 | 0.2692 | 0.9286 | 0.9286 | 0.0263 | 1.0000 | 0.0182 | 0.0428 | 480.0000 | 0.2417 | 0.9957 | 0.0000 | 0.0055 | 0.0179 |
-| 49.7000 | 52.0000 | 0.2115 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0017 | 0.0091 | 480.0000 | 0.1167 | 0.9912 | 0.0024 | 0.0046 | 0.0118 |
-| 49.8000 | 52.0000 | 0.0577 | 0.5000 | 0.3333 | 0.0000 | 0.0000 | 0.0262 | 0.0362 | 480.0000 | 0.0437 | 0.7647 | 0.0000 | 0.0132 | 0.0195 |
+| 49.2000 | 52.0000 | 0.8077 | 0.9882 | 1.0000 | 0.1000 | 1.0000 | 0.0094 | 0.0247 | 480.0000 | 0.6750 | 0.9969 | 0.0064 | 0.0055 | 0.0138 |
+| 49.4000 | 52.0000 | 0.5385 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0003 | 0.0050 | 480.0000 | 0.4813 | 1.0000 | 0.0000 | 0.0051 | 0.0190 |
+| 49.5000 | 52.0000 | 0.4038 | 0.9767 | 1.0000 | 0.0323 | 1.0000 | 0.0135 | 0.0261 | 480.0000 | 0.3688 | 0.9860 | 0.0132 | 0.0086 | 0.0224 |
+| 49.6000 | 52.0000 | 0.2692 | 0.9286 | 0.9286 | 0.0263 | 1.0000 | 0.0184 | 0.0431 | 480.0000 | 0.2417 | 0.9957 | 0.0000 | 0.0055 | 0.0180 |
+| 49.7000 | 52.0000 | 0.2115 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0017 | 0.0093 | 480.0000 | 0.1167 | 0.9912 | 0.0024 | 0.0047 | 0.0118 |
+| 49.8000 | 52.0000 | 0.0577 | 0.5000 | 0.3333 | 0.0000 | 0.0000 | 0.0263 | 0.0363 | 480.0000 | 0.0437 | 0.7647 | 0.0000 | 0.0132 | 0.0194 |
 
 ### 5G. Sample-Complexity Learning Curve (20%–100% Train)
 | train_fraction | n_train_samples | mae_mean | mae_std | rmse_mean | r2_mean | f1_mean | f1_std | brier_mean | ece_mean | fnr_insecure_mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.2000 | 30.0000 | 0.0258 | 0.0009 | 0.0369 | 0.9782 | 0.9425 | 0.0139 | 0.0226 | 0.0398 | 0.0215 |
-| 0.4000 | 59.0000 | 0.0204 | 0.0033 | 0.0344 | 0.9807 | 0.9845 | 0.0110 | 0.0167 | 0.0328 | 0.0215 |
-| 0.6000 | 89.0000 | 0.0129 | 0.0012 | 0.0235 | 0.9911 | 0.9767 | 0.0000 | 0.0170 | 0.0369 | 0.0323 |
-| 0.8000 | 118.0000 | 0.0084 | 0.0006 | 0.0112 | 0.9980 | 0.9845 | 0.0110 | 0.0162 | 0.0441 | 0.0215 |
-| 1.0000 | 148.0000 | 0.0093 | 0.0000 | 0.0142 | 0.9968 | 0.9767 | 0.0000 | 0.0164 | 0.0354 | 0.0323 |
+| 0.2000 | 30.0000 | 0.0258 | 0.0009 | 0.0369 | 0.9783 | 0.9425 | 0.0139 | 0.0229 | 0.0401 | 0.0215 |
+| 0.4000 | 59.0000 | 0.0203 | 0.0034 | 0.0343 | 0.9807 | 0.9845 | 0.0110 | 0.0165 | 0.0329 | 0.0215 |
+| 0.6000 | 89.0000 | 0.0129 | 0.0012 | 0.0234 | 0.9912 | 0.9767 | 0.0000 | 0.0174 | 0.0403 | 0.0323 |
+| 0.8000 | 118.0000 | 0.0084 | 0.0007 | 0.0113 | 0.9979 | 0.9922 | 0.0110 | 0.0159 | 0.0440 | 0.0108 |
+| 1.0000 | 148.0000 | 0.0090 | 0.0000 | 0.0134 | 0.9972 | 0.9767 | 0.0000 | 0.0171 | 0.0305 | 0.0323 |
 
 ### 5H. Multi-Seed Stability (Seeds 42–46)
 | model | n_seeds | mae_mean | mae_std | rmse_mean | rmse_std | r2_mean | f1_mean | f1_std | ece_mean | ece_std |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| reg_rf | 5 | 0.0112 | 0.0006 | 0.0176 | 0.0009 | 0.9951 | - | - | - | - |
-| reg_gbdt | 5 | 0.0085 | 0.0005 | 0.0122 | 0.0016 | 0.9976 | - | - | - | - |
+| reg_rf | 5 | 0.0108 | 0.0001 | 0.0164 | 0.0009 | 0.9957 | - | - | - | - |
+| reg_gbdt | 5 | 0.0084 | 0.0004 | 0.0122 | 0.0016 | 0.9976 | - | - | - | - |
 | reg_lgbm | 5 | 0.0121 | 0.0000 | 0.0188 | 0.0000 | 0.9944 | - | - | - | - |
-| calibrated_gb_platt | 5 | - | - | - | - | - | 0.9860 | 0.0114 | 0.0392 | 0.0090 |
+| calibrated_gb_platt | 5 | - | - | - | - | - | 0.9814 | 0.0093 | 0.0357 | 0.0078 |
 
 ## 6. Physical Interpretability & Observability Ablations
 
-- **Clean 1.0s Feature Matrix Rank**: `13 / 14` (`freq_drop_end == freq_drop_max` on monotonic pre-nadir ramps; `14 / 14` under PMU noise; max off-diagonal |Spearman| = `1.0000`, multi-seed rank Spearman = `0.8409`)
+- **Clean 1.0s Feature Matrix Rank**: `13 / 14` (`freq_drop_end == freq_drop_max` on monotonic pre-nadir ramps; `14 / 14` under PMU noise; max off-diagonal |Spearman| = `1.0000`, multi-seed rank Spearman = `0.8466`)
 
 ### 6A. Permutation & Impurity Feature Importance (Held-Out ID Test)
 | feature | importance_mean | importance_std | rank | impurity_importance | impurity_rank |
 | --- | --- | --- | --- | --- | --- |
-| freq_dev_integral | 0.1695 | 0.0142 | 1 | 0.7654 | 1 |
-| freq_drop_max | 0.0312 | 0.0030 | 2 | 0.1004 | 2 |
-| freq_drop_end | 0.0300 | 0.0029 | 3 | 0.0974 | 3 |
-| rocof_mean | 0.0164 | 0.0019 | 4 | 0.0296 | 4 |
-| rocof_end | 0.0010 | 0.0004 | 5 | 0.0006 | 8 |
-| bus_drop_worst | 0.0006 | 0.0001 | 6 | 0.0023 | 5 |
-| bus_freq_std_mean | 0.0005 | 0.0001 | 7 | 0.0003 | 9 |
-| freq_curvature_mean | 0.0005 | 0.0003 | 8 | 0.0001 | 10 |
-| rocof_peak_neg | 0.0003 | 0.0001 | 9 | 0.0014 | 7 |
-| area_freq_spread_max | 0.0003 | 0.0002 | 10 | 0.0000 | 11 |
-| freq_curvature_init | 0.0001 | 0.0001 | 11 | 0.0000 | 12 |
-| tie_line_angle_excursion | 0.0001 | 0.0000 | 12 | 0.0000 | 14 |
-| angle_divergence_max | 0.0000 | 0.0000 | 13 | 0.0000 | 13 |
-| rocof_init | -0.0000 | 0.0000 | 14 | 0.0023 | 6 |
+| freq_dev_integral | 0.1684 | 0.0141 | 1 | 0.7362 | 1 |
+| freq_drop_max | 0.0353 | 0.0038 | 2 | 0.1507 | 2 |
+| freq_drop_end | 0.0253 | 0.0021 | 3 | 0.0817 | 3 |
+| rocof_mean | 0.0145 | 0.0017 | 4 | 0.0234 | 4 |
+| rocof_end | 0.0010 | 0.0004 | 5 | 0.0009 | 8 |
+| freq_curvature_mean | 0.0007 | 0.0003 | 6 | 0.0003 | 10 |
+| bus_freq_std_mean | 0.0005 | 0.0001 | 7 | 0.0005 | 9 |
+| bus_drop_worst | 0.0004 | 0.0001 | 8 | 0.0017 | 6 |
+| area_freq_spread_max | 0.0003 | 0.0002 | 9 | 0.0000 | 13 |
+| rocof_peak_neg | 0.0002 | 0.0000 | 10 | 0.0013 | 7 |
+| angle_divergence_max | 0.0001 | 0.0001 | 11 | 0.0001 | 11 |
+| freq_curvature_init | 0.0001 | 0.0001 | 12 | 0.0001 | 12 |
+| tie_line_angle_excursion | 0.0000 | 0.0000 | 13 | 0.0000 | 14 |
+| rocof_init | 0.0000 | 0.0000 | 14 | 0.0031 | 5 |
 
 ### 6B. Feature-Group, Single-Family Drop, Partial 13-Bus PMU & 25-fps Ablations
 | ablation | description | n_features | id_mae | id_rmse | id_r2 | id_f1 | id_brier | id_ece | id_fnr_insecure | ood_mae | ood_f1 | ood_ece | ood_fnr_insecure | delta_id_mae_vs_50fps |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| all_14 | All 14 Canonical PMU Features (50 fps, 39-bus) | 14 | 0.0093 | 0.0142 | 0.9968 | 0.9767 | 0.0164 | 0.0354 | 0.0323 | 0.0242 | 0.9887 | 0.0294 | 0.0066 | - |
-| freq_only | Aggregate Frequency Deviation Only (3 features) | 3 | 0.0092 | 0.0126 | 0.9975 | 0.9767 | 0.0172 | 0.0312 | 0.0323 | 0.0191 | 0.9887 | 0.0301 | 0.0066 | - |
-| freq_plus_rocof | Frequency + First-Order ROCOF (7 features) | 7 | 0.0089 | 0.0128 | 0.9974 | 0.9767 | 0.0166 | 0.0318 | 0.0323 | 0.0226 | 0.9887 | 0.0299 | 0.0066 | - |
-| no_spatial_angle | Temporal Frequency + ROCOF + Curvature, No Spatial/Angle (9 features) | 9 | 0.0094 | 0.0138 | 0.9970 | 1.0000 | 0.0152 | 0.0501 | 0.0000 | 0.0215 | 0.9915 | 0.0315 | 0.0033 | - |
-| spatial_angle_only | Multi-Area Spatial Dispersion & Phase Angles Only (5 features) | 5 | 0.0310 | 0.0444 | 0.9688 | 0.9302 | 0.0433 | 0.0541 | 0.0645 | 0.0505 | 0.9459 | 0.0212 | 0.0264 | - |
-| no_rocof | Drop First-Order ROCOF Family (10 features) | 10 | 0.0084 | 0.0136 | 0.9971 | 1.0000 | 0.0147 | 0.0488 | 0.0000 | 0.0205 | 0.9887 | 0.0297 | 0.0066 | - |
-| no_freq_level | Drop Aggregate Frequency Level & Integral Family (10 features) | 11 | 0.0144 | 0.0183 | 0.9947 | 0.9767 | 0.0186 | 0.0347 | 0.0323 | 0.0304 | 0.9659 | 0.0221 | 0.0165 | - |
-| no_curvature | Drop Second-Order Curvature Family (12 features) | 12 | 0.0100 | 0.0147 | 0.9966 | 0.9767 | 0.0178 | 0.0316 | 0.0323 | 0.0236 | 0.9887 | 0.0290 | 0.0066 | - |
-| partial_13bus_pmu | Partial Spatial Observability (13/39 PMU Buses, 33.3%) | 14 | 0.0108 | 0.0174 | 0.9952 | 1.0000 | 0.0160 | 0.0513 | 0.0000 | 0.0238 | 0.9858 | 0.0275 | 0.0066 | - |
-| fps_25_vs_50 | Reduced PMU Reporting Rate (25 frames/s vs 50 frames/s baseline) | 14 | 0.0094 | 0.0142 | 0.9968 | 0.9767 | 0.0174 | 0.0366 | 0.0323 | 0.0239 | 0.9915 | 0.0309 | 0.0066 | 0.0001 |
+| all_14 | All 14 Canonical PMU Features (50 fps, 39-bus) | 14 | 0.0090 | 0.0134 | 0.9972 | 0.9767 | 0.0171 | 0.0305 | 0.0323 | 0.0246 | 0.9915 | 0.0308 | 0.0066 | - |
+| freq_only | Aggregate Frequency Deviation Only (3 features) | 3 | 0.0093 | 0.0127 | 0.9974 | 0.9767 | 0.0174 | 0.0310 | 0.0323 | 0.0196 | 0.9887 | 0.0302 | 0.0066 | - |
+| freq_plus_rocof | Frequency + First-Order ROCOF (7 features) | 7 | 0.0089 | 0.0128 | 0.9974 | 1.0000 | 0.0162 | 0.0510 | 0.0000 | 0.0232 | 0.9887 | 0.0307 | 0.0066 | - |
+| no_spatial_angle | Temporal Frequency + ROCOF + Curvature, No Spatial/Angle (9 features) | 9 | 0.0094 | 0.0140 | 0.9969 | 1.0000 | 0.0157 | 0.0505 | 0.0000 | 0.0221 | 0.9944 | 0.0337 | 0.0033 | - |
+| spatial_angle_only | Multi-Area Spatial Dispersion & Phase Angles Only (5 features) | 5 | 0.0312 | 0.0443 | 0.9688 | 0.9302 | 0.0448 | 0.0347 | 0.0645 | 0.0510 | 0.9518 | 0.0181 | 0.0264 | - |
+| no_rocof | Drop First-Order ROCOF Family (10 features) | 10 | 0.0086 | 0.0137 | 0.9970 | 1.0000 | 0.0145 | 0.0486 | 0.0000 | 0.0213 | 0.9887 | 0.0297 | 0.0066 | - |
+| no_freq_level | Drop Aggregate Frequency Level & Integral Family (11 features) | 11 | 0.0144 | 0.0181 | 0.9948 | 0.9767 | 0.0186 | 0.0354 | 0.0323 | 0.0308 | 0.9688 | 0.0181 | 0.0165 | - |
+| no_curvature | Drop Second-Order Curvature Family (12 features) | 12 | 0.0099 | 0.0150 | 0.9965 | 0.9767 | 0.0175 | 0.0316 | 0.0323 | 0.0243 | 0.9887 | 0.0295 | 0.0066 | - |
+| partial_13bus_pmu | Partial Spatial Observability (13/39 PMU Buses, 33.3%) | 14 | 0.0111 | 0.0179 | 0.9949 | 1.0000 | 0.0162 | 0.0514 | 0.0000 | 0.0243 | 0.9858 | 0.0285 | 0.0066 | - |
+| fps_25_vs_50 | Reduced PMU Reporting Rate (25 frames/s vs 50 frames/s baseline) | 14 | 0.0093 | 0.0135 | 0.9971 | 0.9767 | 0.0166 | 0.0361 | 0.0323 | 0.0243 | 0.9888 | 0.0287 | 0.0099 | 0.0003 |
+
+## 7. Validation-Selected Safety Thresholds & Cost-Sensitive Bayes Framing (OOF train+val N=218)
+
+### 7A. Locked Validation Thresholds Evaluated Once on Held-Out ID Test & OOD-All
+| model | model_key | criterion | cost_ratio | tau_selected | selection_source | oof_n | oof_n_insecure | oof_missed_insecure | oof_false_alarms | oof_fnr_insecure | oof_fnr_cp95_upper | oof_fpr_secure | oof_f1 | oof_expected_cost | id_test_n | id_test_missed_insecure | id_test_false_alarms | id_test_fnr_insecure | id_test_fnr_cp95_upper | id_test_fpr_secure | id_test_f1 | id_test_expected_cost | ood_all_n | ood_all_missed_insecure | ood_all_false_alarms | ood_all_fnr_insecure | ood_all_fnr_cp95_upper | ood_all_fpr_secure | ood_all_f1 | ood_all_expected_cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Bayes_Ratio_1 | 1.0000 | 0.5000 | theoretical_bayes | 218 | 113 | 2 | 0 | 0.0177 | 0.0547 | 0.0000 | 0.9906 | 0.0092 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 2 | 0 | 0.0066 | 0.0206 | 0.0000 | 0.9944 | 0.0042 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Val_Cost_Ratio_1 | 1.0000 | 0.5800 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0046 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 2 | 0.0000 | 0.0098 | 0.0113 | 0.9943 | 0.0042 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Bayes_Ratio_5 | 5.0000 | 0.8333 | theoretical_bayes | 218 | 113 | 0 | 8 | 0.0000 | 0.0262 | 0.0762 | 0.9604 | 0.0367 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 12 | 0.0000 | 0.0098 | 0.0678 | 0.9649 | 0.0250 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Val_Cost_Ratio_5 | 5.0000 | 0.6600 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Bayes_Ratio_10 | 10.0000 | 0.9091 | theoretical_bayes | 218 | 113 | 0 | 9 | 0.0000 | 0.0262 | 0.0857 | 0.9552 | 0.0413 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 19 | 0.0000 | 0.0098 | 0.1073 | 0.9433 | 0.0396 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Val_Cost_Ratio_10 | 10.0000 | 0.6600 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Bayes_Ratio_20 | 20.0000 | 0.9524 | theoretical_bayes | 218 | 113 | 0 | 13 | 0.0000 | 0.0262 | 0.1238 | 0.9340 | 0.0596 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 21 | 0.0000 | 0.0098 | 0.1186 | 0.9369 | 0.0437 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Val_Cost_Ratio_20 | 20.0000 | 0.6600 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | Val_Zero_Missed_Safe | 10.0000 | 0.6600 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Bayes_Ratio_1 | 1.0000 | 0.5000 | theoretical_bayes | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0046 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 3 | 0.0000 | 0.0098 | 0.0169 | 0.9915 | 0.0063 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Val_Cost_Ratio_1 | 1.0000 | 0.5000 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0046 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 3 | 0.0000 | 0.0098 | 0.0169 | 0.9915 | 0.0063 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Bayes_Ratio_5 | 5.0000 | 0.8333 | theoretical_bayes | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0229 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Val_Cost_Ratio_5 | 5.0000 | 0.8300 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0229 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Bayes_Ratio_10 | 10.0000 | 0.9091 | theoretical_bayes | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0459 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Val_Cost_Ratio_10 | 10.0000 | 0.9100 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0459 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Bayes_Ratio_20 | 20.0000 | 0.9524 | theoretical_bayes | 218 | 113 | 1 | 1 | 0.0089 | 0.0413 | 0.0095 | 0.9905 | 0.0963 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Val_Cost_Ratio_20 | 20.0000 | 0.9100 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0917 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 4 | 0.0000 | 0.0098 | 0.0226 | 0.9886 | 0.0083 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | Val_Zero_Missed_Safe | 10.0000 | 0.5000 | oof_train_val_N218 | 218 | 113 | 1 | 0 | 0.0089 | 0.0413 | 0.0000 | 0.9953 | 0.0459 | 52 | 0 | 0 | 0.0000 | 0.0921 | 0.0000 | 1.0000 | 0.0000 | 480 | 0 | 3 | 0.0000 | 0.0098 | 0.0169 | 0.9915 | 0.0063 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Bayes_Ratio_1 | 1.0000 | 0.5000 | theoretical_bayes | 218 | 113 | 2 | 1 | 0.0177 | 0.0547 | 0.0095 | 0.9858 | 0.0138 | 52 | 1 | 0 | 0.0323 | 0.1441 | 0.0000 | 0.9767 | 0.0192 | 480 | 4 | 1 | 0.0132 | 0.0300 | 0.0056 | 0.9860 | 0.0104 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Val_Cost_Ratio_1 | 1.0000 | 0.4500 | oof_train_val_N218 | 218 | 113 | 2 | 0 | 0.0177 | 0.0547 | 0.0000 | 0.9906 | 0.0092 | 52 | 1 | 0 | 0.0323 | 0.1441 | 0.0000 | 0.9767 | 0.0192 | 480 | 4 | 1 | 0.0132 | 0.0300 | 0.0056 | 0.9860 | 0.0104 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Bayes_Ratio_5 | 5.0000 | 0.8333 | theoretical_bayes | 218 | 113 | 0 | 8 | 0.0000 | 0.0262 | 0.0762 | 0.9604 | 0.0367 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 15 | 0.0000 | 0.0098 | 0.0847 | 0.9558 | 0.0312 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Val_Cost_Ratio_5 | 5.0000 | 0.7200 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.1346 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Bayes_Ratio_10 | 10.0000 | 0.9091 | theoretical_bayes | 218 | 113 | 0 | 9 | 0.0000 | 0.0262 | 0.0857 | 0.9552 | 0.0413 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 15 | 0.0000 | 0.0098 | 0.0847 | 0.9558 | 0.0312 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Val_Cost_Ratio_10 | 10.0000 | 0.7200 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.2308 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Bayes_Ratio_20 | 20.0000 | 0.9524 | theoretical_bayes | 218 | 113 | 0 | 11 | 0.0000 | 0.0262 | 0.1048 | 0.9447 | 0.0505 | 52 | 0 | 2 | 0.0000 | 0.0921 | 0.0952 | 0.9500 | 0.0385 | 480 | 0 | 20 | 0.0000 | 0.0098 | 0.1130 | 0.9401 | 0.0417 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Val_Cost_Ratio_20 | 20.0000 | 0.7200 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.4231 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | Val_Zero_Missed_Safe | 10.0000 | 0.7000 | oof_train_val_N218 | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 1 | 0.0323 | 0.1441 | 0.0476 | 0.9524 | 0.2115 | 480 | 0 | 7 | 0.0000 | 0.0098 | 0.0395 | 0.9798 | 0.0146 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Bayes_Ratio_1 | 1.0000 | 0.5000 | theoretical_bayes | 218 | 113 | 1 | 2 | 0.0089 | 0.0413 | 0.0190 | 0.9856 | 0.0138 | 52 | 1 | 0 | 0.0323 | 0.1441 | 0.0000 | 0.9767 | 0.0192 | 480 | 4 | 1 | 0.0132 | 0.0300 | 0.0056 | 0.9860 | 0.0104 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Val_Cost_Ratio_1 | 1.0000 | 0.6700 | oof_train_val_N218 | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 0 | 0.0323 | 0.1441 | 0.0000 | 0.9767 | 0.0192 | 480 | 0 | 6 | 0.0000 | 0.0098 | 0.0339 | 0.9828 | 0.0125 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Bayes_Ratio_5 | 5.0000 | 0.8333 | theoretical_bayes | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.1346 | 480 | 0 | 7 | 0.0000 | 0.0098 | 0.0395 | 0.9798 | 0.0146 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Val_Cost_Ratio_5 | 5.0000 | 0.8300 | oof_train_val_N218 | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 1 | 0.0323 | 0.1441 | 0.0476 | 0.9524 | 0.1154 | 480 | 0 | 7 | 0.0000 | 0.0098 | 0.0395 | 0.9798 | 0.0146 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Bayes_Ratio_10 | 10.0000 | 0.9091 | theoretical_bayes | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.2308 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Val_Cost_Ratio_10 | 10.0000 | 0.8500 | oof_train_val_N218 | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.2308 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Bayes_Ratio_20 | 20.0000 | 0.9524 | theoretical_bayes | 218 | 113 | 0 | 3 | 0.0000 | 0.0262 | 0.0286 | 0.9855 | 0.0138 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.4231 | 480 | 0 | 10 | 0.0000 | 0.0098 | 0.0565 | 0.9709 | 0.0208 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Val_Cost_Ratio_20 | 20.0000 | 0.8500 | oof_train_val_N218 | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 2 | 0.0323 | 0.1441 | 0.0952 | 0.9268 | 0.4231 | 480 | 0 | 8 | 0.0000 | 0.0098 | 0.0452 | 0.9769 | 0.0167 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | Val_Zero_Missed_Safe | 10.0000 | 0.6700 | oof_train_val_N218 | 218 | 113 | 0 | 2 | 0.0000 | 0.0262 | 0.0190 | 0.9904 | 0.0092 | 52 | 1 | 0 | 0.0323 | 0.1441 | 0.0000 | 0.9767 | 0.1923 | 480 | 0 | 6 | 0.0000 | 0.0098 | 0.0339 | 0.9828 | 0.0125 |
+
+### 7B. OOF Validation Threshold Sweep (N=218, N_insecure=113)
+| model | model_key | split | proba_threshold | n_samples | n_insecure | tp | tn | fp | fn | missed_insecure_count | false_alarm_count | fnr_insecure | fnr_cp95_upper | sensitivity_insecure | fpr_secure | precision | recall | f1 | accuracy | pr_auc | roc_auc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.1000 | 218 | 113 | 105 | 104 | 9 | 0 | 9 | 0 | 0.0796 | 0.1349 | 0.9204 | 0.0000 | 0.9211 | 1.0000 | 0.9589 | 0.9587 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.2000 | 218 | 113 | 105 | 108 | 5 | 0 | 5 | 0 | 0.0442 | 0.0908 | 0.9558 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9771 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.3000 | 218 | 113 | 105 | 110 | 3 | 0 | 3 | 0 | 0.0265 | 0.0672 | 0.9735 | 0.0000 | 0.9722 | 1.0000 | 0.9859 | 0.9862 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.4000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.5000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.6000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.7000 | 218 | 113 | 101 | 113 | 0 | 4 | 0 | 4 | 0.0000 | 0.0262 | 1.0000 | 0.0381 | 1.0000 | 0.9619 | 0.9806 | 0.9817 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.8000 | 218 | 113 | 98 | 113 | 0 | 7 | 0 | 7 | 0.0000 | 0.0262 | 1.0000 | 0.0667 | 1.0000 | 0.9333 | 0.9655 | 0.9679 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.8500 | 218 | 113 | 97 | 113 | 0 | 8 | 0 | 8 | 0.0000 | 0.0262 | 1.0000 | 0.0762 | 1.0000 | 0.9238 | 0.9604 | 0.9633 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.9000 | 218 | 113 | 96 | 113 | 0 | 9 | 0 | 9 | 0.0000 | 0.0262 | 1.0000 | 0.0857 | 1.0000 | 0.9143 | 0.9552 | 0.9587 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.9500 | 218 | 113 | 93 | 113 | 0 | 12 | 0 | 12 | 0.0000 | 0.0262 | 1.0000 | 0.1143 | 1.0000 | 0.8857 | 0.9394 | 0.9450 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Platt) | calibrated_ridge_platt | oof_train_val_N218 | 0.9900 | 218 | 113 | 88 | 113 | 0 | 17 | 0 | 17 | 0.0000 | 0.0262 | 1.0000 | 0.1619 | 1.0000 | 0.8381 | 0.9119 | 0.9220 | 0.9997 | 0.9997 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.1000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.2000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.3000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.4000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.5000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.6000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.7000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.8000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.8500 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.9000 | 218 | 113 | 105 | 112 | 1 | 0 | 1 | 0 | 0.0089 | 0.0413 | 0.9911 | 0.0000 | 0.9906 | 1.0000 | 0.9953 | 0.9954 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.9500 | 218 | 113 | 104 | 112 | 1 | 1 | 1 | 1 | 0.0089 | 0.0413 | 0.9911 | 0.0095 | 0.9905 | 0.9905 | 0.9905 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated Ridge (Isotonic) | calibrated_ridge_iso | oof_train_val_N218 | 0.9900 | 218 | 113 | 104 | 112 | 1 | 1 | 1 | 1 | 0.0089 | 0.0413 | 0.9911 | 0.0095 | 0.9905 | 0.9905 | 0.9905 | 0.9908 | 0.9952 | 0.9955 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.1000 | 218 | 113 | 105 | 104 | 9 | 0 | 9 | 0 | 0.0796 | 0.1349 | 0.9204 | 0.0000 | 0.9211 | 1.0000 | 0.9589 | 0.9587 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.2000 | 218 | 113 | 105 | 108 | 5 | 0 | 5 | 0 | 0.0442 | 0.0908 | 0.9558 | 0.0000 | 0.9545 | 1.0000 | 0.9767 | 0.9771 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.3000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.4000 | 218 | 113 | 105 | 111 | 2 | 0 | 2 | 0 | 0.0177 | 0.0547 | 0.9823 | 0.0000 | 0.9813 | 1.0000 | 0.9906 | 0.9908 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.5000 | 218 | 113 | 104 | 111 | 2 | 1 | 2 | 1 | 0.0177 | 0.0547 | 0.9823 | 0.0095 | 0.9811 | 0.9905 | 0.9858 | 0.9862 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.6000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.7000 | 218 | 113 | 102 | 113 | 0 | 3 | 0 | 3 | 0.0000 | 0.0262 | 1.0000 | 0.0286 | 1.0000 | 0.9714 | 0.9855 | 0.9862 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.8000 | 218 | 113 | 99 | 113 | 0 | 6 | 0 | 6 | 0.0000 | 0.0262 | 1.0000 | 0.0571 | 1.0000 | 0.9429 | 0.9706 | 0.9725 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.8500 | 218 | 113 | 97 | 113 | 0 | 8 | 0 | 8 | 0.0000 | 0.0262 | 1.0000 | 0.0762 | 1.0000 | 0.9238 | 0.9604 | 0.9633 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.9000 | 218 | 113 | 96 | 113 | 0 | 9 | 0 | 9 | 0.0000 | 0.0262 | 1.0000 | 0.0857 | 1.0000 | 0.9143 | 0.9552 | 0.9587 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.9500 | 218 | 113 | 94 | 113 | 0 | 11 | 0 | 11 | 0.0000 | 0.0262 | 1.0000 | 0.1048 | 1.0000 | 0.8952 | 0.9447 | 0.9495 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Platt) | calibrated_gb_platt | oof_train_val_N218 | 0.9900 | 218 | 113 | 88 | 113 | 0 | 17 | 0 | 17 | 0.0000 | 0.0262 | 1.0000 | 0.1619 | 1.0000 | 0.8381 | 0.9119 | 0.9220 | 0.9995 | 0.9996 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.1000 | 218 | 113 | 103 | 111 | 2 | 2 | 2 | 2 | 0.0177 | 0.0547 | 0.9823 | 0.0190 | 0.9810 | 0.9810 | 0.9810 | 0.9817 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.2000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.3000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.4000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.5000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.6000 | 218 | 113 | 103 | 112 | 1 | 2 | 1 | 2 | 0.0089 | 0.0413 | 0.9911 | 0.0190 | 0.9904 | 0.9810 | 0.9856 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.7000 | 218 | 113 | 103 | 113 | 0 | 2 | 0 | 2 | 0.0000 | 0.0262 | 1.0000 | 0.0190 | 1.0000 | 0.9810 | 0.9904 | 0.9908 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.8000 | 218 | 113 | 103 | 113 | 0 | 2 | 0 | 2 | 0.0000 | 0.0262 | 1.0000 | 0.0190 | 1.0000 | 0.9810 | 0.9904 | 0.9908 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.8500 | 218 | 113 | 103 | 113 | 0 | 2 | 0 | 2 | 0.0000 | 0.0262 | 1.0000 | 0.0190 | 1.0000 | 0.9810 | 0.9904 | 0.9908 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.9000 | 218 | 113 | 102 | 113 | 0 | 3 | 0 | 3 | 0.0000 | 0.0262 | 1.0000 | 0.0286 | 1.0000 | 0.9714 | 0.9855 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.9500 | 218 | 113 | 102 | 113 | 0 | 3 | 0 | 3 | 0.0000 | 0.0262 | 1.0000 | 0.0286 | 1.0000 | 0.9714 | 0.9855 | 0.9862 | 0.9948 | 0.9902 |
+| Calibrated GBDT (Isotonic) | calibrated_gb_iso | oof_train_val_N218 | 0.9900 | 218 | 113 | 101 | 113 | 0 | 4 | 0 | 4 | 0.0000 | 0.0262 | 1.0000 | 0.0381 | 1.0000 | 0.9619 | 0.9806 | 0.9817 | 0.9948 | 0.9902 |
+
+## 8. Grouped Cross-Validation Generalization Evidence (ID N=270)
+
+| scheme | task | model | model_key | n_folds | n_scenarios | pooled_mae_hz | fold_mae_mean_hz | fold_mae_std_hz | fold_mae_ci95_low_hz | fold_mae_ci95_high_hz | worst_fold_mae_hz | pooled_rmse_hz | pooled_r2 | pooled_bias_hz | pooled_p95_ae_hz | pooled_brier | fold_brier_mean | fold_brier_std | fold_brier_ci95_low | fold_brier_ci95_high | worst_fold_brier | pooled_ece | pooled_f1 | pooled_fnr_insecure | total_missed_insecure | worst_fold_missed | worst_fold_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LOGO | regression | Physics SFR | physics_sfr | 10 | 270 | 0.1097 | 0.1097 | 0.0574 | 0.0687 | 0.1508 | 0.2574 | 0.1361 | 0.7055 | -0.1097 | 0.2753 | - | - | - | - | - | - | - | - | - | - | - | gen_39 |
+| LOGO | regression | Ridge | linear | 10 | 270 | 0.0041 | 0.0041 | 0.0035 | 0.0017 | 0.0066 | 0.0129 | 0.0062 | 0.9994 | -0.0008 | 0.0142 | - | - | - | - | - | - | - | - | - | - | - | gen_38 |
+| LOGO | regression | Poly Swing Surrogate | analytical | 10 | 270 | 0.0044 | 0.0044 | 0.0026 | 0.0025 | 0.0062 | 0.0093 | 0.0060 | 0.9994 | -0.0002 | 0.0133 | - | - | - | - | - | - | - | - | - | - | - | gen_38 |
+| LOGO | regression | Gradient Boosting (GBDT) | gbdt | 10 | 270 | 0.0112 | 0.0112 | 0.0124 | 0.0023 | 0.0201 | 0.0429 | 0.0232 | 0.9914 | -0.0026 | 0.0605 | - | - | - | - | - | - | - | - | - | - | - | gen_30 |
+| LOGO | regression | GBDT (HGB) | lgbm | 10 | 270 | 0.0140 | 0.0140 | 0.0143 | 0.0038 | 0.0242 | 0.0480 | 0.0311 | 0.9846 | -0.0040 | 0.0661 | - | - | - | - | - | - | - | - | - | - | - | gen_30 |
+| LOGO | regression | Random Forest | rf | 10 | 270 | 0.0127 | 0.0127 | 0.0134 | 0.0031 | 0.0223 | 0.0458 | 0.0267 | 0.9887 | -0.0021 | 0.0652 | - | - | - | - | - | - | - | - | - | - | - | gen_30 |
+| LOGO | regression | MLP | mlp | 10 | 270 | 0.0325 | 0.0325 | 0.0430 | 0.0018 | 0.0633 | 0.1414 | 0.0912 | 0.8677 | 0.0085 | 0.1240 | - | - | - | - | - | - | - | - | - | - | - | gen_39 |
+| LOGO | regression | Decision Tree | dt | 10 | 270 | 0.0142 | 0.0142 | 0.0128 | 0.0050 | 0.0233 | 0.0461 | 0.0274 | 0.9881 | -0.0034 | 0.0786 | - | - | - | - | - | - | - | - | - | - | - | gen_30 |
+| LOGO | regression | SVR | svr | 10 | 270 | 0.0193 | 0.0193 | 0.0254 | 0.0011 | 0.0375 | 0.0731 | 0.0407 | 0.9737 | -0.0011 | 0.0919 | - | - | - | - | - | - | - | - | - | - | - | gen_39 |
+| LOGO | classification | Calibrated Ridge (Platt) | calibrated_ridge_platt | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0094 | 0.0094 | 0.0096 | 0.0025 | 0.0163 | 0.0335 | 0.0181 | 0.9843 | 0.0208 | 3.0000 | 2.0000 | gen_39 |
+| LOGO | classification | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0097 | 0.0097 | 0.0159 | 0.0000 | 0.0210 | 0.0416 | 0.0138 | 0.9921 | 0.0069 | 1.0000 | 1.0000 | gen_39 |
+| LOGO | classification | Calibrated GBDT (Platt) | calibrated_gb_platt | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0094 | 0.0094 | 0.0096 | 0.0025 | 0.0162 | 0.0326 | 0.0158 | 0.9843 | 0.0208 | 3.0000 | 2.0000 | gen_39 |
+| LOGO | classification | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0102 | 0.0102 | 0.0153 | 0.0000 | 0.0212 | 0.0463 | 0.0149 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | gen_39 |
+| LOGO | classification | Logistic Regression | logistic_clf | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0311 | 0.0311 | 0.0471 | 0.0000 | 0.0647 | 0.1526 | 0.0353 | 0.9575 | 0.0625 | 9.0000 | 5.0000 | gen_39 |
+| LOGO | classification | Random Forest Classifier | rf_clf | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0112 | 0.0112 | 0.0157 | 0.0000 | 0.0224 | 0.0426 | 0.0160 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | gen_39 |
+| LOGO | classification | HistGradientBoosting (sklearn) | lgbm_clf | 10 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0255 | 0.0255 | 0.0462 | 0.0000 | 0.0586 | 0.1481 | 0.0251 | 0.9725 | 0.0347 | 5.0000 | 4.0000 | gen_39 |
+| LOLO | regression | Physics SFR | physics_sfr | 3 | 270 | 0.1097 | 0.1097 | 0.0489 | 0.0000 | 0.2313 | 0.1445 | 0.1361 | 0.7055 | -0.1097 | 0.2753 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | Ridge | linear | 3 | 270 | 0.0039 | 0.0039 | 0.0019 | 0.0000 | 0.0085 | 0.0058 | 0.0056 | 0.9995 | -0.0009 | 0.0117 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | Poly Swing Surrogate | analytical | 3 | 270 | 0.0060 | 0.0060 | 0.0023 | 0.0003 | 0.0117 | 0.0084 | 0.0078 | 0.9990 | 0.0001 | 0.0149 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | Gradient Boosting (GBDT) | gbdt | 3 | 270 | 0.0221 | 0.0221 | 0.0182 | 0.0000 | 0.0672 | 0.0426 | 0.0521 | 0.9568 | 0.0121 | 0.0963 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | GBDT (HGB) | lgbm | 3 | 270 | 0.0303 | 0.0303 | 0.0210 | 0.0000 | 0.0824 | 0.0523 | 0.0596 | 0.9435 | 0.0161 | 0.1126 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | Random Forest | rf | 3 | 270 | 0.0264 | 0.0264 | 0.0242 | 0.0000 | 0.0864 | 0.0540 | 0.0600 | 0.9427 | 0.0157 | 0.1278 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | MLP | mlp | 3 | 270 | 0.0501 | 0.0501 | 0.0329 | 0.0000 | 0.1319 | 0.0880 | 0.0946 | 0.8576 | -0.0200 | 0.1944 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | Decision Tree | dt | 3 | 270 | 0.0312 | 0.0312 | 0.0208 | 0.0000 | 0.0827 | 0.0541 | 0.0631 | 0.9368 | 0.0186 | 0.1315 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | regression | SVR | svr | 3 | 270 | 0.0589 | 0.0589 | 0.0711 | 0.0000 | 0.2355 | 0.1410 | 0.1304 | 0.7293 | 0.0450 | 0.3213 | - | - | - | - | - | - | - | - | - | - | - | loss_1.00 |
+| LOLO | classification | Calibrated Ridge (Platt) | calibrated_ridge_platt | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0126 | 0.0126 | 0.0118 | 0.0000 | 0.0420 | 0.0260 | 0.0243 | 0.9801 | 0.0139 | 2.0000 | 1.0000 | loss_0.70 |
+| LOLO | classification | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0118 | 0.0118 | 0.0112 | 0.0000 | 0.0397 | 0.0233 | 0.0133 | 0.9880 | 0.0069 | 1.0000 | 1.0000 | loss_0.70 |
+| LOLO | classification | Calibrated GBDT (Platt) | calibrated_gb_platt | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0163 | 0.0163 | 0.0174 | 0.0000 | 0.0596 | 0.0364 | 0.0313 | 0.9593 | 0.0139 | 2.0000 | 1.0000 | loss_0.70 |
+| LOLO | classification | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0210 | 0.0210 | 0.0215 | 0.0000 | 0.0744 | 0.0457 | 0.0279 | 0.9551 | 0.0139 | 2.0000 | 1.0000 | loss_0.70 |
+| LOLO | classification | Logistic Regression | logistic_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0510 | 0.0510 | 0.0430 | 0.0000 | 0.1578 | 0.0966 | 0.0532 | 0.9350 | 0.0347 | 5.0000 | 4.0000 | loss_0.70 |
+| LOLO | classification | Random Forest Classifier | rf_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0155 | 0.0155 | 0.0140 | 0.0000 | 0.0503 | 0.0316 | 0.0212 | 0.9801 | 0.0139 | 2.0000 | 1.0000 | loss_0.70 |
+| LOLO | classification | HistGradientBoosting (sklearn) | lgbm_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0184 | 0.0184 | 0.0129 | 0.0000 | 0.0505 | 0.0333 | 0.0181 | 0.9801 | 0.0139 | 2.0000 | 1.0000 | loss_0.70 |
+| LORO | regression | Physics SFR | physics_sfr | 3 | 270 | 0.1097 | 0.1097 | 0.0172 | 0.0671 | 0.1524 | 0.1280 | 0.1361 | 0.7055 | -0.1097 | 0.2753 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | Ridge | linear | 3 | 270 | 0.0031 | 0.0031 | 0.0009 | 0.0009 | 0.0052 | 0.0040 | 0.0044 | 0.9997 | -0.0005 | 0.0100 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | Poly Swing Surrogate | analytical | 3 | 270 | 0.0036 | 0.0036 | 0.0005 | 0.0023 | 0.0048 | 0.0041 | 0.0050 | 0.9996 | 0.0002 | 0.0114 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | Gradient Boosting (GBDT) | gbdt | 3 | 270 | 0.0088 | 0.0088 | 0.0033 | 0.0006 | 0.0169 | 0.0124 | 0.0171 | 0.9954 | 0.0018 | 0.0220 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | GBDT (HGB) | lgbm | 3 | 270 | 0.0118 | 0.0118 | 0.0041 | 0.0018 | 0.0219 | 0.0164 | 0.0240 | 0.9908 | 0.0013 | 0.0315 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | Random Forest | rf | 3 | 270 | 0.0097 | 0.0097 | 0.0040 | 0.0000 | 0.0196 | 0.0143 | 0.0193 | 0.9941 | 0.0020 | 0.0260 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | MLP | mlp | 3 | 270 | 0.0102 | 0.0102 | 0.0028 | 0.0032 | 0.0173 | 0.0121 | 0.0136 | 0.9971 | -0.0006 | 0.0272 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | Decision Tree | dt | 3 | 270 | 0.0120 | 0.0120 | 0.0030 | 0.0044 | 0.0195 | 0.0151 | 0.0205 | 0.9933 | 0.0014 | 0.0339 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | regression | SVR | svr | 3 | 270 | 0.0092 | 0.0092 | 0.0094 | 0.0000 | 0.0327 | 0.0201 | 0.0301 | 0.9856 | 0.0052 | 0.0291 | - | - | - | - | - | - | - | - | - | - | - | res_30pct |
+| LORO | classification | Calibrated Ridge (Platt) | calibrated_ridge_platt | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0106 | 0.0106 | 0.0050 | 0.0000 | 0.0230 | 0.0154 | 0.0194 | 0.9881 | 0.0139 | 2.0000 | 2.0000 | res_30pct |
+| LORO | classification | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0125 | 0.0125 | 0.0114 | 0.0000 | 0.0409 | 0.0224 | 0.0138 | 0.9841 | 0.0139 | 2.0000 | 2.0000 | res_10pct |
+| LORO | classification | Calibrated GBDT (Platt) | calibrated_gb_platt | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0113 | 0.0113 | 0.0037 | 0.0021 | 0.0204 | 0.0140 | 0.0181 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | res_10pct |
+| LORO | classification | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0188 | 0.0188 | 0.0142 | 0.0000 | 0.0541 | 0.0333 | 0.0223 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | res_10pct |
+| LORO | classification | Logistic Regression | logistic_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0260 | 0.0260 | 0.0245 | 0.0000 | 0.0868 | 0.0517 | 0.0281 | 0.9728 | 0.0417 | 6.0000 | 5.0000 | res_30pct |
+| LORO | classification | Random Forest Classifier | rf_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0143 | 0.0143 | 0.0099 | 0.0000 | 0.0390 | 0.0205 | 0.0142 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | res_10pct |
+| LORO | classification | HistGradientBoosting (sklearn) | lgbm_clf | 3 | 270 | - | - | - | - | - | - | - | - | - | - | 0.0188 | 0.0188 | 0.0166 | 0.0000 | 0.0599 | 0.0333 | 0.0191 | 0.9802 | 0.0208 | 3.0000 | 2.0000 | res_10pct |
+
+## 9. Bus-Count PMU vs. Inertia-Weighted COI Gap & Dense Nadir Delta (N=750)
+
+| Regime | N_Scenarios | Window_RMSE_Mean_mHz | Window_RMSE_P95_mHz | Window_RMSE_Max_mHz | Window_MAE_Mean_mHz | Window_MaxAbs_Mean_mHz | Window_MaxAbs_Max_mHz | Window_Bias_Mean_mHz | Nadir_AbsDiff_PMU_vs_COI_Mean_mHz | Nadir_AbsDiff_PMU_vs_COI_P95_mHz | Nadir_AbsDiff_PMU_vs_COI_Max_mHz | Nadir_SignedDiff_PMU_minus_COI_Mean_mHz | Dense_vs_50fps_Delta_Mean_mHz | Dense_vs_50fps_Delta_P95_mHz | Dense_vs_50fps_Delta_Max_mHz | Dense_vs_50fps_TimeDelta_Mean_ms | Dense_vs_50fps_TimeDelta_Max_ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| All | 750 | 3.4083 | 8.5125 | 15.6271 | 2.9499 | 5.8563 | 26.2558 | -0.6416 | 2.5215 | 7.2160 | 19.3294 | -1.8833 | 0.0069 | 0.0272 | 0.0893 | 4.8762 | 10.0474 |
+| ID-All | 270 | 2.5316 | 6.0885 | 9.3137 | 2.2049 | 4.1995 | 13.4466 | -0.4384 | 1.9265 | 5.0318 | 7.1609 | -1.5854 | 0.0053 | 0.0184 | 0.0536 | 5.0881 | 10.0464 |
+| ID-Test | 52 | 2.6776 | 7.0872 | 7.9759 | 2.3311 | 4.4645 | 11.5457 | -0.4725 | 1.9840 | 4.3753 | 7.1609 | -1.4612 | 0.0082 | 0.0239 | 0.0536 | 6.0044 | 9.7645 |
+| OOD-All | 480 | 3.9014 | 9.4741 | 15.6271 | 3.3689 | 6.7883 | 26.2558 | -0.7558 | 2.8561 | 8.1384 | 19.3294 | -2.0509 | 0.0078 | 0.0324 | 0.0893 | 4.7570 | 10.0474 |
+| OOD-RES | 180 | 4.7827 | 10.2855 | 13.5894 | 4.1206 | 8.4250 | 24.8434 | -0.9871 | 3.3275 | 8.7782 | 15.3683 | -2.3701 | 0.0085 | 0.0324 | 0.0893 | 4.6937 | 10.0203 |
+| OOD-Load | 180 | 2.4624 | 6.1028 | 9.6937 | 2.1385 | 4.1256 | 14.0791 | -0.4272 | 1.9687 | 5.1009 | 8.2044 | -1.4435 | 0.0056 | 0.0195 | 0.0547 | 4.7726 | 10.0474 |
+| OOD-Combined | 120 | 4.7380 | 9.7265 | 15.6271 | 4.0869 | 8.3271 | 26.2558 | -0.9018 | 3.4802 | 10.0768 | 19.3294 | -2.4831 | 0.0101 | 0.0420 | 0.0744 | 4.8284 | 9.8943 |
+
+## 10. Event Detection-Delay Sweep (0–200 ms) & Pre-Event 1 s Baseline
+
+| delay_ms | baseline_mode | noise_std_mhz | n_trials | model | model_key | id_n_eligible | id_causal_exclusions | id_lead_time_min_s | id_lead_time_median_s | id_lead_time_mean_s | id_mae_hz | id_mae_std_hz | id_brier | id_brier_std | id_f1 | id_f1_std | id_missed_insecure_mean | id_fnr_insecure | ood_n_eligible | ood_causal_exclusions | ood_lead_time_min_s | ood_lead_time_median_s | ood_lead_time_mean_s | ood_mae_hz | ood_mae_std_hz | ood_brier | ood_brier_std | ood_f1 | ood_f1_std | ood_missed_insecure_mean | ood_fnr_insecure |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0031 | 0.0000 | 0.0070 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0060 | 0.0000 | 0.0074 | 0.0000 | 0.9944 | 0.0000 | 2.0000 | 0.0066 |
+| 0 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0031 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0060 | 0.0000 | 0.0037 | 0.0000 | 0.9915 | 0.0000 | 0.0000 | 0.0000 |
+| 0 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0081 | 0.0000 | 0.0170 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0190 | 0.0000 | 0.0083 | 0.0000 | 0.9860 | 0.0000 | 4.0000 | 0.0132 |
+| 0 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0081 | 0.0000 | 0.0209 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0190 | 0.0000 | 0.0063 | 0.0000 | 0.9860 | 0.0000 | 4.0000 | 0.0132 |
+| 40 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0544 | 0.0000 | 0.0774 | 0.0000 | 0.8571 | 0.0000 | 7.0000 | 0.2258 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0656 | 0.0000 | 0.0448 | 0.0000 | 0.9267 | 0.0000 | 28.0000 | 0.0924 |
+| 40 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0544 | 0.0000 | 0.0769 | 0.0000 | 0.9130 | 0.0000 | 4.0000 | 0.1290 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0656 | 0.0000 | 0.0512 | 0.0000 | 0.9340 | 0.0000 | 25.0000 | 0.0825 |
+| 40 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0237 | 0.0000 | 0.0162 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0326 | 0.0000 | 0.0083 | 0.0000 | 0.9857 | 0.0000 | 0.0000 | 0.0000 |
+| 40 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0237 | 0.0000 | 0.0261 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0326 | 0.0000 | 0.0085 | 0.0000 | 0.9886 | 0.0000 | 0.0000 | 0.0000 |
+| 80 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.1068 | 0.0000 | 0.1343 | 0.0000 | 0.8571 | 0.0000 | 7.0000 | 0.2258 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.1257 | 0.0000 | 0.1116 | 0.0000 | 0.8489 | 0.0000 | 63.0000 | 0.2079 |
+| 80 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.1068 | 0.0000 | 0.1346 | 0.0000 | 0.8571 | 0.0000 | 7.0000 | 0.2258 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.1257 | 0.0000 | 0.1200 | 0.0000 | 0.8571 | 0.0000 | 59.0000 | 0.1947 |
+| 80 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0429 | 0.0000 | 0.0109 | 0.0000 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0488 | 0.0000 | 0.0170 | 0.0000 | 0.9649 | 0.0000 | 0.0000 | 0.0000 |
+| 80 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0429 | 0.0000 | 0.0096 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0488 | 0.0000 | 0.0201 | 0.0000 | 0.9679 | 0.0000 | 0.0000 | 0.0000 |
+| 120 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.1564 | 0.0000 | 0.2304 | 0.0000 | 0.7636 | 0.0000 | 13.0000 | 0.4194 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.1779 | 0.0000 | 0.1763 | 0.0000 | 0.7902 | 0.0000 | 94.0000 | 0.3102 |
+| 120 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.1564 | 0.0000 | 0.2500 | 0.0000 | 0.7636 | 0.0000 | 13.0000 | 0.4194 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.1779 | 0.0000 | 0.1856 | 0.0000 | 0.7973 | 0.0000 | 90.0000 | 0.2970 |
+| 120 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0647 | 0.0000 | 0.0427 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0673 | 0.0000 | 0.0402 | 0.0000 | 0.9401 | 0.0000 | 0.0000 | 0.0000 |
+| 120 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0647 | 0.0000 | 0.0433 | 0.0000 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0673 | 0.0000 | 0.0434 | 0.0000 | 0.9401 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1990 | 0.0000 | 0.3481 | 0.0000 | 0.6774 | 0.0000 | 20.0000 | 0.6452 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.2074 | 0.0000 | 0.2252 | 0.0000 | 0.7548 | 0.0000 | 115.0000 | 0.3795 |
+| 160 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1990 | 0.0000 | 0.3846 | 0.0000 | 0.6774 | 0.0000 | 20.0000 | 0.6452 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.2074 | 0.0000 | 0.2318 | 0.0000 | 0.7580 | 0.0000 | 113.0000 | 0.3729 |
+| 160 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0828 | 0.0000 | 0.0574 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0839 | 0.0000 | 0.0660 | 0.0000 | 0.8868 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0828 | 0.0000 | 0.0577 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0839 | 0.0000 | 0.0710 | 0.0000 | 0.8868 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.2272 | 0.0000 | 0.4341 | 0.0000 | 0.6269 | 0.0000 | 25.0000 | 0.8065 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.2195 | 0.0000 | 0.2485 | 0.0000 | 0.7329 | 0.0000 | 129.0000 | 0.4257 |
+| 200 | nominal_50hz | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.2272 | 0.0000 | 0.4316 | 0.0000 | 0.6462 | 0.0000 | 23.0000 | 0.7419 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.2195 | 0.0000 | 0.2601 | 0.0000 | 0.7375 | 0.0000 | 126.0000 | 0.4158 |
+| 200 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0983 | 0.0000 | 0.0731 | 0.0000 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0994 | 0.0000 | 0.0963 | 0.0000 | 0.8355 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | nominal_50hz | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0983 | 0.0000 | 0.0769 | 0.0000 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0994 | 0.0000 | 0.1006 | 0.0000 | 0.8393 | 0.0000 | 0.0000 | 0.0000 |
+| 0 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0031 | 0.0000 | 0.0070 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0060 | 0.0000 | 0.0074 | 0.0000 | 0.9944 | 0.0000 | 2.0000 | 0.0066 |
+| 0 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0031 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0060 | 0.0000 | 0.0037 | 0.0000 | 0.9915 | 0.0000 | 0.0000 | 0.0000 |
+| 0 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0081 | 0.0000 | 0.0170 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0190 | 0.0000 | 0.0083 | 0.0000 | 0.9860 | 0.0000 | 4.0000 | 0.0132 |
+| 0 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0081 | 0.0000 | 0.0209 | 0.0000 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0190 | 0.0000 | 0.0063 | 0.0000 | 0.9860 | 0.0000 | 4.0000 | 0.0132 |
+| 40 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0291 | 0.0000 | 0.0375 | 0.0000 | 0.9333 | 0.0000 | 3.0000 | 0.0968 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0345 | 0.0000 | 0.0209 | 0.0000 | 0.9568 | 0.0000 | 16.0000 | 0.0528 |
+| 40 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0291 | 0.0000 | 0.0577 | 0.0000 | 0.9333 | 0.0000 | 3.0000 | 0.0968 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0345 | 0.0000 | 0.0259 | 0.0000 | 0.9672 | 0.0000 | 12.0000 | 0.0396 |
+| 40 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0267 | 0.0000 | 0.0133 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0363 | 0.0000 | 0.0122 | 0.0000 | 0.9798 | 0.0000 | 0.0000 | 0.0000 |
+| 40 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0267 | 0.0000 | 0.0140 | 0.0000 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0363 | 0.0000 | 0.0149 | 0.0000 | 0.9798 | 0.0000 | 0.0000 | 0.0000 |
+| 80 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0565 | 0.0000 | 0.0709 | 0.0000 | 0.8936 | 0.0000 | 5.0000 | 0.1613 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0644 | 0.0000 | 0.0446 | 0.0000 | 0.9267 | 0.0000 | 28.0000 | 0.0924 |
+| 80 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0565 | 0.0000 | 0.0662 | 0.0000 | 0.9130 | 0.0000 | 4.0000 | 0.1290 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0644 | 0.0000 | 0.0508 | 0.0000 | 0.9316 | 0.0000 | 26.0000 | 0.0858 |
+| 80 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0506 | 0.0000 | 0.0325 | 0.0000 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0567 | 0.0000 | 0.0321 | 0.0000 | 0.9433 | 0.0000 | 0.0000 | 0.0000 |
+| 80 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0506 | 0.0000 | 0.0433 | 0.0000 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0567 | 0.0000 | 0.0382 | 0.0000 | 0.9496 | 0.0000 | 0.0000 | 0.0000 |
+| 120 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0819 | 0.0000 | 0.1001 | 0.0000 | 0.8750 | 0.0000 | 6.0000 | 0.1935 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0891 | 0.0000 | 0.0686 | 0.0000 | 0.8939 | 0.0000 | 42.0000 | 0.1386 |
+| 120 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0819 | 0.0000 | 0.1154 | 0.0000 | 0.8750 | 0.0000 | 6.0000 | 0.1935 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0891 | 0.0000 | 0.0726 | 0.0000 | 0.9054 | 0.0000 | 37.0000 | 0.1221 |
+| 120 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0751 | 0.0000 | 0.0546 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0778 | 0.0000 | 0.0504 | 0.0000 | 0.9174 | 0.0000 | 0.0000 | 0.0000 |
+| 120 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0751 | 0.0000 | 0.0577 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0778 | 0.0000 | 0.0545 | 0.0000 | 0.9174 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1014 | 0.0000 | 0.1108 | 0.0000 | 0.8750 | 0.0000 | 6.0000 | 0.1935 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.1035 | 0.0000 | 0.0807 | 0.0000 | 0.8750 | 0.0000 | 48.0000 | 0.1584 |
+| 160 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1014 | 0.0000 | 0.1154 | 0.0000 | 0.8750 | 0.0000 | 6.0000 | 0.1935 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.1035 | 0.0000 | 0.0894 | 0.0000 | 0.8861 | 0.0000 | 43.0000 | 0.1419 |
+| 160 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0982 | 0.0000 | 0.0602 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0978 | 0.0000 | 0.0786 | 0.0000 | 0.8654 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0982 | 0.0000 | 0.0625 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0978 | 0.0000 | 0.0842 | 0.0000 | 0.8654 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1136 | 0.0000 | 0.1004 | 0.0000 | 0.8571 | 0.0000 | 7.0000 | 0.2258 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1091 | 0.0000 | 0.0968 | 0.0000 | 0.8680 | 0.0000 | 46.0000 | 0.1518 |
+| 200 | pre_event_1s | 0.0000 | 1 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1136 | 0.0000 | 0.1154 | 0.0000 | 0.8750 | 0.0000 | 6.0000 | 0.1935 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1091 | 0.0000 | 0.1035 | 0.0000 | 0.8702 | 0.0000 | 45.0000 | 0.1485 |
+| 200 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1169 | 0.0000 | 0.0761 | 0.0000 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1170 | 0.0000 | 0.1054 | 0.0000 | 0.8239 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | pre_event_1s | 0.0000 | 1 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1169 | 0.0000 | 0.0769 | 0.0000 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1170 | 0.0000 | 0.1089 | 0.0000 | 0.8239 | 0.0000 | 0.0000 | 0.0000 |
+| 0 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0451 | 0.0036 | 0.0405 | 0.0264 | 0.9284 | 0.0352 | 0.2000 | 0.0065 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0462 | 0.0032 | 0.0426 | 0.0032 | 0.9259 | 0.0091 | 0.0000 | 0.0000 |
+| 0 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0451 | 0.0036 | 0.0542 | 0.0208 | 0.9279 | 0.0303 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0462 | 0.0032 | 0.0563 | 0.0070 | 0.9160 | 0.0122 | 0.0000 | 0.0000 |
+| 0 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0084 | 0.0002 | 0.0152 | 0.0015 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0193 | 0.0000 | 0.0086 | 0.0002 | 0.9854 | 0.0012 | 4.2000 | 0.0139 |
+| 0 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0084 | 0.0002 | 0.0155 | 0.0071 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0193 | 0.0000 | 0.0067 | 0.0004 | 0.9860 | 0.0000 | 4.2000 | 0.0139 |
+| 40 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0431 | 0.0020 | 0.0686 | 0.0224 | 0.8887 | 0.0428 | 4.0000 | 0.1290 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0547 | 0.0018 | 0.0431 | 0.0091 | 0.9224 | 0.0135 | 16.0000 | 0.0528 |
+| 40 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0431 | 0.0020 | 0.0865 | 0.0319 | 0.8967 | 0.0409 | 3.6000 | 0.1161 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0547 | 0.0018 | 0.0551 | 0.0111 | 0.9238 | 0.0147 | 13.6000 | 0.0449 |
+| 40 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0241 | 0.0003 | 0.0152 | 0.0012 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0329 | 0.0001 | 0.0085 | 0.0001 | 0.9874 | 0.0016 | 0.0000 | 0.0000 |
+| 40 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0241 | 0.0003 | 0.0238 | 0.0030 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0329 | 0.0001 | 0.0091 | 0.0004 | 0.9874 | 0.0016 | 0.0000 | 0.0000 |
+| 80 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0807 | 0.0037 | 0.1015 | 0.0207 | 0.8743 | 0.0282 | 5.8000 | 0.1871 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.1036 | 0.0011 | 0.0782 | 0.0100 | 0.8816 | 0.0162 | 43.0000 | 0.1419 |
+| 80 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0807 | 0.0037 | 0.1115 | 0.0285 | 0.8780 | 0.0295 | 5.6000 | 0.1806 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.1036 | 0.0011 | 0.0878 | 0.0109 | 0.8888 | 0.0127 | 38.8000 | 0.1281 |
+| 80 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0432 | 0.0004 | 0.0122 | 0.0016 | 0.9651 | 0.0224 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0493 | 0.0001 | 0.0171 | 0.0002 | 0.9625 | 0.0014 | 0.0000 | 0.0000 |
+| 80 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0432 | 0.0004 | 0.0116 | 0.0021 | 0.9802 | 0.0208 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0493 | 0.0001 | 0.0201 | 0.0002 | 0.9661 | 0.0017 | 0.0000 | 0.0000 |
+| 120 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.1198 | 0.0088 | 0.1577 | 0.0195 | 0.7924 | 0.0234 | 10.4000 | 0.3355 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.1470 | 0.0024 | 0.1285 | 0.0053 | 0.8358 | 0.0071 | 69.0000 | 0.2277 |
+| 120 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.1198 | 0.0088 | 0.1857 | 0.0217 | 0.8049 | 0.0210 | 9.6000 | 0.3097 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.1470 | 0.0024 | 0.1370 | 0.0069 | 0.8403 | 0.0073 | 66.2000 | 0.2185 |
+| 120 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0650 | 0.0006 | 0.0422 | 0.0016 | 0.9285 | 0.0120 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0675 | 0.0001 | 0.0407 | 0.0002 | 0.9388 | 0.0017 | 0.0000 | 0.0000 |
+| 120 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0650 | 0.0006 | 0.0425 | 0.0018 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0675 | 0.0001 | 0.0438 | 0.0003 | 0.9401 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1653 | 0.0053 | 0.2709 | 0.0348 | 0.7196 | 0.0190 | 16.4000 | 0.5290 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.1773 | 0.0017 | 0.1778 | 0.0052 | 0.7900 | 0.0043 | 93.8000 | 0.3096 |
+| 160 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.1653 | 0.0053 | 0.3006 | 0.0370 | 0.7246 | 0.0198 | 16.0000 | 0.5161 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.1773 | 0.0017 | 0.1874 | 0.0058 | 0.7950 | 0.0045 | 91.0000 | 0.3003 |
+| 160 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0827 | 0.0004 | 0.0574 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0842 | 0.0001 | 0.0662 | 0.0008 | 0.8854 | 0.0031 | 0.0000 | 0.0000 |
+| 160 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0827 | 0.0004 | 0.0577 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0842 | 0.0001 | 0.0713 | 0.0015 | 0.8854 | 0.0031 | 0.0000 | 0.0000 |
+| 200 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1943 | 0.0052 | 0.3607 | 0.0151 | 0.6710 | 0.0059 | 20.6000 | 0.6645 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1925 | 0.0012 | 0.2115 | 0.0032 | 0.7630 | 0.0046 | 109.0000 | 0.3597 |
+| 200 | nominal_50hz | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1943 | 0.0052 | 0.3765 | 0.0269 | 0.6799 | 0.0144 | 19.8000 | 0.6387 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1925 | 0.0012 | 0.2207 | 0.0056 | 0.7678 | 0.0054 | 105.8000 | 0.3492 |
+| 200 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0991 | 0.0003 | 0.0721 | 0.0026 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0998 | 0.0001 | 0.0968 | 0.0002 | 0.8378 | 0.0021 | 0.0000 | 0.0000 |
+| 200 | nominal_50hz | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0991 | 0.0003 | 0.0760 | 0.0022 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0998 | 0.0001 | 0.1014 | 0.0005 | 0.8401 | 0.0017 | 0.0000 | 0.0000 |
+| 0 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0451 | 0.0035 | 0.0402 | 0.0263 | 0.9284 | 0.0352 | 0.2000 | 0.0065 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0461 | 0.0032 | 0.0425 | 0.0031 | 0.9253 | 0.0082 | 0.0000 | 0.0000 |
+| 0 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0451 | 0.0035 | 0.0544 | 0.0210 | 0.9225 | 0.0276 | 0.0000 | 0.0000 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0461 | 0.0032 | 0.0566 | 0.0068 | 0.9140 | 0.0113 | 0.0000 | 0.0000 |
+| 0 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0084 | 0.0003 | 0.0150 | 0.0013 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0193 | 0.0001 | 0.0086 | 0.0001 | 0.9849 | 0.0015 | 4.4000 | 0.0145 |
+| 0 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0727 | 1.2864 | 1.2945 | 0.0084 | 0.0003 | 0.0153 | 0.0054 | 0.9767 | 0.0000 | 1.0000 | 0.0323 | 480 | 0 | 0.7757 | 1.2853 | 1.2790 | 0.0193 | 0.0001 | 0.0068 | 0.0003 | 0.9849 | 0.0015 | 4.6000 | 0.0152 |
+| 40 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0359 | 0.0043 | 0.0422 | 0.0244 | 0.9386 | 0.0551 | 1.6000 | 0.0516 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0412 | 0.0012 | 0.0388 | 0.0068 | 0.9285 | 0.0121 | 7.4000 | 0.0244 |
+| 40 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0359 | 0.0043 | 0.0418 | 0.0336 | 0.9468 | 0.0439 | 1.0000 | 0.0323 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0412 | 0.0012 | 0.0476 | 0.0079 | 0.9308 | 0.0121 | 5.4000 | 0.0178 |
+| 40 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0273 | 0.0005 | 0.0126 | 0.0010 | 0.9951 | 0.0109 | 0.0000 | 0.0000 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0368 | 0.0000 | 0.0124 | 0.0003 | 0.9786 | 0.0026 | 0.0000 | 0.0000 |
+| 40 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 1.0327 | 1.2464 | 1.2545 | 0.0273 | 0.0005 | 0.0124 | 0.0012 | 0.9953 | 0.0104 | 0.2000 | 0.0065 | 480 | 0 | 0.7357 | 1.2453 | 1.2390 | 0.0368 | 0.0000 | 0.0152 | 0.0006 | 0.9822 | 0.0013 | 0.0000 | 0.0000 |
+| 80 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0437 | 0.0044 | 0.0593 | 0.0145 | 0.9198 | 0.0250 | 3.2000 | 0.1032 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0579 | 0.0016 | 0.0401 | 0.0092 | 0.9302 | 0.0121 | 14.6000 | 0.0482 |
+| 80 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0437 | 0.0044 | 0.0691 | 0.0203 | 0.9133 | 0.0245 | 2.8000 | 0.0903 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0579 | 0.0016 | 0.0497 | 0.0121 | 0.9313 | 0.0166 | 12.8000 | 0.0422 |
+| 80 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0510 | 0.0004 | 0.0332 | 0.0008 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0573 | 0.0002 | 0.0319 | 0.0003 | 0.9445 | 0.0017 | 0.0000 | 0.0000 |
+| 80 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9927 | 1.2064 | 1.2145 | 0.0510 | 0.0004 | 0.0433 | 0.0000 | 0.9500 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6957 | 1.2053 | 1.1990 | 0.0573 | 0.0002 | 0.0381 | 0.0003 | 0.9477 | 0.0017 | 0.0000 | 0.0000 |
+| 120 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0634 | 0.0029 | 0.0685 | 0.0259 | 0.9153 | 0.0312 | 3.2000 | 0.1032 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0727 | 0.0016 | 0.0538 | 0.0084 | 0.9110 | 0.0141 | 24.0000 | 0.0792 |
+| 120 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0634 | 0.0029 | 0.0707 | 0.0298 | 0.9143 | 0.0360 | 3.0000 | 0.0968 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0727 | 0.0016 | 0.0666 | 0.0101 | 0.9103 | 0.0124 | 22.4000 | 0.0739 |
+| 120 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0757 | 0.0003 | 0.0533 | 0.0032 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0781 | 0.0002 | 0.0505 | 0.0004 | 0.9161 | 0.0018 | 0.0000 | 0.0000 |
+| 120 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9527 | 1.1664 | 1.1745 | 0.0757 | 0.0003 | 0.0563 | 0.0031 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6557 | 1.1653 | 1.1590 | 0.0781 | 0.0002 | 0.0541 | 0.0006 | 0.9174 | 0.0000 | 0.0000 | 0.0000 |
+| 160 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0807 | 0.0015 | 0.0751 | 0.0151 | 0.8993 | 0.0216 | 4.2000 | 0.1355 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0862 | 0.0013 | 0.0606 | 0.0064 | 0.9016 | 0.0128 | 28.4000 | 0.0937 |
+| 160 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0807 | 0.0015 | 0.0827 | 0.0251 | 0.9033 | 0.0263 | 4.0000 | 0.1290 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0862 | 0.0013 | 0.0713 | 0.0084 | 0.9041 | 0.0122 | 26.4000 | 0.0871 |
+| 160 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0984 | 0.0004 | 0.0603 | 0.0001 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0982 | 0.0001 | 0.0790 | 0.0009 | 0.8625 | 0.0016 | 0.0000 | 0.0000 |
+| 160 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.9127 | 1.1264 | 1.1345 | 0.0984 | 0.0004 | 0.0625 | 0.0000 | 0.9231 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.6157 | 1.1253 | 1.1190 | 0.0982 | 0.0001 | 0.0847 | 0.0012 | 0.8632 | 0.0020 | 0.0000 | 0.0000 |
+| 200 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Platt) | calibrated_ridge_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0918 | 0.0053 | 0.0780 | 0.0184 | 0.8916 | 0.0311 | 4.4000 | 0.1419 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0963 | 0.0019 | 0.0765 | 0.0064 | 0.8816 | 0.0125 | 32.6000 | 0.1076 |
+| 200 | pre_event_1s | 5.0000 | 5 | Calibrated Ridge (Isotonic) | calibrated_ridge_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.0918 | 0.0053 | 0.0996 | 0.0304 | 0.8813 | 0.0397 | 4.4000 | 0.1419 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.0963 | 0.0019 | 0.0869 | 0.0106 | 0.8850 | 0.0131 | 30.4000 | 0.1003 |
+| 200 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Platt) | calibrated_gb_platt | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1179 | 0.0005 | 0.0751 | 0.0009 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1175 | 0.0002 | 0.1052 | 0.0002 | 0.8239 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | pre_event_1s | 5.0000 | 5 | Calibrated GBDT (Isotonic) | calibrated_gb_iso | 52 | 0 | 0.8727 | 1.0864 | 1.0945 | 0.1179 | 0.0005 | 0.0769 | 0.0000 | 0.8947 | 0.0000 | 0.0000 | 0.0000 | 480 | 0 | 0.5757 | 1.0853 | 1.0790 | 0.1175 | 0.0002 | 0.1085 | 0.0005 | 0.8247 | 0.0017 | 0.0000 | 0.0000 |
+
+## 11. Matched Validation Hyperparameter Tuning (Strict train -> val Selection)
+
+| Model_Key | Model | Task | Selection_Metric | N_Candidates | Selected_Params | Default_Params | Best_Val_Score | Default_Val_Score | Improvement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| analytical | Poly Swing Surrogate | regression | val_mae_hz | 6 | {"alpha": 0.001} | {"alpha": 0.01} | 0.0034 | 0.0035 | 0.0000 |
+| linear | Ridge Linear Regression | regression | val_mae_hz | 9 | {"alpha": 0.0001} | {"alpha": 0.01} | 0.0032 | 0.0034 | 0.0002 |
+| dt | Decision Tree (CART) | regression | val_mae_hz | 8 | {"max_depth": 8, "min_samples_leaf": 1} | {"max_depth": 5, "min_samples_leaf": 1} | 0.0131 | 0.0149 | 0.0019 |
+| rf | Random Forest | regression | val_mae_hz | 8 | {"max_depth": null, "min_samples_leaf": 1, "n_estimators": 200} | {"max_depth": 10, "min_samples_leaf": 1, "n_estimators": 100} | 0.0102 | 0.0111 | 0.0009 |
+| gbdt | Gradient Boosting (GBDT) | regression | val_mae_hz | 12 | {"learning_rate": 0.05, "max_depth": 4, "n_estimators": 200} | {"learning_rate": 0.08, "max_depth": 4, "n_estimators": 100} | 0.0097 | 0.0107 | 0.0011 |
+| lgbm | HistGradientBoosting (sklearn) | regression | val_mae_hz | 8 | {"learning_rate": 0.05, "max_depth": 6, "min_child_samples": 5, "n_estimators": 200, "num_leaves": 31} | {"learning_rate": 0.08, "max_depth": 5, "min_child_samples": 5, "n_estimators": 100, "num_leaves": 15} | 0.0142 | 0.0155 | 0.0013 |
+| mlp | MLP Regressor | regression | val_mae_hz | 9 | {"alpha": 0.01, "hidden_layer_sizes": [64, 64]} | {"alpha": 0.01, "hidden_layer_sizes": [64, 32]} | 0.0031 | 0.0034 | 0.0003 |
+| svr | SVR (RBF) | regression | val_mae_hz | 9 | {"C": 10.0, "epsilon": 0.001, "gamma": "scale"} | {"C": 10.0, "epsilon": 0.005, "gamma": "scale"} | 0.0109 | 0.0126 | 0.0018 |
+| logistic_clf | Logistic Regression | classification | val_brier_score | 8 | {"C": 100.0, "class_weight": null} | {"C": 1.0, "class_weight": "balanced"} | 0.0078 | 0.0123 | 0.0046 |
+| dt_clf | Decision Tree | classification | val_brier_score | 8 | {"max_depth": 3, "min_samples_leaf": 3} | {"max_depth": 5, "min_samples_leaf": 1} | 0.0063 | 0.0143 | 0.0079 |
+| rf_clf | Random Forest | classification | val_brier_score | 8 | {"max_depth": 10, "min_samples_leaf": 2, "n_estimators": 200} | {"max_depth": 10, "min_samples_leaf": 1, "n_estimators": 100} | 0.0084 | 0.0091 | 0.0007 |
+| gbdt_clf | Uncalibrated GBDT | classification | val_brier_score | 12 | {"learning_rate": 0.05, "max_depth": 3, "n_estimators": 100} | {"learning_rate": 0.08, "max_depth": 4, "n_estimators": 100} | 0.0138 | 0.0143 | 0.0004 |
+| lgbm_clf | HistGradientBoosting (sklearn) | classification | val_brier_score | 8 | {"learning_rate": 0.08, "max_depth": 5, "min_child_samples": 3, "n_estimators": 100, "num_leaves": 15} | {"learning_rate": 0.08, "max_depth": 5, "min_child_samples": 5, "n_estimators": 100, "num_leaves": 15} | 0.0143 | 0.0143 | 0.0000 |
+
+## 12. Finite-Sample Split Conformal & CQR Uncertainty Coverage (N_cal=70, alpha=0.05)
+
+| Predictor_Key | Method | Conformal_Family | N_Cal | Regime | Regime_Key | N_Total | Nominal_Coverage | Coverage_Overall | Mean_Width_Hz | Median_Width_Hz | Width_Change_vs_ID_Pct | N_Near_49_50_010Hz | Coverage_Near_49_50_010Hz | Mean_Width_Near_49_50_010Hz | N_Near_49_50_015Hz | Coverage_Near_49_50_015Hz | Mean_Width_Near_49_50_015Hz |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0207 | 0.0207 | 0.0000 | 14 | 1.0000 | 0.0207 | 19 | 1.0000 | 0.0207 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.8125 | 0.0207 | 0.0207 | 0.0000 | 115 | 0.9391 | 0.0207 | 175 | 0.9314 | 0.0207 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8111 | 0.0207 | 0.0207 | 0.0000 | 42 | 0.9762 | 0.0207 | 59 | 0.9322 | 0.0207 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.8611 | 0.0207 | 0.0207 | 0.0000 | 48 | 0.9375 | 0.0207 | 75 | 0.9333 | 0.0207 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.7417 | 0.0207 | 0.0207 | 0.0000 | 25 | 0.8800 | 0.0207 | 41 | 0.9268 | 0.0207 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0179 | 0.0169 | 0.0000 | 14 | 1.0000 | 0.0182 | 19 | 0.8947 | 0.0166 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9062 | 0.0258 | 0.0187 | 44.1000 | 115 | 0.9304 | 0.0176 | 175 | 0.9257 | 0.0178 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.9111 | 0.0290 | 0.0227 | 61.9000 | 42 | 0.9048 | 0.0157 | 59 | 0.8814 | 0.0164 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9222 | 0.0195 | 0.0142 | 8.7000 | 48 | 0.9583 | 0.0186 | 75 | 0.9467 | 0.0185 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8750 | 0.0306 | 0.0225 | 70.5000 | 25 | 0.9200 | 0.0191 | 41 | 0.9512 | 0.0185 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 0.9808 | 0.0957 | 0.0957 | 0.0000 | 14 | 1.0000 | 0.0957 | 19 | 1.0000 | 0.0957 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9021 | 0.0957 | 0.0957 | 0.0000 | 115 | 1.0000 | 0.0957 | 175 | 1.0000 | 0.0957 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8667 | 0.0957 | 0.0957 | 0.0000 | 42 | 1.0000 | 0.0957 | 59 | 1.0000 | 0.0957 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9833 | 0.0957 | 0.0957 | 0.0000 | 48 | 1.0000 | 0.0957 | 75 | 1.0000 | 0.0957 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8333 | 0.0957 | 0.0957 | 0.0000 | 25 | 1.0000 | 0.0957 | 41 | 1.0000 | 0.0957 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0568 | 0.0535 | 0.0000 | 14 | 1.0000 | 0.0577 | 19 | 1.0000 | 0.0527 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9000 | 0.0818 | 0.0592 | 44.1000 | 115 | 0.9913 | 0.0558 | 175 | 0.9943 | 0.0563 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8611 | 0.0919 | 0.0719 | 61.9000 | 42 | 1.0000 | 0.0496 | 59 | 1.0000 | 0.0518 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9556 | 0.0617 | 0.0449 | 8.7000 | 48 | 1.0000 | 0.0589 | 75 | 1.0000 | 0.0587 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8750 | 0.0968 | 0.0712 | 70.5000 | 25 | 0.9600 | 0.0605 | 41 | 0.9756 | 0.0584 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.2946 | 0.2899 | 0.0000 | 14 | 0.9286 | 0.4052 | 19 | 0.9474 | 0.4038 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.8812 | 0.3378 | 0.3726 | 14.7000 | 115 | 0.9739 | 0.4088 | 175 | 0.9543 | 0.3920 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8389 | 0.3505 | 0.3776 | 19.0000 | 42 | 1.0000 | 0.4120 | 59 | 0.9831 | 0.3895 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9444 | 0.3157 | 0.3174 | 7.2000 | 48 | 0.9583 | 0.4049 | 75 | 0.9200 | 0.3951 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8500 | 0.3518 | 0.3724 | 19.4000 | 25 | 0.9600 | 0.4107 | 41 | 0.9756 | 0.3899 |

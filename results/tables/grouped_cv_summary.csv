@@ -1,0 +1,49 @@
+scheme,task,model,model_key,n_folds,n_scenarios,pooled_mae_hz,fold_mae_mean_hz,fold_mae_std_hz,fold_mae_ci95_low_hz,fold_mae_ci95_high_hz,worst_fold_mae_hz,pooled_rmse_hz,pooled_r2,pooled_bias_hz,pooled_p95_ae_hz,pooled_brier,fold_brier_mean,fold_brier_std,fold_brier_ci95_low,fold_brier_ci95_high,worst_fold_brier,pooled_ece,pooled_f1,pooled_fnr_insecure,total_missed_insecure,worst_fold_missed,worst_fold_id
+LOGO,regression,Physics SFR,physics_sfr,10,270,0.1097,0.1097,0.0574,0.0687,0.1508,0.2574,0.1361,0.7055,-0.1097,0.2753,,,,,,,,,,,,gen_39
+LOGO,regression,Ridge,linear,10,270,0.0041,0.0041,0.0035,0.0017,0.0066,0.0129,0.0062,0.9994,-0.0008,0.0142,,,,,,,,,,,,gen_38
+LOGO,regression,Poly Swing Surrogate,analytical,10,270,0.0044,0.0044,0.0026,0.0025,0.0062,0.0093,0.006,0.9994,-0.0002,0.0133,,,,,,,,,,,,gen_38
+LOGO,regression,Gradient Boosting (GBDT),gbdt,10,270,0.0112,0.0112,0.0124,0.0023,0.0201,0.0429,0.0232,0.9914,-0.0026,0.0605,,,,,,,,,,,,gen_30
+LOGO,regression,GBDT (HGB),lgbm,10,270,0.014,0.014,0.0143,0.0038,0.0242,0.048,0.0311,0.9846,-0.004,0.0661,,,,,,,,,,,,gen_30
+LOGO,regression,Random Forest,rf,10,270,0.0127,0.0127,0.0134,0.0031,0.0223,0.0458,0.0267,0.9887,-0.0021,0.0652,,,,,,,,,,,,gen_30
+LOGO,regression,MLP,mlp,10,270,0.0325,0.0325,0.043,0.0018,0.0633,0.1414,0.0912,0.8677,0.0085,0.124,,,,,,,,,,,,gen_39
+LOGO,regression,Decision Tree,dt,10,270,0.0142,0.0142,0.0128,0.005,0.0233,0.0461,0.0274,0.9881,-0.0034,0.0786,,,,,,,,,,,,gen_30
+LOGO,regression,SVR,svr,10,270,0.0193,0.0193,0.0254,0.0011,0.0375,0.0731,0.0407,0.9737,-0.0011,0.0919,,,,,,,,,,,,gen_39
+LOGO,classification,Calibrated Ridge (Platt),calibrated_ridge_platt,10,270,,,,,,,,,,,0.0094,0.0094,0.0096,0.0025,0.0163,0.0335,0.0181,0.9843,0.0208,3.0,2.0,gen_39
+LOGO,classification,Calibrated Ridge (Isotonic),calibrated_ridge_iso,10,270,,,,,,,,,,,0.0097,0.0097,0.0159,0.0,0.021,0.0416,0.0138,0.9921,0.0069,1.0,1.0,gen_39
+LOGO,classification,Calibrated GBDT (Platt),calibrated_gb_platt,10,270,,,,,,,,,,,0.0094,0.0094,0.0096,0.0025,0.0162,0.0326,0.0158,0.9843,0.0208,3.0,2.0,gen_39
+LOGO,classification,Calibrated GBDT (Isotonic),calibrated_gb_iso,10,270,,,,,,,,,,,0.0102,0.0102,0.0153,0.0,0.0212,0.0463,0.0149,0.9802,0.0208,3.0,2.0,gen_39
+LOGO,classification,Logistic Regression,logistic_clf,10,270,,,,,,,,,,,0.0311,0.0311,0.0471,0.0,0.0647,0.1526,0.0353,0.9575,0.0625,9.0,5.0,gen_39
+LOGO,classification,Random Forest Classifier,rf_clf,10,270,,,,,,,,,,,0.0112,0.0112,0.0157,0.0,0.0224,0.0426,0.016,0.9802,0.0208,3.0,2.0,gen_39
+LOGO,classification,HistGradientBoosting (sklearn),lgbm_clf,10,270,,,,,,,,,,,0.0255,0.0255,0.0462,0.0,0.0586,0.1481,0.0251,0.9725,0.0347,5.0,4.0,gen_39
+LOLO,regression,Physics SFR,physics_sfr,3,270,0.1097,0.1097,0.0489,0.0,0.2313,0.1445,0.1361,0.7055,-0.1097,0.2753,,,,,,,,,,,,loss_1.00
+LOLO,regression,Ridge,linear,3,270,0.0039,0.0039,0.0019,0.0,0.0085,0.0058,0.0056,0.9995,-0.0009,0.0117,,,,,,,,,,,,loss_1.00
+LOLO,regression,Poly Swing Surrogate,analytical,3,270,0.006,0.006,0.0023,0.0003,0.0117,0.0084,0.0078,0.999,0.0001,0.0149,,,,,,,,,,,,loss_1.00
+LOLO,regression,Gradient Boosting (GBDT),gbdt,3,270,0.0221,0.0221,0.0182,0.0,0.0672,0.0426,0.0521,0.9568,0.0121,0.0963,,,,,,,,,,,,loss_1.00
+LOLO,regression,GBDT (HGB),lgbm,3,270,0.0303,0.0303,0.021,0.0,0.0824,0.0523,0.0596,0.9435,0.0161,0.1126,,,,,,,,,,,,loss_1.00
+LOLO,regression,Random Forest,rf,3,270,0.0264,0.0264,0.0242,0.0,0.0864,0.054,0.06,0.9427,0.0157,0.1278,,,,,,,,,,,,loss_1.00
+LOLO,regression,MLP,mlp,3,270,0.0501,0.0501,0.0329,0.0,0.1319,0.088,0.0946,0.8576,-0.02,0.1944,,,,,,,,,,,,loss_1.00
+LOLO,regression,Decision Tree,dt,3,270,0.0312,0.0312,0.0208,0.0,0.0827,0.0541,0.0631,0.9368,0.0186,0.1315,,,,,,,,,,,,loss_1.00
+LOLO,regression,SVR,svr,3,270,0.0589,0.0589,0.0711,0.0,0.2355,0.141,0.1304,0.7293,0.045,0.3213,,,,,,,,,,,,loss_1.00
+LOLO,classification,Calibrated Ridge (Platt),calibrated_ridge_platt,3,270,,,,,,,,,,,0.0126,0.0126,0.0118,0.0,0.042,0.026,0.0243,0.9801,0.0139,2.0,1.0,loss_0.70
+LOLO,classification,Calibrated Ridge (Isotonic),calibrated_ridge_iso,3,270,,,,,,,,,,,0.0118,0.0118,0.0112,0.0,0.0397,0.0233,0.0133,0.988,0.0069,1.0,1.0,loss_0.70
+LOLO,classification,Calibrated GBDT (Platt),calibrated_gb_platt,3,270,,,,,,,,,,,0.0163,0.0163,0.0174,0.0,0.0596,0.0364,0.0313,0.9593,0.0139,2.0,1.0,loss_0.70
+LOLO,classification,Calibrated GBDT (Isotonic),calibrated_gb_iso,3,270,,,,,,,,,,,0.021,0.021,0.0215,0.0,0.0744,0.0457,0.0279,0.9551,0.0139,2.0,1.0,loss_0.70
+LOLO,classification,Logistic Regression,logistic_clf,3,270,,,,,,,,,,,0.051,0.051,0.043,0.0,0.1578,0.0966,0.0532,0.935,0.0347,5.0,4.0,loss_0.70
+LOLO,classification,Random Forest Classifier,rf_clf,3,270,,,,,,,,,,,0.0155,0.0155,0.014,0.0,0.0503,0.0316,0.0212,0.9801,0.0139,2.0,1.0,loss_0.70
+LOLO,classification,HistGradientBoosting (sklearn),lgbm_clf,3,270,,,,,,,,,,,0.0184,0.0184,0.0129,0.0,0.0505,0.0333,0.0181,0.9801,0.0139,2.0,1.0,loss_0.70
+LORO,regression,Physics SFR,physics_sfr,3,270,0.1097,0.1097,0.0172,0.0671,0.1524,0.128,0.1361,0.7055,-0.1097,0.2753,,,,,,,,,,,,res_30pct
+LORO,regression,Ridge,linear,3,270,0.0031,0.0031,0.0009,0.0009,0.0052,0.004,0.0044,0.9997,-0.0005,0.01,,,,,,,,,,,,res_30pct
+LORO,regression,Poly Swing Surrogate,analytical,3,270,0.0036,0.0036,0.0005,0.0023,0.0048,0.0041,0.005,0.9996,0.0002,0.0114,,,,,,,,,,,,res_30pct
+LORO,regression,Gradient Boosting (GBDT),gbdt,3,270,0.0088,0.0088,0.0033,0.0006,0.0169,0.0124,0.0171,0.9954,0.0018,0.022,,,,,,,,,,,,res_30pct
+LORO,regression,GBDT (HGB),lgbm,3,270,0.0118,0.0118,0.0041,0.0018,0.0219,0.0164,0.024,0.9908,0.0013,0.0315,,,,,,,,,,,,res_30pct
+LORO,regression,Random Forest,rf,3,270,0.0097,0.0097,0.004,0.0,0.0196,0.0143,0.0193,0.9941,0.002,0.026,,,,,,,,,,,,res_30pct
+LORO,regression,MLP,mlp,3,270,0.0102,0.0102,0.0028,0.0032,0.0173,0.0121,0.0136,0.9971,-0.0006,0.0272,,,,,,,,,,,,res_30pct
+LORO,regression,Decision Tree,dt,3,270,0.012,0.012,0.003,0.0044,0.0195,0.0151,0.0205,0.9933,0.0014,0.0339,,,,,,,,,,,,res_30pct
+LORO,regression,SVR,svr,3,270,0.0092,0.0092,0.0094,0.0,0.0327,0.0201,0.0301,0.9856,0.0052,0.0291,,,,,,,,,,,,res_30pct
+LORO,classification,Calibrated Ridge (Platt),calibrated_ridge_platt,3,270,,,,,,,,,,,0.0106,0.0106,0.005,0.0,0.023,0.0154,0.0194,0.9881,0.0139,2.0,2.0,res_30pct
+LORO,classification,Calibrated Ridge (Isotonic),calibrated_ridge_iso,3,270,,,,,,,,,,,0.0125,0.0125,0.0114,0.0,0.0409,0.0224,0.0138,0.9841,0.0139,2.0,2.0,res_10pct
+LORO,classification,Calibrated GBDT (Platt),calibrated_gb_platt,3,270,,,,,,,,,,,0.0113,0.0113,0.0037,0.0021,0.0204,0.014,0.0181,0.9802,0.0208,3.0,2.0,res_10pct
+LORO,classification,Calibrated GBDT (Isotonic),calibrated_gb_iso,3,270,,,,,,,,,,,0.0188,0.0188,0.0142,0.0,0.0541,0.0333,0.0223,0.9802,0.0208,3.0,2.0,res_10pct
+LORO,classification,Logistic Regression,logistic_clf,3,270,,,,,,,,,,,0.026,0.026,0.0245,0.0,0.0868,0.0517,0.0281,0.9728,0.0417,6.0,5.0,res_30pct
+LORO,classification,Random Forest Classifier,rf_clf,3,270,,,,,,,,,,,0.0143,0.0143,0.0099,0.0,0.039,0.0205,0.0142,0.9802,0.0208,3.0,2.0,res_10pct
+LORO,classification,HistGradientBoosting (sklearn),lgbm_clf,3,270,,,,,,,,,,,0.0188,0.0188,0.0166,0.0,0.0599,0.0333,0.0191,0.9802,0.0208,3.0,2.0,res_10pct

@@ -1,381 +1,372 @@
 # Early PMU-Based Prediction of Frequency Nadir and Security Status in Renewable-Integrated Multi-Area Power Systems Under Limited Observation
 
-**B.Tech Final-Year Electrical Engineering Research Group**  
-*Under the Guidance of Dr. Deepak Kumar Gupta*  
-*Benchmark Standard: IEEE 39-Bus 10-Machine Multi-Area System (50.0 Hz Nominal, 49.50 Hz Security Criterion)*
+**Aditya Jha, Akshat Jain, Arshdeep Singh, and Raj Bathla**  
+*Department of Electrical Engineering — Supervised by Dr. Deepak Kumar Gupta*  
+*Benchmark Standard: IEEE 39-Bus, 10-Machine Multi-Area System (50.0 Hz Nominal; CERC IEGC 2023 49.50 Hz Floor)*
 
 ---
 
-## 1. Abstract
+## Abstract
 
-Increasing displacement of synchronous thermal and hydro generation by converter-interfaced renewable energy sources (RES) diminishes rotational system inertia, accelerating post-contingency rate of change of frequency (ROCOF) and deepening frequency excursions following large generator outages [1], [8], [10]. While full nonlinear time-domain simulation provides accurate post-fault trajectories, its computational cost limits real-time screening across hundreds of operating contingencies [7], whereas post-mortem machine learning (ML) classifiers trained on complete trajectories sacrifice operational warning lead time. This paper investigates whether a strictly causal, pre-nadir observation window $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$ of wide-area phasor measurement unit (PMU) streams contains sufficient physical information to predict both the continuous future Center-of-Inertia (COI) frequency nadir $f_{\text{nadir}}$ and calibrated binary frequency-security status ($f_{\text{nadir}} \ge 49.50\text{ Hz}$) [4], [6]. Using a Newton-Raphson power-flow-initialized 50.0 Hz IEEE 39-bus, 10-machine benchmark ($H_{39} = 42.0\text{ s}$, $H_{\text{tot}} = 324.7\text{ s}$) [2], [3], we generate 750 unique complete and partial generation-loss contingencies ($80\text{–}1,200\text{ MW}$) spanning $10\%\text{–}50\%$ RES penetration and $0.80\text{–}1.20\times$ load scaling, enforcing strict file-level isolation between internal simulator states and observable 50 fps PMU channels. Fourteen spatiotemporal synchrophasor features—incorporating area-weighted wide-area frequency reconstruction and closed-form 5-point backward Ordinary Least Squares (OLS) ROCOF—are evaluated across seven regressors and seven classifiers under disjoint scenario-level splits ($148$ train, $70$ validation, $52$ held-out in-distribution [ID] test, and $480$ out-of-distribution [OOD] scenarios). At $T_{\text{obs}} = 1.0\text{ s}$ ($100\%$ pre-nadir causal; $1.29\text{ s}$ mean warning lead time), L2-regularized linear and analytical swing-equation models achieve $3.4\text{ mHz}$ and $4.2\text{ mHz}$ ID test mean absolute error (MAE) on smooth electro-mechanical trajectories, while Gradient Boosted Decision Trees (GBDT) achieve $7.7\text{ mHz}$ MAE ($R^2 = 0.9980$). Cross-fitted Platt and Pool Adjacent Violators Algorithm (PAVA) isotonic calibration reduce test Brier loss from $0.0192$ to $0.0141$ and $0.0080$ ($\text{PR-AUC} = 1.0000$), eliminating all missed insecure emergencies ($\text{FNR}_{\text{insecure}} = 0.0000$) at conservative threshold $\tau = 0.70$. Across $480$ unseen OOD scenarios, the framework maintains $18.4\text{ mHz}$ MAE and $0.9860$ security $F_1$ while automatically widening 95% quantile/conformal prediction intervals by $+12.3\%$ under $40\%\text{–}50\%$ RES shift, remaining resilient under $50\text{ mHz}$ Gaussian PMU noise ($11.4\text{ mHz}$ MAE, $F_1 = 0.9767$), sparse $13/39$-bus PMU observability ($10.8\text{ mHz}$ ID MAE, $F_1 = 1.0000$), and $25\text{ fps}$ reporting ($9.4\text{ mHz}$ MAE) at $2.38\text{ ms}$ median end-to-end CPU latency ($52.7\times$ faster than $125.38\text{ ms}$ 10-s ODE integration).
+Displacing synchronous thermal and hydro generation with converter-interfaced renewable energy sources (RES) lowers rotational inertia, steepens post-disturbance rate of change of frequency (ROCOF), and shrinks the pre-nadir decision window available to avoid Under-Frequency Load Shedding (UFLS). This paper investigates strictly causal, pre-nadir frequency-security assessment (FSA) from wide-area Phasor Measurement Unit (PMU) streams on a Newton-Raphson-initialized 50.0 Hz IEEE 39-bus, 10-machine benchmark ($N = 750$ generation-loss contingencies spanning $10\%\text{–}50\%$ RES and $0.80\text{–}1.20\times$ load scaling, $N_{\text{ID}} = 270$ in-distribution and $N_{\text{OOD}} = 480$ out-of-distribution). **Our primary empirical finding is a physically grounded negative result for complex nonlinear models under $N-1$ adequate reserves:** at the $N-1$-sized $20\%$ spinning-reserve margin, a physics-informed L2-regularized linear model (Calibrated Ridge) paired with 5-fold cross-fitted Platt/isotonic calibration and locally-weighted split conformal prediction outperforms gradient-boosted trees (GBDT, HistGradientBoosting) and Random Forest across every grouped cross-validation and OOD generalization axis—achieving $4.1\text{ mHz}$ Leave-One-Generator-Out (LOGO), $3.9\text{ mHz}$ Leave-One-Loss-Out (LOLO), $3.1\text{ mHz}$ Leave-One-RES-Out (LORO), and $6.0\text{ mHz}$ OOD-All MAE versus $11.2$ / $22.1$ / $8.8$ / $19.0\text{ mHz}$ for GBDT—while a tuned multilayer perceptron (MLP) collapses under LOGO transfer ($32.5\text{ mHz}$ pooled, $141.4\text{ mHz}$ worst bus). Sweeping the spinning-reserve margin from Unlimited down to $10\%$ physically explains this behavior: reducing reserve to $10\%$ triggers widespread governor valve saturation ($541/750$ contingencies saturated, $65$ non-arresting) and reverses the model ranking (GBDT $38.1\text{ mHz}$, RF $35.3\text{ mHz}$, MLP $34.7\text{ mHz}$ vs. Ridge $105.5\text{ mHz}$ ID MAE). Under $20\%$ reserve at $T_{\text{obs}} = 1.0\text{ s}$ ($100\%$ strictly pre-nadir causal; $1.28\text{ s}$ mean lead time), Calibrated Ridge (Platt) with a validation-locked threshold ($\tau = 0.66$, zero test tuning) achieves $0/52$ ID and $0/480$ OOD missed emergencies, while locally-weighted split conformal intervals maintain $0.0179\text{ Hz}$ ID width ($96.2\%$ coverage) and adapt to $0.0258\text{ Hz}$ OOD width ($90.6\%$ coverage). Matched-noise training eliminates Ridge's noise-mismatch penalty under $5\text{–}20\text{ mHz}$ PMU noise, and end-to-end desktop execution requires $3.29\text{ ms}$ median ($16.4\%$ of one $20\text{ ms}$ 50-fps PMU frame).
 
-**Keywords:** Phasor Measurement Unit (PMU), synchrophasor, frequency security assessment, frequency nadir, low-inertia power systems, probability calibration, gradient boosting, dynamic security assessment.
-
----
-
-## 2. Introduction
-
-Power-system frequency measures the instantaneous active-power balance between prime-mover mechanical input and electrical network demand [1]. Following a sudden loss of synchronous generation, the immediate power deficit is supplied from the stored rotational kinetic energy of online synchronous generators, causing rotor deceleration and system-wide frequency decay prior to turbine speed-governor action [1], [6]. As modern transmission grids integrate high shares of converter-interfaced solar photovoltaic and wind generation operating primarily in constant-power grid-following (GFL) mode, conventional synchronous units are displaced, reducing aggregate effective inertia $H_{\text{eff}}$ and primary governor headroom [8], [10]. Consequently, identical megawatt contingencies produce substantially steeper initial ROCOF and deeper frequency nadirs, compressing the time window available for emergency containment before Under-Frequency Load Shedding (UFLS) relays actuate [6], [10].
-
-Assessing post-contingency frequency security online presents a fundamental speed-versus-fidelity dilemma. Detailed time-domain integration of coupled differential-algebraic equations remains the gold standard for dynamic security assessment (DSA), yet screening hundreds of candidate $N-1$ contingencies across continuously shifting renewable dispatches imposes substantial computational delay [7]. Conversely, analytical frequency-response approximations [7] offer closed-form speed under simplified single-area aggregation assumptions, while data-driven machine learning (ML) surrogates [8]–[15] learn fast mappings from synchrophasor measurements [4], [5] to stability indicators.
-
-Despite rapid progress in ML-based frequency-security assessment (FSA) between 2021 and 2026—spanning convolutional networks [9], real-time low-inertia nadir regression [10], generative imputation for missing PMU channels [11], partial observability [13], explainable ensembles [14], [18], and safety-oriented DSA benchmarking [16]—critical methodological questions remain under-examined when evaluated jointly. Specifically, high accuracy on random sample splits or full post-nadir trajectories does not establish *how early* causally available PMU streams suffice before the nadir occurs, whether predicted security probabilities remain calibrated under unseen high-renewable domain shifts, or how asymmetric false-secure decisions behave under sensor noise and sparse substation instrumentation [16].
-
-To address this gap, this study formulates early frequency-security assessment strictly as an **information-limited causal decision problem** on a 50.0 Hz IEEE 39-bus, 10-machine multi-area system [2], [3]. Our principal contributions are:
-1. **Physically Consistent 50.0 Hz Multi-Area Benchmark & Strict Channel Firewall:** A Newton-Raphson AC power-flow-initialized 39-bus simulator ($H_{39} = 42.0\text{ s}$) modelling both complete electrical generator disconnection and partial multi-unit plant outages across linear $10\%\text{–}50\%$ RES displacement, separating internal ODE states (`raw_sim`) from observable 50/25 fps PMU streams (`raw`) verified by 14 automated integrity checks.
-2. **Noise-Resilient Spatiotemporal Feature Engineering:** Fourteen canonical causal features derived exclusively from observed PMU bus frequencies and phase angles over $[t_0, t_0 + T_{\text{obs}}]$, combining area-weighted wide-area frequency estimation with closed-form 5-point backward OLS ROCOF that suppresses sensor noise variance by $99.97\%$ relative to two-point finite differences.
-3. **Physics-Guided Two-Stage Calibrated Screening & Uncertainty Quantification:** A rigorous benchmark of seven regressors and seven classifiers alongside a two-stage `CalibratedGBDTClassifier` coupling continuous nadir prediction with 5-fold cross-fitted Platt [21] and PAVA isotonic [22] calibration plus quantile/conformal OOD-aware prediction intervals.
-4. **Joint Evaluation of Earliness, OOD Shift, Observability, Safety, and Hardware Latency:** Unsmoothed empirical evaluation across $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$, three unseen OOD regimes ($N=480$), $0\text{–}50\text{ mHz}$ PMU noise, $13/39$-bus sparse PMU coverage ($33.3\%$), $25\text{ fps}$ reporting, conservative probability-threshold sweeps, and nanosecond-resolution CPU timing ($2.38\text{ ms}$ median vs. $125.38\text{ ms}$ ODE simulation).
+**Index Terms—** Phasor Measurement Unit (PMU), frequency nadir prediction, frequency security assessment, low-inertia power systems, probability calibration, split conformal prediction, governor saturation, IEEE 39-bus system.
 
 ---
 
-## 3. Research Motivation
+## I. Introduction and Related Work
 
-In synchronous 50.0 Hz grids such as the Indian National Grid governed by the Central Electricity Regulatory Commission (CERC) Indian Electricity Grid Code (IEGC) [6], normal operating frequency is maintained near $50.0\text{ Hz}$, while primary containment must arrest severe contingencies before frequency breaches emergency UFLS thresholds (commonly standardized at $f_{\text{secure}} = 49.50\text{ Hz}$, i.e., $-0.50\text{ Hz}$ maximum excursion prior to Stage-1 load shedding). In our 750-scenario 39-bus regional benchmark, post-disturbance COI frequency nadirs occur at $t_{\text{nadir}} \in [2.78, 3.70]\text{ s}$ following a generator outage at $t_0 = 1.0\text{ s}$ (total time-to-nadir $1.78\text{–}2.70\text{ s}$ post-fault).
+Instantaneous grid frequency tracks the active-power equilibrium between prime-mover mechanical torque and electrical load [1]. Following a sudden generator outage, stored synchronous kinetic energy supplies the immediate deficit prior to turbine speed-governor response, driving steep frequency decay before arrest at the frequency nadir $f_{\text{nadir}}$ [1], [6]. As converter-interfaced solar and wind resources operating in constant-power grid-following mode displace synchronous units, aggregate inertia drops and identical megawatt trips yield faster ROCOF and deeper excursions, compressing the warning margin before UFLS relays actuate [6], [8], [10].
 
-Conventional supervisory control and data acquisition (SCADA) polling every $2\text{–}4\text{ s}$ cannot resolve sub-second post-fault trajectories. By contrast, IEEE Std C37.118.1-2011 [4] and C37.118.2-2024 [5] synchrophasor networks report GPS-synchronized bus voltage phasors, frequency, and ROCOF at $25$ or $50\text{ frames/s}$ ($20\text{ ms}$ per frame at $50\text{ fps}$). If an online screening engine can observe only the first $T_{\text{obs}} = 0.5\text{–}1.0\text{ s}$ of PMU frames and infer the impending nadir and calibrated security probability in $\approx 2.4\text{ ms}$, operators and wide-area protection schemes gain $1.27\text{–}1.77\text{ s}$ of actionable pre-nadir warning lead time to arm fast frequency response (FFR), battery storage injection, or adaptive UFLS supervision—without running hundreds of full time-domain ODE simulations.
+Conventional SCADA polling ($2\text{–}4\text{ s}$) cannot resolve sub-second post-fault trajectories, whereas GPS-synchronized PMU networks governed by IEEE Std C37.118.1-2011 [4], its dual-logo successor IEC/IEEE 60255-118-1-2018 [32], and IEEE Std C37.118.2-2024 [5] stream bus voltage phasors and frequency at $50\text{ frames/s}$ ($20\text{ ms}$ per frame). Analytical System Frequency Response (SFR) formulations pioneered by Anderson and Mirheydar [24]—and extended to multi-machine closed-form models [26], governor deadband/limiter dynamics [7], and online disturbance-size estimation in renewable-integrated grids [27]—provide transparent physical approximations, while frequency-divider theory [25] links local bus frequencies to generator rotor speeds. However, analytical models require accurate online knowledge of aggregate inertia and governor parameters and incur steady bias when multi-area oscillations or turbine saturation depart from single-machine aggregation.
 
----
+Data-driven FSA methods span tabular ensembles (Random Forests [18], Gradient Boosted Decision Trees [19]) [8], [10], [28], convolutional neural networks [9], partial-observability architectures using Gramian Angular Fields and ConvNeXt [13] or GAIN missing-data imputation [11], topology-aware market-data pipelines [12], SHAP- and clustering-based explainable DSA [14], [17], and integrated security-control frameworks [15]. Yet comparative benchmarks such as X. Liu et al. [28] and safety-focused audits such as `DSA-SafetyBench` [16] highlight recurring methodological pitfalls: (i) random train/test splits over structured contingency grids inflate interpolation scores while hiding structural transfer failure across unseen contingencies; (ii) direct binary classifiers discard continuous physical margin and yield miscalibrated probabilities [20], [21], [22]; (iii) heuristic uncertainty bands lack finite-sample coverage guarantees provided by split conformal prediction [29] and Conformalized Quantile Regression (CQR) [30]; and (iv) complex nonlinear models are routinely preferred without verifying whether the underlying physics actually exhibit strong nonlinearity under adequate spinning reserves.
 
-## 4. Related Work
-
-Existing post-contingency frequency-security literature spans six complementary methodological families:
-1. **Analytical Frequency-Response Models:** Classical system frequency response (SFR) models [1] and recent multi-machine analytical formulations incorporating governor deadbands and limiter modules [7] approximate $f_{\text{nadir}}$ via low-order differential equations. While computationally fast, they rely on known system-wide effective inertia $H_{\text{eff}}$ and aggregated turbine parameters that may be uncertain under fluctuating converter dispatch.
-2. **Classical Tabular Machine Learning:** Early warning frameworks using support vector machines, decision trees, random forests [19], and gradient boosting [20] map pre-fault and post-fault features to frequency stability margins under renewable uncertainty [8], [10]. Notably, recent 2025 low-inertia nadir prediction research [10] demonstrated that lightweight tree models remain highly competitive against complex neural models on structured synchrophasor features and support real-time execution.
-3. **Deep Spatiotemporal Neural Architectures:** One- and two-dimensional convolutional neural networks (CNNs) [9], residual spatiotemporal networks, and estimation-correction frameworks learn end-to-end representations from multi-bus trajectories, at the expense of higher sample complexity and reduced physical transparency.
-4. **Partial PMU Observability and Missing-Data Resilience:** Because utilities rarely instrument every transmission substation initially, recent 2025–2026 studies investigate Gramian angular field + ConvNeXt architectures under $40\%$ partial PMU deployment [13], generative adversarial imputation networks (GAIN) for missing PMU channels on 39- and 118-bus systems [11], and topology-aware feature engineering [12].
-5. **Explainable Machine Learning for Frequency Stability:** Recent studies integrate Shapley additive explanations (SHAP) [18] and interpretable clustering-based ensembles [14] to link data-driven DSA predictions back to locational inertia and electrical distance.
-6. **Safety-Aware DSA Benchmarking and Calibration:** Crucially, the 2026 `DSA-SafetyBench` study [16] demonstrated that high aggregate classification accuracy frequently masks dangerous false-secure errors and miscalibrated probabilities [21]–[23] when evaluated under distribution shifts or leaked splits, motivatingintegrated control-oriented [15] and risk-calibrated protocols.
+To resolve these gaps jointly within a single leak-free, reproducible benchmark, this work makes four specific contributions:
+1. **Physical Characterization of Model-Class Selection via Reserve-Adequacy Sweep:** We demonstrate—and explain physically—that under $N-1$ adequate $20\%$ spinning reserve, physics-informed Ridge regression outperforms tree ensembles across every grouped CV and OOD axis while MLP fails under unseen-generator transfer; tightening reserve to $10\%$ induces widespread governor valve saturation that reverses the model ranking, establishing when linear versus nonlinear surrogates are physically justified.
+2. **Leak-Free 50 Hz IEEE 39-Bus Benchmark, Dense Nadir Labels & COI-Gap Quantification:** We construct a Newton-Raphson-initialized $750$-scenario benchmark with $N-1$ anti-windup turbine limits ($\max(P_m - P_{\max}) = 0.0\text{ pu}$), continuous dense-integrator nadir refinement, strict `raw_sim`/`raw` channel isolation verified by 15/15 automated checks, and exact quantification of the bus-count PMU versus inertia-weighted COI frequency discrepancy ($3.41\text{ mHz}$ mean RMSE).
+3. **Regress-Then-Calibrate Screening & Distribution-Free Locally-Weighted Split Conformal UQ:** We compare two-stage Calibrated Ridge and Calibrated GBDT (5-fold cross-fitted Platt [20] and 6-knot pooled PAVA isotonic [21] calibration) against five direct classifiers, introduce validation-only locked safety threshold selection ($\tau$) with Clopper-Pearson bounds, and evaluate genuine locally-weighted split conformal intervals [29] against unweighted split conformal and GBDT CQR [30].
+4. **Unconfounded Operational Stress Testing & Frame-Budget Profiling:** We establish grouped CV (`LOGO`/`LOLO`/`LORO`) as primary generalization evidence and evaluate matched-noise versus clean-mismatch PMU stress ($0\text{–}20\text{ mHz}$), disturbance detection delay ($0\text{–}200\text{ ms}$) with pre-event $1\text{ s}$ baseline correction, observation windows ($0.5\text{–}2.0\text{ s}$), sparse $13/39$-bus PMU observability, $25\text{ fps}$ reporting, and online desktop latency expressed directly as a fraction of one $20\text{ ms}$ 50-fps PMU frame.
 
 ---
 
-## 5. Research Gap
+## II. Problem Formulation and Study Scope
 
-Synthesizing recent 2021–2026 literature [7]–[18] confirms that applying generic ML to PMU data is no longer novel in isolation. However, existing studies rarely enforce all five operational constraints simultaneously within a single reproducible protocol:
-1. **Strict Pre-Nadir Causal Windowing & Simulator Firewall:** Explicitly verifying $t_0 + T_{\text{obs}} < t_{\text{nadir}}$ scenario-by-scenario while prohibiting access to unobservable internal simulator rotor speeds ($\omega_i$) or effective inertia ($H_{\text{eff}}$).
-2. **Systematic Earliness-vs.-Lead-Time Quantification:** Evaluating unsmoothed predictive error and operator warning lead time across $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$.
-3. **Disjoint Multi-Axis Out-of-Distribution (OOD) Generalization:** Holding out unseen high-renewable ($40\%\text{–}50\%$), unseen extreme-load ($0.80\times, 1.20\times$), and combined domain shifts strictly at the scenario level.
-4. **Measurement Imperfections & Sparse Observability:** Quantifying sensitivity jointly across multi-channel Gaussian PMU noise ($0\text{–}50\text{ mHz}$), reduced $13/39$-bus spatial coverage ($33.3\%$), and reduced $25\text{ fps}$ reporting.
-5. **Calibrated Asymmetric Safety Decisions:** Comparing parametric Platt [21] and non-parametric PAVA isotonic [22] probability calibration alongside conservative threshold selection to drive missed-insecure error $\text{FNR}_{\text{insecure}} \to 0$.
+### A. Formal Early Frequency-Security Problem and Regulatory Floor
+
+Consider a multi-area 50.0 Hz AC power network ($N_b = 39$ buses, $A = 3$ coherent areas, $N_g = 10$ synchronous plants, $\omega_0 = 2\pi f_0 = 314.159\text{ rad/s}$). Each contingency $s \in \mathcal{S}$ ($|\mathcal{S}| = 750$) is indexed by pre-fault operating vector $\xi_s = (g_s, \eta_s, p_{\text{ren},s}, \lambda_s)$: tripped generator bus $g_s \in \{30,\dots,39\}$, outage fraction $\eta_s \in \{0.40, 0.70, 1.00\}$, load-referenced renewable share $p_{\text{ren},s} \in [0.10, 0.50]$, and PQ load scale $\lambda_s \in [0.80, 1.20]$. Following outage inception at $t_0 = 1.0\text{ s}$ over horizon $[0, T_{\max}]$ ($T_{\max} = 10.0\text{ s}$), the post-fault ground-truth Center-of-Inertia (COI) frequency is
+
+$$f_{\text{COI}}^{(s)}(t) = f_0 \left( 1 + \frac{\sum_{i \in \mathcal{G}_{\text{post}}} H_{\text{post},i}\,\Delta\omega_i^{(s)}(t)}{\sum_{i \in \mathcal{G}_{\text{post}}} H_{\text{post},i}} \right), \qquad t \ge t_0,$$
+
+where $\mathcal{G}_{\text{post}}$ excludes completely disconnected units ($\eta_s = 1.0$). Continuous nadir regression, calibrated security probability estimation, and binary security classification target:
+
+$$f_{\text{nadir}}^{(s)} = \min_{t \in [t_0, T_{\max}]} f_{\text{COI}}^{(s)}(t), \qquad t_{\text{nadir}}^{(s)} = \arg\min_{t \in [t_0, T_{\max}]} f_{\text{COI}}^{(s)}(t), \qquad y_{\text{sec}}^{(s)} = \mathbb{I}\!\left(f_{\text{nadir}}^{(s)} \ge f_{\text{secure}}\right).$$
+
+**Regulatory Basis for $f_{\text{secure}} = 49.50\text{ Hz}$:** Under the Central Electricity Regulatory Commission (CERC) Indian Electricity Grid Code (IEGC) Regulations, 2023 [6], Reg. 30(1)–(2) defines the nominal frequency as $50.000\text{ Hz}$ with normal allowable operating band $49.900\text{–}50.050\text{ Hz}$. Reg. 29(12), Table 2 sets default Stage-1 UFLS at $49.40\text{ Hz}$ (Stages 2–4: $49.20, 49.00, 48.80\text{ Hz}$), with Note 2 mandating automatic disconnection of pumped-storage hydro pumping and energy storage charging prior to Stage-1 UFR. Annexure-2 (Primary Frequency Response Methodology) explicitly requires the post-contingency frequency nadir to remain at least $0.10\text{ Hz}$ above Stage-1 UFLS—establishing the **$f_{\text{secure}} = 49.50\text{ Hz}$** security floor adopted throughout this study.
+
+**Strict Pre-Nadir Causality Rule:** An online screening engine observes *only* synchronized bus PMU channels $\mathcal{M}_s(T_{\text{obs}}) = \{f_{\text{bus}}(t_k, b), |V(t_k, b)|, \theta(t_k, b)\}_{t_k \in [t_0, t_0 + T_{\text{obs}}],\, b \in \mathcal{B}_{\text{obs}}}$ over causal window $W = [t_0, t_0 + T_{\text{obs}}]$, subject to strict pre-nadir causality $t_0 + T_{\text{obs}} < t_{\text{nadir}}^{(s)} - 10^{-6}\text{ s}$ (yielding warning lead time $t_{\text{lead}}^{(s)} = t_{\text{nadir}}^{(s)} - (t_0 + T_{\text{obs}}) > 0$). From causal feature vector $\mathbf{x}_s \in \mathbb{R}^{14}$, the engine emits point estimate $\hat{f}_{\text{nadir}}^{(s)}$, distribution-free $95\%$ prediction interval $[L_{0.95}^{(s)}, U_{0.95}^{(s)}]$, calibrated security probability $\hat{P}(y_{\text{sec}}^{(s)} = 1 \mid \mathbf{x}_s)$, and binary decision $\hat{y}_{\text{sec}}^{(s)} = \mathbb{I}(\hat{P} \ge \tau)$.
+
+### B. Declared Modeling Scope and Physical Abstractions
+
+To isolate the physics of early pre-nadir predictability and model-class selection cleanly, two standard power-system abstractions are declared upfront as intentional modeling choices with established literature precedent:
+
+1. **Classical 2nd-Order Synchronous Machine with 1st-Order Lag Governor and Anti-Windup $N-1$ Turbine Limits:** Following canonical multi-area electro-mechanical stability formulations [1], [2], [3], [24], [7], each synchronous plant is represented by $3$ coupled differential states $(\delta_i, \Delta\omega_i, P_{m,i})$—a classical constant-transient-EMF ($E'_i$) 2nd-order swing equation paired with a 1st-order speed-governor lag ($T_{g,i} = 4.20\text{ s}$, machine-base droop $R_i = 0.05$, no reheat stage) and dispatch-relative turbine ceiling $P_{\max,i} = (1 + 0.20)|P_{m0,i}|$ enforced with integrator anti-windup. Because single-lag prime-mover dynamics lack the delayed secondary power recovery of multi-stage reheat turbines, simulated frequency nadirs occur $1.78\text{–}2.70\text{ s}$ post-trip ($t_{\text{nadir}} \in [2.78, 3.70]\text{ s}$), earlier than in reheat-dominated thermal fleets.
+2. **Uniform Co-Located Renewable Displacement ("Approach B"):** Consistent with analytical and ML low-inertia sensitivity benchmarks [8], [10], [27], converter-interfaced grid-following RES penetration ($H_{\text{vir}} = 0$, zero converter droop) is represented by uniformly scaling synchronous inertia $H_i$, damping $D_i$, and inverse governor droop $R_{\text{sys},i}^{-1}$ by $(1 - \alpha)$ across the nine non-slack generator buses while keeping pre-fault AC power-flow dispatch, transmission line flows, and disturbance megawatt size fixed. This choice has a direct, analytically traceable dynamical consequence: in the unsaturated linear regime, scaling $H_{\text{tot}}$, $D_{\text{tot}}$, and $R_{\text{eq}}^{-1}$ by the same factor $(1-\alpha)$ leaves the aggregate SFR natural frequency $\omega_n$ and damping ratio $\zeta$ invariant to RES penetration while scaling steady-state and nadir deviations proportionally to $(1-\alpha)^{-1}$—until individual governors hit their $P_{\max,i}$ ceiling and inject piecewise nonlinearity.
 
 ---
 
-## 6. Problem Formulation
+## III. System Model, Dataset Generation, Validation and Causal PMU Features
 
-Consider a multi-area AC power network with $N_b = 39$ buses partitioned into $A = 3$ coherent areas and $N_g = 10$ synchronous generating plants operating at nominal frequency $f_0 = 50.0\text{ Hz}$ ($\omega_0 = 2\pi f_0 = 314.159\text{ rad/s}$). Let each scenario $s \in \mathcal{S}$ ($|\mathcal{S}| = 750$) be defined by pre-disturbance operating vector $\xi_s = (g_s, \eta_s, p_{\text{ren},s}, \lambda_s)$, denoting disturbed generator bus $g_s \in \{30,\dots,39\}$, active capacity loss fraction $\eta_s \in \{0.40, 0.70, 1.00\}$, load-referenced renewable share $p_{\text{ren},s} \in [0.10, 0.50]$, and system load scale $\lambda_s \in [0.80, 1.20]$.
+### A. IEEE 39-Bus 50 Hz Benchmark, N-1 Reserve Sizing and Dense Nadir Labels
 
-At fault inception $t_0 = 1.0\text{ s}$, generator $g_s$ experiences outage fraction $\eta_s$. Over simulation horizon $[0, T_{\max}]$ ($T_{\max} = 10.0\text{ s}$), the ground-truth post-disturbance system COI frequency is:
+The IEEE 39-bus New England test network [2], [3] is implemented on $S_{\text{base}} = 100.0\text{ MVA}$, $f_0 = 50.0\text{ Hz}$ across $39$ substations, $46$ branches ($34$ lines, $12$ transformers), $19$ PQ loads ($6,150.1\text{ MW}$, $1,408.9\text{ MVAR}$ at $\lambda = 1.00$), and three coherent areas (Area 1 South: $9$ buses; Area 2 Central: $15$ buses; Area 3 North: $15$ buses; inter-area tie-lines `4–5`, `1–39`, `16–17`; Fig. 1a). Nominal generation totals $6,192.8\text{ MW}$. To study realistic regional frequency excursions rather than an infinite external intertie ($H_{39} = 500.0\text{ s}$), Bus 39 ($1,000\text{ MW}$, $1,200\text{ MVA}$) is parameterized as a regional thermal station ($H_{39} = 42.0\text{ s}$, $X'_d = 0.0400\text{ pu}$), yielding base synchronous inertia $H_{\text{tot}} = 324.7\text{ s}$ on the $100\text{ MVA}$ base ($H_{\text{tot}}$ decreases from $292.5\text{ s}$ at $10\%$ RES to $163.6\text{ s}$ at $50\%$ RES across the $5,620.0\text{ MW}$ displaced non-slack fleet, with realized generation-referenced penetration $9.93\%\text{–}49.66\%$).
 
-$$f_{\text{COI}}(t) = f_0 \left( 1 + \frac{\sum_{i \in \mathcal{G}_{\text{post}}} H_{\text{post},i}\,\Delta\omega_i(t)}{\sum_{i \in \mathcal{G}_{\text{post}}} H_{\text{post},i}} \right), \quad t \ge t_0$$
+**$N-1$ Spinning-Reserve Sizing:** The largest single-unit outage ($1,000\text{ MW}$ on Bus 39) represents $1,000 / 6192.8 = 16.1\%$ of nominal generation. Setting the primary dispatch-relative spinning-reserve margin to $20\%$ ($P_{\max,i} = 1.20 |P_{m0,i}|$) provides the smallest standard grid-code reserve bracket above the $16.1\%$ $N-1$ adequacy floor, guaranteeing post-contingency arrest across all $750$ contingencies while still exercising realistic turbine saturation in $185/750$ severe outages.
 
-where $\Delta\omega_i(t)$ is per-unit rotor speed deviation and $\mathcal{G}_{\text{post}}$ excludes completely disconnected units ($\eta_s = 1.0$). The continuous regression target, nadir time, and binary security label are:
+Prior to each simulation, vectorized Newton-Raphson AC power flow converges to $< 10^{-11}\text{ pu}$ mismatch ($0.0000\text{ Hz}$ flat-run drift). Coupled differential equations ($30$ states total) are integrated over two exact segments ($[0, t_0]$ pre-fault and $[t_0, 10.0\text{ s}]$ post-fault) via adaptive Dormand-Prince `RK45` (`rtol = 1e-6`, `atol = 1e-8`) with Schur-complement Kron reduction $\mathbf{Y}_{\text{red}} = \mathbf{Y}_{GG} - \mathbf{Y}_{GN}\mathbf{Y}_{NN}^{-1}\mathbf{Y}_{NG}$ and bus-voltage reconstruction $\mathbf{V}_{\text{bus}}(t) = \mathbf{K}\mathbf{E}'(t)$. Complete unit outages ($\eta = 1.0$) disconnect tripped unit $j$'s Norton admittance from $\mathbf{Y}_{NN,\text{post}}$ and remove $H_j$ from COI weighting; partial multi-unit plant outages ($\eta \in \{0.40, 0.70\}$) scale $y_{g,j}, H_j, D_j, P_{m0,j}, R_{\text{sys},j}^{-1}, P_{m,j}(t_0^+)$ by $(1-\eta)$ (Fig. 2).
 
-$$f_{\text{nadir}}^{(s)} = \min_{t \in [t_0, T_{\max}]} f_{\text{COI}}^{(s)}(t), \qquad t_{\text{nadir}}^{(s)} = \arg\min_{t \in [t_0, T_{\max}]} f_{\text{COI}}^{(s)}(t), \qquad y_{\text{sec}}^{(s)} = \mathbb{I}\!\left(f_{\text{nadir}}^{(s)} \ge f_{\text{secure}}\right)$$
-
-with $f_{\text{secure}} = 49.50\text{ Hz}$ [6]. An online assessor observes **only** synchronized PMU bus measurements $\mathcal{M}_s(T_{\text{obs}}) = \{f_{\text{bus}}(t_k, b), |V(t_k, b)|, \theta(t_k, b)\}_{t_k \in [t_0, t_0 + T_{\text{obs}}],\, b \in \mathcal{B}_{\text{obs}}}$ sampled at uniform interval $\Delta t = 1/\text{fps}$ strictly prior to the nadir ($t_0 + T_{\text{obs}} < t_{\text{nadir}}^{(s)}$, providing warning lead time $t_{\text{lead}}^{(s)} = t_{\text{nadir}}^{(s)} - (t_0 + T_{\text{obs}}) > 0$), and outputs point estimate $\hat{f}_{\text{nadir}}^{(s)}$, 95% interval $[L_{0.95}^{(s)}, U_{0.95}^{(s)}]$, calibrated probability $\hat{P}(y_{\text{sec}}^{(s)} = 1 \mid \mathbf{x}_s)$, and binary decision $\hat{y}_{\text{sec}}^{(s)} = \mathbb{I}(\hat{P} \ge \tau)$.
+**Continuous Dense-Integrator Nadir Labels:** Rather than taking discrete $50\text{ fps}$ samples of $f_{\text{COI}}(t)$, ground-truth $(f_{\text{nadir}}, t_{\text{nadir}})$ are refined via the continuous quartic `RK45` dense output (`solve_ivp(..., dense_output=True)`) plus bounded Brent minimization around the coarse minimum. Across all $750$ scenarios, the $50\text{ fps}$ versus dense-output amplitude difference is tiny (mean $0.0069\text{ mHz}$, P95 $0.0272\text{ mHz}$, max $0.0893\text{ mHz}$), whereas the discrete sampling time offset averages $4.88\text{ ms}$ (max $10.05\text{ ms}$, half a $20\text{ ms}$ frame).
 
 ![IEEE 39-bus topology and causal screening architecture](../results/figures/fig01_system_and_architecture.png)
-*Figure 1: (a) IEEE 39-bus, 10-machine, 46-branch network at 50.0 Hz ($H_{\text{tot}} = 324.7\text{ s}$) showing Areas 1–3, primary tie-lines (`1–39`, `4–5`, `16–17`), and sparse 13-bus PMU subset. (b) Five-stage strictly causal PMU-to-decision screening architecture.*
-
----
-
-## 7. IEEE 39-Bus System Model
-
-We implement the IEEE 39-bus New England test system [2], [3] on a $S_{\text{base}} = 100.0\text{ MVA}$, $f_0 = 50.0\text{ Hz}$ per-unit base (`ieee39_data.py`, `dynamic_engine.py`):
-- **Network Topology and Coherent Areas:** The network comprises 39 substations ($345\text{ kV}$ transmission backbone with $138\text{ kV}$ buses 12 and 20), 34 AC transmission lines, 12 step-up/tap-changing transformers (46 branches total), and 19 PQ load buses totaling $6,150.1\text{ MW}$ and $1,408.9\text{ MVAR}$ at nominal scale ($\lambda = 1.00$). Buses are grouped into Area 1 (South, 9 buses: `1–4, 18, 25, 30–32`), Area 2 (Central, 15 buses: `5–8, 10–16, 33–36`), and Area 3 (North, 15 buses: `9, 17, 19–24, 26–29, 37–39`).
-- **Regional Bus-39 Inertia Standardization:** In classical transient-stability studies [2], [3], Bus 39 ($G_{10}$, $1,000\text{ MW}$, $1,200\text{ MVA}$) uses $H_{39} = 500.0\text{ s}$ to mimic an infinite external interconnection, clamping frequency excursions above $49.8\text{ Hz}$. To study realistic regional multi-area frequency security (`macro_intertie = False` default), Bus 39 is parameterized as a large regional thermal station ($H_{39} = 42.0\text{ s}$, $X'_d = 0.0400\text{ pu}$), yielding pre-fault total synchronous inertia $H_{\text{tot}} = \sum_{i=1}^{10} H_i = 324.7\text{ s}$ on the $100\text{ MVA}$ base.
-- **Newton-Raphson AC Power Flow & Machine-Base Droop:** Prior to dynamic integration at each load scale $\lambda \in [0.80, 1.20]$, vectorized Newton-Raphson AC power flow solves complex bus voltages $\mathbf{V}_0$ (Slack Bus 31, PV Buses 30 and 32–39, PQ Buses 1–29) to mismatch $< 10^{-11}\text{ pu}$ in 4–5 iterations. Internal transient EMF phasors $\mathbf{E}'$ and initial mechanical powers $P_{m0,i}$ are initialized from the exact solved AC power flow ($|100 P_{m0,i} - P_{\text{gen},i}| < 10^{-8}\text{ MW}$, $0.0000\text{ Hz}$ flat-run drift). Each generator $i$ has explicit rating $S_{\text{mva},i} \in \{350, 750, 800, 750, 650, 800, 700, 650, 1000, 1200\}\text{ MVA}$ and $5\%$ machine-base speed droop ($R_i = 0.05$), converted to the $100\text{ MVA}$ system base via $R_{\text{sys},i} = R_i (S_{\text{base}} / S_{\text{mva},i})$, with effective governor + steam-reheat time constant $T_{g,i} = 4.20\text{ s}$ and damping $D_i = 2.0\text{ pu}$.
-
-Each generator obeys the coupled 3rd-order swing + governor differential equations ($30$ states total):
-
-$$\frac{d\delta_i}{dt} = \omega_0\,\Delta\omega_i, \qquad 2H_i\frac{d\Delta\omega_i}{dt} = P_{m,i} - P_{e,i}(\boldsymbol{\delta}) - D_i\Delta\omega_i, \qquad T_{g,i}\frac{dP_{m,i}}{dt} = P_{m0,i} - \frac{\Delta\omega_i}{R_{\text{sys},i}} - P_{m,i}$$
-
-Passive network buses are folded via Schur-complement Kron reduction $\mathbf{Y}_{\text{red}} = \mathbf{Y}_{GG} - \mathbf{Y}_{GN}\mathbf{Y}_{NN}^{-1}\mathbf{Y}_{NG}$ while retaining the $39 \times 10$ voltage reconstruction operator $\mathbf{K} = -\mathbf{Y}_{NN}^{-1}\mathbf{Y}_{NG}$ to recover all 39 complex bus phasors $\mathbf{V}_{\text{bus}}(t) = \mathbf{K}\mathbf{E}'(t)$ and analytical bus frequencies $f_b(t) = f_0 + \frac{1}{2\pi}\operatorname{Im}\!\left(\dot{V}_b(t)/V_b(t)\right)$.
-
----
-
-## 8. Generation-Loss Modelling
-
-To ensure physical consistency across complete unit trips and partial multi-unit plant outages, integration proceeds over two exact ODE segments ($[0, t_0]$ with $(\mathbf{Y}_{\text{red,pre}}, \mathbf{K}_{\text{pre}})$ and $[t_0, 10.0\text{ s}]$ with $(\mathbf{Y}_{\text{red,post}}, \mathbf{K}_{\text{post}})$) using adaptive Dormand-Prince `RK45` (`rtol = 1e-6`, `atol = 1e-8`):
-1. **Complete Generator Disconnection ($\eta = 1.0$):** Removes tripped unit $j$'s transient Norton admittance $y_{g,j} = (j X'_{d,j})^{-1}$ from $\mathbf{Y}_{NN,\text{post}}$, zeros row and column $j$ of $\mathbf{Y}_{\text{red,post}}$ and column $j$ of $\mathbf{K}_{\text{post}}$, enforces $P_{e,\text{post},j}(t) = P_{m,\text{post},j}(t) = \Delta\omega_{\text{post},j}(t) \equiv 0$, and removes $H_j$ from post-fault COI weighting.
-2. **Partial Multi-Unit Station Outage ($\eta \in \{0.40, 0.70\}$):** Models tripping a fraction $\eta$ of parallel units at a multi-generator plant by scaling post-fault shunt admittance $y_{g,\text{post},j}$, remaining inertia $H_{\text{post},j}$, damping $D_{\text{post},j}$, setpoint $P_{m0,\text{post},j}$, inverse droop $R_{\text{sys},\text{post},j}^{-1}$, and initial turbine output $P_{m,j}(t_0^+)$ proportionally by $(1 - \eta)$.
+*Fig. 1: (a) IEEE 39-bus, 10-machine, 46-branch 50.0 Hz benchmark ($H_{\text{tot}} = 324.7\text{ s}$) showing Areas 1–3, tie-lines, and the sparse 13-bus PMU subset. (b) Five-stage strictly causal PMU-to-decision screening pipeline.*
 
 ![Generation loss and renewable inertia displacement trajectories](../results/figures/fig02_generation_loss_response.png)
-*Figure 2: Simulated 50.0 Hz trajectories illustrating (a) complete ($100\%$) vs. partial ($70\%, 40\%$) outage on Bus 38, (b) renewable inertia displacement ($10\%, 30\%, 50\%$ RES) on Bus 34 crossing $49.50\text{ Hz}$, and (c) 3-area spatial oscillations vs. true COI and PMU-estimated $f_{\text{sys,pmu}}(t)$.*
+*Fig. 2: Simulated 50.0 Hz trajectories showing (a) complete ($100\%$) vs. partial ($70\%, 40\%$) outages, (b) renewable inertia displacement ($10\%, 30\%, 50\%$ RES) crossing $49.50\text{ Hz}$, and (c) 3-area swings versus true COI and PMU-reconstructed $f_{\text{sys,pmu}}(t)$.*
 
----
+### B. 750-Scenario Dataset, Channel Isolation and 15 Automated Validation Checks
 
-## 9. Renewable Integration Methodology
+Sweeping $10\text{ generator buses} \times 3\text{ outage fractions } \{0.40, 0.70, 1.00\} \times 5\text{ RES levels } \{10\%\text{–}50\%\} \times 5\text{ load scales } \{0.80\text{–}1.20\}$ yields **750 unique contingencies** spanning $80.0\text{–}1,200.0\text{ MW}$ active power loss, COI nadirs in $[48.2096, 49.9109]\text{ Hz}$ (mean $49.3691\text{ Hz}$, median $49.4223\text{ Hz}$), and $303$ Secure ($40.4\%$) versus $447$ Insecure ($59.6\%$) outcomes (Table I). By convention, the `loss{MW}` token inside `scenario_id` denotes nominal $1.00\times$-load generator loss, whereas the exact load-scaled tripped power is archived in `active_loss_mw` (e.g., nominal `loss830` at $1.20\times$ load trips $1.20\times$ nominal dispatch).
 
-Converter-interfaced renewable plants (`renewables.py`) displace synchronous generation uniformly across all nine non-slack generator buses $\mathcal{B}_{\text{disp}} = \{30, 32, 33, 34, 35, 36, 37, 38, 39\}$ ($5,620.0\text{ MW}$ nominal active dispatch; Slack Bus 31 excluded). For requested load-referenced share $p_{\text{ren,req}} \in \{0.10, 0.20, 0.30, 0.40, 0.50\}$ at load scale $\lambda$, required renewable power $P_{\text{ren}} = p_{\text{ren,req}} \lambda P_{\text{load,base}}$ determines displacement fraction:
+**Strict Channel Isolation:** Internal rotor ODE states (`generator_angles`, `generator_speeds`, `generator_powers`, `coi_frequency`) are confined exclusively to `data/raw_sim/*.npz`. Top-level waveform arrays in `data/raw/*.npz` contain strictly observable PMU channels (`timestamps`, `soc`, `fracsec`, `bus_frequencies`, `bus_rocof`, `voltage_magnitudes`, `voltage_angles`, `pmu_sys_frequency`), while a separate `metadata` dictionary retains scenario provenance and evaluation audit fields (`effective_H_pre`, `active_loss_mw`, `ground_truth_nadir`) that `FeatureExtractor` is programmatically blocked from accessing.
 
-$$\alpha = \min\!\left(0.95,\; \frac{p_{\text{ren,req}}\,P_{\text{load,base}}}{\sum_{i \in \mathcal{B}_{\text{disp}}} P_{\text{gen},i}}\right), \qquad p_{\text{ren,realized}} = \frac{\alpha \sum_{i \in \mathcal{B}_{\text{disp}}} P_{\text{gen},i}}{\sum_{i=1}^{10} P_{\text{gen},i}}$$
+**Automated Verification:** `dataset_validator.py` passes **15/15** checks (`all_passed = True`, SHA-256 `a50b3cf07d19365a8b31e499d157ca786524664be40a28de51427b867ab219ac`): zero duplicate IDs, zero channel leaks, uniform $\Delta t$, COI label consistency, zero partition overlap, canonical 14-column ordering, Check 14 pre-nadir causality (**$750/750$ [$100.0\%$]** strictly causal for $T_{\text{obs}} \in \{0.5, 1.0, 1.5\}\text{ s}$; **$744/750$ [$99.2\%$]** at $T_{\text{obs}} = 2.0\text{ s}$ with **6** documented heavy-load exclusions reaching $t_{\text{nadir}} \le 3.00\text{ s}$), and Check 15 turbine-limit arrest ($\max(P_m - P_{\max}) = 0.0\text{ pu}$, $0$ violations, $185$ saturated, $0$ non-arresting). The full codebase is backed by **274 automated `pytest` tests** (125 unit/integration + 149 end-to-end).
 
-Because nominal generation ($6,192.8\text{ MW}$) exceeds load ($6,150.1\text{ MW}$) by transmission losses, $p_{\text{ren,realized}} = \{9.93\%, 19.86\%, 29.79\%, 39.72\%, 49.66\%\}$, scaling strictly linearly with zero saturation. Under constant-PQ grid-following converter operation ($H_{\text{vir}} = 0$, `enable_droop = False`), displaced synchronous capacity contributes zero inertia and zero primary droop, reducing per-unit inertia on $\mathcal{B}_{\text{disp}}$ to $H_{\text{eff},i} = (1 - \alpha) H_{\text{orig},i}$ ($H_{\text{tot}}$ drops from $294.7\text{ s}$ at $10\%$ RES to $174.6\text{ s}$ at $50\%$ RES).
+**Table I: Disjoint Scenario-Level Partitioning and Operating Regimes ($N = 750$)**
 
----
+| Partition | Regime | Operating Domain | $N$ | Share | Secure ($\ge 49.50\text{ Hz}$) | Insecure ($< 49.50\text{ Hz}$) | Mean / Min Nadir (Hz) |
+|---|---|---|---:|---:|---:|---:|---|
+| `train` | `id` | $\text{RES} \le 30\%$, $\lambda \in \{0.90, 1.00, 1.10\}$ | 148 | 19.7% | 71 (48.0%) | 77 (52.0%) | $49.4612$ / $48.7187$ |
+| `val` | `id` | $\text{RES} \le 30\%$, $\lambda \in \{0.90, 1.00, 1.10\}$ | 70 | 9.3% | 34 (48.6%) | 36 (51.4%) | $49.4394$ / $48.7358$ |
+| `test` | `id` | Held-Out ID ($\text{RES} \le 30\%$, $\lambda \in [0.90, 1.10]$) | 52 | 6.9% | 21 (40.4%) | 31 (59.6%) | $49.4271$ / $48.8165$ |
+| `ood_test` | `ood_res` | Unseen High RES ($40\text{–}50\%$), $\lambda \in [0.90, 1.10]$ | 180 | 24.0% | 49 (27.2%) | 131 (72.8%) | $49.2047$ / $48.2454$ |
+| `ood_test` | `ood_load` | $\text{RES} \le 30\%$, Unseen Load $\lambda \in \{0.80, 1.20\}$ | 180 | 24.0% | 95 (52.8%) | 85 (47.2%) | $49.4874$ / $48.7262$ |
+| `ood_test` | `ood_combined` | High RES ($40\text{–}50\%$) + Extreme Load $\{0.80, 1.20\}$ | 120 | 16.0% | 33 (27.5%) | 87 (72.5%) | $49.2586$ / $48.2096$ |
+| **Total** | **All** | **Full Combinatorial Grid** | **750** | **100.0%** | **303 (40.4%)** | **447 (59.6%)** | **$49.3691$ / $48.2096$** |
 
-## 10. PMU Measurement Framework
+### C. PMU Emulation, COI-vs.-PMU Gap and 14 Canonical Causal Features
 
-`PMURecorder` (`pmu_recorder.py`) emulates IEEE C37.118.1/.2 [4], [5] synchrophasor streams:
-- **Uniform Resampling & Wrap-Safe Phase Interpolation:** Continuous bus signals are resampled onto uniform timestamps $t_k = k\,\Delta t$ at $50\text{ fps}$ ($\Delta t = 20\text{ ms}$, primary) or $25\text{ fps}$ ($\Delta t = 40\text{ ms}$, sensitivity) with integer `SOC` and fractional-second `FRACSEC` counters. Bus phase angles are unwrapped in radians prior to linear interpolation and re-wrapped to $[-180^\circ, 180^\circ)$ to prevent $\pm 180^\circ$ discontinuity artifacts.
-- **PMU-Only Wide-Area Frequency Estimator:** Without accessing internal rotor speeds or $H_{\text{eff}}$, wide-area system frequency is reconstructed strictly from observed PMU bus frequencies via area-weighted observed substation means:
+`PMURecorder` emulates IEEE C37.118.1/.2 [4], [5], [32] streams at $50\text{ fps}$ ($\Delta t = 20\text{ ms}$) or $25\text{ fps}$ with wrap-safe phase-angle interpolation (`[-180, 180)` deg). Without accessing internal rotor speeds or $H_{\text{eff}}$, wide-area frequency is reconstructed from observed bus frequencies via bus-count area weighting:
 
-$$f_{\text{sys,pmu}}(t_k) = \frac{1}{\sum_{a=1}^{3} w_a} \sum_{a=1}^{3} w_a \left( \frac{1}{|\mathcal{B}_{\text{obs},a}|} \sum_{b \in \mathcal{B}_{\text{obs},a}} f_{\text{bus}}(t_k, b) \right), \quad (w_1, w_2, w_3) = (9, 15, 15)$$
+$$f_{\text{sys,pmu}}(t_k) = \frac{1}{39}\sum_{a=1}^{3} w_a \left(\frac{1}{|\mathcal{B}_{\text{obs},a}|}\sum_{b \in \mathcal{B}_{\text{obs},a}} f_{\text{bus}}(t_k, b)\right), \qquad (w_1, w_2, w_3) = (9, 15, 15).$$
 
-- **Causal 5-Point Backward OLS ROCOF:** Instantaneous two-point finite differences $(f_n - f_{n-1})/\Delta t$ amplify white frequency noise variance by $2\,\text{fps}^2$. Instead, `compute_causal_rocof` applies a closed-form causal backward Ordinary Least Squares linear slope over the latest $w = 5$ frames ($n \ge 4$, with causal $2,3,4$-point warmup for $n=1,2,3$ and zero future lookahead):
+**Bus-Count PMU vs. Inertia-Weighted COI Discrepancy:** Because network bus frequencies follow an electrical-distance-weighted frequency divider [25] rather than exact generator inertia weights, $f_{\text{sys,pmu}}(t)$ differs slightly from true $f_{\text{COI}}(t)$. Over the primary $[1, 2]\text{ s}$ window across all $750$ scenarios, the waveform RMSE averages **$3.41\text{ mHz}$** (ID-All $2.53\text{ mHz}$, OOD-All $3.90\text{ mHz}$, OOD-RES $4.78\text{ mHz}$, max $15.63\text{ mHz}$), and the absolute nadir difference averages $2.52\text{ mHz}$ (max $19.33\text{ mHz}$). This quantified structural floor explains why clean Ridge errors stabilize near $3.1\text{–}6.0\text{ mHz}$.
 
-$$\widehat{\text{ROCOF}}_n = 0.1\,\text{fps}\,\Big(2(f_n - f_{n-4}) + f_{n-1} - f_{n-3}\Big)$$
+**Causal 5-Point Backward OLS ROCOF:** Instead of noise-amplifying 2-point finite differences, `compute_causal_rocof` applies a closed-form 5-point causal backward OLS slope ($n \ge 4$, with $2, 3, 4$-point causal warmup): $\widehat{\text{ROCOF}}_n = 0.1\,\text{fps}\,[2(f_n - f_{n-4}) + f_{n-1} - f_{n-3}]$, suppressing ROCOF noise variance by **$99.97\%$** at $\sigma_f = 30\text{ mHz}$ ($0.001616$ vs. $4.6421\text{ (Hz/s)}^2$). Table II summarizes the 14 canonical causal features extracted on $W = [t_0, t_0 + T_{\text{obs}}]$.
 
-At $\sigma_f = 5\text{ mHz}$ and $50\text{ fps}$, this causal filter reduces empirical ROCOF error variance from $4.6421\text{ (Hz/s)}^2$ (2-point) to $0.001616\text{ (Hz/s)}^2$—a variance ratio of $0.0003$ ($99.97\%$ reduction).
-- **Seeded Noise, C37.118.2 Framing & Sparse Masking:** Independent Gaussian noise ($\sigma_f \in [0, 50]\text{ mHz}$, $\sigma_V = 0.0005\text{ pu}$, $\sigma_\theta = 0.05^\circ$) is seeded per scenario via `seed + MD5_offset(scenario_id)`. Simplified single-station IEEE C37.118.2 binary frames (`SYNC = 0xAA01`, `CRC-CCITT 0x1021`) and sparse $13/39$-bus PMU masking (`CANONICAL_13BUS_PMU_PLACEMENT = [1, 2, 4, 5, 6, 9, 14, 16, 17, 19, 22, 25, 39]`) are natively supported.
+**Table II: Canonical 14 Causal Synchrophasor Features Extracted on $W = [t_0, t_0 + T_{\text{obs}}]$**
 
----
-
-## 11. Causal Observation-Window Formulation
-
-`extract_causal_window` (`window_slicer.py`) enforces an ironclad temporal and channel firewall:
-1. Slices arrays strictly onto $W = [t_0, t_0 + T_{\text{obs}}]$ ($26, 51, 76, 101$ inclusive samples at $50\text{ fps}$ for $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$) into isolated memory buffers.
-2. Strips all forbidden internal simulator keys (`coi_frequency`, `generator_speeds`, `ground_truth_nadir`, etc.).
-3. Audits strict pre-nadir causality $t_0 + T_{\text{obs}} < t_{\text{nadir}} - 10^{-6}\text{ s}$. Across all 750 scenarios, causality holds for **$750/750$ ($100.00\%$)** trajectories at $T_{\text{obs}} \in \{0.5, 1.0, 1.5\}\text{ s}$ (mean lead times $1.772\text{ s}$, $1.272\text{ s}$, $0.772\text{ s}$) and **$742/750$ ($98.93\%$)** at $T_{\text{obs}} = 2.0\text{ s}$, where $8$ heavy-load scenarios reach $t_{\text{nadir}} \in [2.78, 3.00]\text{ s}$ and are explicitly excluded under `--strict-nadir`.
-
-![Causal observation windows and dataset-wide lead time](../results/figures/fig03_causal_window_illustration.png)
-*Figure 3: (a) Real post-outage trajectory (`scen_gen32_loss650_ren10_ld100_000`) illustrating causal windows $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$ prior to $t_{\text{nadir}} = 3.38\text{ s}$. (b) Causal 5-point backward OLS ROCOF vs. noisy 2-point finite differences. (c) Pre-nadir warning lead time $t_{\text{lead}}$ across all 750 scenarios.*
-
----
-
-## 12. Feature Engineering
-
-From each causal PMU window $W = [t_0, t_0 + T_{\text{obs}}]$, `FeatureExtractor` (`extractor.py`) computes **14 canonical spatiotemporal synchrophasor features** spanning four physical families (Table I).
-
-**Table I: Canonical 14 Spatiotemporal Synchrophasor Features Extracted on $W = [t_0, t_0 + T_{\text{obs}}]$**
-
-| # | Feature Name | Mathematical Definition on Causal Window $W$ | Units | Physical Power-System Role |
+| # | Feature Name | Mathematical Definition on $W$ | Units | Physical Role |
 |---:|---|---|---|---|
 | 1 | `rocof_init` | $\text{OLS\_slope}(t, f_{\text{sys,pmu}})$ on $[t_0, \min(t_0+0.10, t_{\text{end}})]$ | $\text{Hz/s}$ | Initial inertial decay rate ($\propto -\Delta P f_0 / 2H_{\text{eff}}$) |
-| 2 | `rocof_peak_neg` | $\min_{t \in W} \text{rocof}_{\text{sys,pmu}}(t)$ | $\text{Hz/s}$ | Worst downward causal 5-pt wide-area ROCOF |
-| 3 | `rocof_end` | $\text{rocof}_{\text{sys,pmu}}(t_0 + T_{\text{obs}})$ | $\text{Hz/s}$ | Instantaneous wide-area ROCOF at decision boundary |
-| 4 | `rocof_mean` | $\text{OLS\_slope}(t, f_{\text{sys,pmu}})$ over $[t_0, t_0 + T_{\text{obs}}]$ | $\text{Hz/s}$ | Noise-resilient window-wide frequency decay slope |
-| 5 | `freq_drop_end` | $f_{\text{sys,pmu}}(t_0 + T_{\text{obs}}) - f_{\text{sys,pmu}}(t_0)$ | $\text{Hz}$ | Net wide-area frequency excursion at $t_0 + T_{\text{obs}}$ |
-| 6 | `freq_drop_max` | $\min_{t \in W} f_{\text{sys,pmu}}(t) - f_0$ | $\text{Hz}$ | Worst wide-area frequency drop below $50.0\text{ Hz}$ |
+| 2 | `rocof_peak_neg` | $\min_{t \in W} \text{rocof}_{\text{sys,pmu}}(t)$ | $\text{Hz/s}$ | Steepest downward causal 5-pt ROCOF |
+| 3 | `rocof_end` | $\text{rocof}_{\text{sys,pmu}}(t_0 + T_{\text{obs}})$ | $\text{Hz/s}$ | Instantaneous ROCOF at decision boundary |
+| 4 | `rocof_mean` | $\text{OLS\_slope}(t, f_{\text{sys,pmu}})$ over $W$ | $\text{Hz/s}$ | Noise-resilient window-mean decay slope |
+| 5 | `freq_drop_end` | $f_{\text{sys,pmu}}(t_0 + T_{\text{obs}}) - f_{\text{sys,pmu}}(t_0)$ | $\text{Hz}$ | Net wide-area frequency drop at boundary |
+| 6 | `freq_drop_max` | $\min_{t \in W} f_{\text{sys,pmu}}(t) - f_0$ | $\text{Hz}$ | Worst wide-area drop below $50.0\text{ Hz}$ |
 | 7 | `freq_dev_integral` | $\int_{t_0}^{t_0+T_{\text{obs}}} (f_{\text{sys,pmu}}(t) - f_0)\,dt$ | $\text{Hz}\cdot\text{s}$ | Cumulative kinetic-energy deficit driving droop |
-| 8 | `bus_drop_worst` | $\operatorname{nanmin}_{t \in W, b \in \mathcal{B}_{\text{obs}}} (f_{\text{bus}}(t,b) - f_0)$ | $\text{Hz}$ | Deepest localized substation frequency excursion |
-| 9 | `area_freq_spread_max` | $\max_{t \in W} \max_{a,b \in \{1,2,3\}} |\mu_{A_a}(t) - \mu_{A_b}(t)|$ | $\text{Hz}$ | Peak inter-area coherent frequency separation |
-| 10 | `bus_freq_std_mean` | $\operatorname{mean}_{t \in W} \operatorname{nanstd}_{b \in \mathcal{B}_{\text{obs}}} f_{\text{bus}}(t,b)$ | $\text{Hz}$ | Window-mean cross-bus frequency dispersion |
-| 11 | `angle_divergence_max` | $\max_{t \in W} \max_{a,b \in \mathcal{B}_{\text{obs}}} |\operatorname{wrap}_{180}(\Delta\theta_a(t) - \Delta\theta_b(t))|$ | $\text{deg}$ | Peak network-wide relative phase-angle stress |
-| 12 | `tie_line_angle_excursion` | $\max_{t \in W} \max_{(a,b) \in \mathcal{T}_1} |\operatorname{wrap}_{180}(\Delta\theta_{ab}(t))|$ | $\text{deg}$ | Peak swing across tie-lines $(4,5), (1,39), (16,17)$ |
-| 13 | `freq_curvature_init` | $\text{OLS\_slope}(t, \text{rocof}_{\text{sys,pmu}})$ on $[t_0, \min(t_0+0.20, t_{\text{end}})]$ | $\text{Hz/s}^2$ | Early 2nd-derivative deceleration curvature $d^2f/dt^2$ |
-| 14 | `freq_curvature_mean` | $\text{OLS\_slope}(t, \text{rocof}_{\text{sys,pmu}})$ over $[t_0, t_0 + T_{\text{obs}}]$ | $\text{Hz/s}^2$ | Window-wide governor arrest curvature $d^2f/dt^2$ |
-
-![Empirical PMU feature distributions and Spearman correlation matrix](../results/figures/fig04_pmu_and_feature_distributions.png)
-*Figure 4: Empirical class-conditional distributions ($303$ Secure vs. $447$ Insecure) for key physical features at $T_{\text{obs}} = 1.0\text{ s}$ and $14 \times 14$ training Spearman rank correlation matrix.*
+| 8 | `bus_drop_worst` | $\operatorname{nanmin}_{t \in W, b \in \mathcal{B}_{\text{obs}}} (f_{\text{bus}}(t,b) - f_0)$ | $\text{Hz}$ | Deepest localized substation excursion |
+| 9 | `area_freq_spread_max` | $\max_{t \in W} \max_{a,b} \lvert\mu_{A_a}(t) - \mu_{A_b}(t)\rvert$ | $\text{Hz}$ | Peak inter-area frequency separation |
+| 10 | `bus_freq_std_mean` | $\operatorname{mean}_{t \in W} \operatorname{nanstd}_{b \in \mathcal{B}_{\text{obs}}} f_{\text{bus}}(t,b)$ | $\text{Hz}$ | Mean cross-bus frequency dispersion |
+| 11 | `angle_divergence_max` | $\max_{t \in W} \max_{a,b} \lvert\operatorname{wrap}_{180}(\Delta\theta_a - \Delta\theta_b)\rvert$ | $\text{deg}$ | Peak network relative phase-angle stress |
+| 12 | `tie_line_angle_excursion` | $\max_{t \in W} \max_{(a,b) \in \mathcal{T}_1} \lvert\operatorname{wrap}_{180}(\Delta\theta_{ab})\rvert$ | $\text{deg}$ | Peak swing across tie-lines `(4,5),(1,39),(16,17)` |
+| 13 | `freq_curvature_init` | $\text{OLS\_slope}(t, \text{rocof}_{\text{sys,pmu}})$ on $[t_0, \min(t_0+0.20, t_{\text{end}})]$ | $\text{Hz/s}^2$ | Early 2nd-derivative deceleration curvature |
+| 14 | `freq_curvature_mean` | $\text{OLS\_slope}(t, \text{rocof}_{\text{sys,pmu}})$ over $W$ | $\text{Hz/s}^2$ | Window-wide governor arrest curvature |
 
 ---
 
-## 13. Dataset Generation & Quality Validation
+## IV. Proposed Method, Baselines and Validation Protocol
 
-Sweeping the Cartesian grid of $10$ generator buses $\times 3$ loss fractions ($\{0.40, 0.70, 1.00\}$) $\times 5$ RES levels ($\{10\%, 20\%, 30\%, 40\%, 50\%\}$) $\times 5$ load scales ($\{0.80, 0.90, 1.00, 1.10, 1.20\}$) yields **750 unique scenarios** spanning active outages from $80.0\text{ MW}$ to $1,200.0\text{ MW}$, COI nadirs in $[48.2556, 49.9109]\text{ Hz}$ (mean $49.3694\text{ Hz}$, median $49.4223\text{ Hz}$), and overall class balance of $303$ Secure ($40.4\%$) vs. $447$ Insecure ($59.6\%$).
+### A. Proposed Method: Calibrated Ridge + Locally-Weighted Split Conformal Prediction
 
-`validate_dataset` (`dataset_validator.py`) executes 14 automated integrity checks across `data/raw_sim/`, `data/raw/`, and `data/processed/`, verifying **PASS (0 violations)** on scenario uniqueness, channel firewall separation, physical units, uniform $\Delta t$, COI label agreement, renewable linearity, zero partition overlap, canonical 14-column ordering, target bounds, and pre-nadir causality, recording SHA-256 hash `b543ffc51c757ddc36437391eced8df375de0ac793141e80a6e3b9be2aeaab11` in `data/manifest.json`. In addition, the entire simulation, PMU, feature, calibration, and benchmarking codebase is verified by **232 isolated automated production tests (`83` unit/integration + `149` end-to-end tests, `100%` passing)**.
+Direct binary classifiers discard continuous physical severity ($49.49\text{ Hz}$ vs. $48.21\text{ Hz}$). Our proposed screening pipeline separates continuous physical nadir regression from probability calibration and conformal uncertainty quantification:
 
-**Table II: Scenario-Level Disjoint Partitioning and Operating-Regime Coverage ($N = 750$)**
+1. **Physics-Informed Regularized Linear Nadir Regressor (`Ridge`):** Fits a train-standardized L2-regularized linear model (`StandardScaler` + `Ridge`, $\alpha$ selected strictly on `val` or inner CV) over the 14 causal PMU features, bounded to physical limits $[45.0, 50.5]\text{ Hz}$. Because early single-lag swing trajectories obey an approximately linear map from initial ROCOF, cumulative frequency integral, and boundary drop to $f_{\text{nadir}}$, global linear weights avoid tree-leaf quantization and extrapolate smoothly beyond training-set nadir floors.
+2. **Leak-Free Two-Stage Probability Calibration (`Platt` & Pooled `PAVA Isotonic`):** Using 5-fold stratified out-of-fold (OOF) predictions $s_{\text{oof}} = \hat{f}_{\text{nadir}}(\mathbf{x})$ across `train + val` ($N_{\text{cal}} = 218$, zero `test`/`ood_test` access), continuous nadir scores map monotonically to calibrated probabilities $\hat{P}(y_{\text{sec}} = 1 \mid s)$ via: (i) **Platt scaling** [20] $(1 + \exp(-(As + B)))^{-1}$ subject to physical monotonicity $A > 0$ (learned $A = 74.7372$, $B = -3699.2245$, midpoint $-B/A = 49.4965\text{ Hz}$); and (ii) **PAVA isotonic regression** [21], [22] (`6` knots, `fallback_used = False`).
+3. **Locally-Weighted Split Conformal Prediction (Lei et al. [29]):** To deliver distribution-free finite-sample $95\%$ prediction intervals without ad-hoc multipliers, the base regressor fits on proper training set `train` ($N = 148$), and nonconformity scores are calibrated strictly on disjoint `val` ($N_{\text{cal}} = 70$), yielding exact finite-sample quantile index $k = \lceil (1 - \alpha)(N_{\text{cal}} + 1) \rceil = 68$ and nominal ID coverage guarantee $k / (N_{\text{cal}} + 1) = 95.77\%$. To adapt interval widths automatically under covariate shift, we scale residuals by a causal local difficulty estimate $\hat{\sigma}(\mathbf{x}) = (1 + \gamma\,\bar{d}_5(\mathbf{x}))$, where $\bar{d}_5(\mathbf{x})$ is the mean 5-nearest-neighbor Euclidean distance in train-standardized feature space and $\gamma \ge 0$ is selected strictly on `train` OOF residuals via Laplace negative log-likelihood.
 
-| Partition | Regime | Operating Domain Specification | $N$ | Share | Secure ($\ge 49.5\text{ Hz}$) | Insecure ($< 49.5\text{ Hz}$) | Mean / Min Nadir (Hz) |
-|---|---|---|---:|---:|---:|---:|---|
-| `train` | `id` | $\text{RES} \le 30\%$, $\lambda \in \{0.90, 1.00, 1.10\}$ | 148 | 19.73% | 71 (48.0%) | 77 (52.0%) | $49.4612$ / $48.7188$ |
-| `val` | `id` | $\text{RES} \le 30\%$, $\lambda \in \{0.90, 1.00, 1.10\}$ | 70 | 9.33% | 34 (48.6%) | 36 (51.4%) | $49.4395$ / $48.7358$ |
-| `test` | `id` | Held-Out ID ($\text{RES} \le 30\%$, $\lambda \in [0.90, 1.10]$) | 52 | 6.93% | 21 (40.4%) | 31 (59.6%) | $49.4271$ / $48.8165$ |
-| `ood_test` | `ood_res` | Unseen High RES ($40\text{–}50\%$), $\lambda \in [0.90, 1.10]$ | 180 | 24.00% | 49 (27.2%) | 131 (72.8%) | $49.2054$ / $48.2689$ |
-| `ood_test` | `ood_load` | $\text{RES} \le 30\%$, Unseen Load $\lambda \in \{0.80, 1.20\}$ | 180 | 24.00% | 95 (52.8%) | 85 (47.2%) | $49.4874$ / $48.7342$ |
-| `ood_test` | `ood_combined` | High RES ($40\text{–}50\%$) + Extreme Load $\{0.80, 1.20\}$ | 120 | 16.00% | 33 (27.5%) | 87 (72.5%) | $49.2595$ / $48.2556$ |
-| **Total** | **All** | **Complete Combinatorial Grid** | **750** | **100.0%** | **303 (40.4%)** | **447 (59.6%)** | **$49.3694$ / $48.2556$** |
+### B. Benchmark Baselines with Matched Validation Hyperparameter Tuning
 
----
+Every tunable model undergoes matched validation hyperparameter selection strictly on `train` ($N=148$) $\to$ `val` ($N=70$) with zero exposure to `test` or `ood_test` (`hyperparameter_tuning.csv`, $6\text{–}12$ candidates per model) before equalized refitting on `train + val` ($N=218$):
+- **Physics & Parametric Regressors:** Constant Mean baseline; **Zero-Fit Closed-Form Physics SFR** (Anderson & Mirheydar [24] single-lag ODE analytical nadir with zero learned parameters); **Poly Swing Surrogate** (L2-regularized quadratic + parabolic vertex proxy $-r_0^2/(2\max(|\bar{c}|,\epsilon))$ on 3 temporal features); **Ridge Linear Regression**.
+- **Tree, Kernel & Neural Regressors:** **Decision Tree (CART)**; **Random Forest** [18]; **Gradient Boosting (GBDT)** [19]; **HistGradientBoosting (sklearn)**; **MLP Regressor** (`[64, 64]` hidden layers, L2 $\alpha = 0.01$); **SVR (RBF)**.
+- **Direct & Calibrated Classifiers:** Five direct binary classifiers (`Logistic Regression`, `Decision Tree`, `Random Forest`, `Uncalibrated GBDT`, `HistGradientBoosting`) alongside two-stage `Calibrated GBDT (Platt / Isotonic)` and `Calibrated Ridge (Platt / Isotonic)`.
+- **Uncertainty Baselines:** Unweighted Split Conformal Ridge/GBDT [29], Locally-Weighted Split Conformal GBDT, and **GBDT Conformalized Quantile Regression (CQR)** [30] calibrated on identical disjoint `val` ($N_{\text{cal}} = 70$).
 
-## 14. Machine-Learning Methodology
+### C. Primary Grouped CV, Statistical Rigor and Validation-Only Threshold Locking
 
-### 14.1 Seven Continuous Nadir Regressors
-All regressors clip outputs to physical limits $[45.0, 50.5]\text{ Hz}$: (1) `MeanNadirRegressor` (training-mean baseline), (2) `AnalyticalSwingNadirRegressor` (L2-regularized $\alpha = 0.01$ quadratic polynomial + parabolic swing-vertex proxy $-r_0^2 / (2\max(|\bar{c}|, \epsilon))$ on `[rocof_init, freq_drop_end, freq_curvature_mean]`), (3) `LinearNadirRegressor` (train-fitted `StandardScaler` + Ridge $\alpha = 0.1$), (4) `DecisionTreeNadirRegressor` (`max_depth=5`), (5) `RandomForestNadirRegressor` ($100$ trees, `max_depth=10`) [19], (6) `GradientBoostingNadirRegressor` ($100$ trees, `lr=0.08`, `max_depth=4`) [20], and (7) `LightGBMNadirRegressor` ($100$ trees, `lr=0.08`, `num_leaves=15`, histogram boosting).
-
-### 14.2 Physics-Guided Two-Stage Calibrated GBDT & Quantile/Conformal Intervals
-Direct binary classification discards the continuous severity margin $f_{\text{nadir}} - 49.50\text{ Hz}$, treating a borderline $49.49\text{ Hz}$ dip identically to a severe $48.26\text{ Hz}$ collapse. Our `CalibratedGBDTClassifier` (`calibrated_gb.py`) operates in three stages:
-1. **Continuous Margin Estimation:** Fits a base `GradientBoostingRegressor` to predict continuous score $s(\mathbf{x}) = \hat{f}_{\text{nadir}}(\mathbf{x})$.
-2. **Leak-Free Out-of-Fold Probability Calibration:** Using 5-fold stratified cross-fitting across `train + val` ($N_{\text{cal}} = 218$, zero `test` access), out-of-fold nadir predictions $s_{\text{oof}}$ are calibrated via:
-   - **Platt Scaling [21]:** L-BFGS logistic regression $\hat{P}(\text{Secure} \mid s) = (1 + \exp(-(As + B)))^{-1}$ subject to physical monotonicity $A > 0$ (yielding $A = 71.8078$, $B = -3554.1001$).
-   - **PAVA Isotonic Regression [22], [23]:** Non-parametric monotonic step-linear interpolation (`216` fitted knots, `fallback_used = False`).
-3. **OOD-Aware Uncertainty Quantification:** Pairs $\alpha = 0.025$ and $\alpha = 0.975$ quantile GBDT regressors with out-of-fold conformal 95th-percentile residual floor $q_{95}$ and standardized feature-space RMS distance inflation, expanding prediction intervals automatically under covariate shift.
+- **Why Grouped CV Is Primary Generalization Evidence:** Deterministic MD5 hashing of the $270$ ID scenarios yields `train`/`val`/`test` splits of $148$/$70$/$52$. However, on a Cartesian contingency grid, **$42/52$ ($80.8\%$)** of ID `test` scenarios share the exact same `(generator bus, loss fraction, RES)` triplet with an adjacent $\pm 0.10\times$ load neighbor in `train + val` (and all $52/52$ share `(bus, loss fraction)`). Consequently, held-out ID `test` primarily measures smooth *interpolation*. We therefore adopt **Grouped Cross-Validation** across all $N = 270$ ID scenarios—**10-fold Leave-One-Generator-Out (LOGO)**, **3-fold Leave-One-Loss-Out (LOLO)**, and **3-fold Leave-One-RES-Out (LORO)** with strict zero group leakage and nested inner regularization tuning—as our **primary generalization benchmark**, complemented by unseen OOD domain shifts (`OOD-RES`, `OOD-Load`, `OOD-Combined`, $N = 480$).
+- **Holm-Adjusted Statistical Testing:** All pairwise MAE and Brier comparisons use two-sided paired sign-flip permutation tests with **Holm (1979) step-down FWER adjustment** [31] and $2,000$-resample paired bootstrap 95% CIs (`seed = 42`). Any comparison with $p_{\text{Holm}} \ge 0.05$ is explicitly reported as **not statistically significant**.
+- **Calibration Reporting & Validation-Locked Safety Threshold $\tau$:** Probabilistic accuracy is assessed via Brier score [23], 10-bin ECE, and reliability diagrams annotated with exact per-bin sample counts (deliberately omitting MCE from headline `N = 52` tables, where single-sample bins make MCE statistically noisy). To prevent test-set threshold leakage [16], safety decision cutoffs $\tau$ ($\hat{y}_{\text{sec}} = \mathbb{I}(\hat{P} \ge \tau)$) are selected strictly on `train + val` OOF probabilities ($N_{\text{OOF}} = 218$, $113$ insecure) via theoretical Bayes cost ratios $C_{\text{FN}}/C_{\text{FP}} \in \{1, 5, 10, 20\}$ and an empirical OOF zero-missed-insecure rule (`Val_Zero_Missed_Safe`, reporting the exact 95% Clopper-Pearson upper FNR bound), then **locked** and evaluated once on held-out ID `test` and `OOD-All`.
 
 ---
 
-## 15. Experimental Design
+## V. Primary Generalization, Calibration and Conformal Uncertainty Results
 
-In-distribution scenarios ($N = 270$) are partitioned deterministically by MD5 hash of `scenario_id` (`55%/25%/20%` target $\to 148$ `train`, $70$ `val`, $52$ `test`), identical across all windows $T_{\text{obs}}$. Hyperparameter validation and primary model selection use `train` $\to$ `val` exclusively; final benchmarked estimators refit on `train + val` ($N = 218$) and are evaluated once on held-out ID `test` ($N = 52$) and unseen `ood_test` ($N = 480$). Regression accuracy is measured via MAE, RMSE, Bias, Median AE, 95th-percentile error ($\text{P95 }|e|$), and unclamped $R^2$. Security decisions are evaluated via Precision, Recall, $F_1$, PR-AUC, ROC-AUC, Brier score [24], 10-bin Expected Calibration Error (ECE), Maximum Calibration Error (MCE), and missed-insecure error $\text{FNR}_{\text{insecure}} = \text{FP}_{\text{secure}} / (\text{TN}_{\text{insecure}} + \text{FP}_{\text{secure}})$. Comparative claims are tested via $1,000$-resample paired bootstrap 95% confidence intervals and two-sided Wilcoxon signed-rank tests (`seed = 42`).
+### A. Primary Grouped Cross-Validation (`LOGO`, `LOLO`, `LORO`)
 
----
+Table III and Fig. 3 establish the central generalization result across all three disjoint structural transfer axes ($N = 270$ ID scenarios, $T_{\text{obs}} = 1.0\text{ s}$). **Ridge ranks first on every grouped CV axis**, achieving pooled MAE of **$4.1\text{ mHz}$** in LOGO (worst bus `gen_38` = $12.9\text{ mHz}$, $R^2 = 0.9994$), **$3.9\text{ mHz}$** in LOLO (worst `loss_1.00` = $5.8\text{ mHz}$, $R^2 = 0.9995$), and **$3.1\text{ mHz}$** in LORO (worst `res_30pct` = $4.0\text{ mHz}$, $R^2 = 0.9997$), followed closely by Poly Swing Surrogate ($4.4$ / $6.0$ / $3.6\text{ mHz}$).
 
-## 16. Results: Continuous Nadir Regression & Security Classification
+By contrast, tree ensembles incur substantially larger transfer errors (GBDT: $11.2$ / $22.1$ / $8.8\text{ mHz}$; RF: $12.7$ / $26.4$ / $9.7\text{ mHz}$; HistGradientBoosting: $14.0$ / $30.3$ / $11.8\text{ mHz}$) due to step-function leaf boundaries across unseen contingency magnitudes (`gen_30`, `loss_1.00`). Most strikingly, **MLP collapses under unseen-generator transfer**, surging to **$32.5\text{ mHz}$ LOGO MAE** (worst fold `gen_39` = **$141.4\text{ mHz}$**, $R^2 = 0.8677$) and **$50.1\text{ mHz}$ LOLO MAE** (worst `loss_1.00` = $88.0\text{ mHz}$)—a classic structural extrapolation failure hidden by random splits, echoing cautionary findings in [28]. On grouped classification (Fig. 3c), `Calibrated Ridge (Isotonic)` achieves $1/270$ missed insecure in LOGO ($F_1 = 0.9921$, Brier $0.0097$) and $1/270$ in LOLO (Brier $0.0118$), outperforming `Calibrated GBDT (Platt)` ($3$ LOGO / $2$ LOLO missed) and direct `Logistic Regression` ($9$ LOGO / $5$ LOLO missed).
 
-Tables III and IV report held-out ID `test` performance ($N = 52$, $T_{\text{obs}} = 1.0\text{ s}$).
+**Table III: Primary Generalization — Grouped Cross-Validation Across All $N = 270$ ID Scenarios ($T_{\text{obs}} = 1.0\text{ s}$)**
 
-**Table III: Continuous COI Frequency Nadir Regression on Held-Out ID Test ($N = 52$, $T_{\text{obs}} = 1.0\text{ s}$)**
+| Regressor | LOGO Pooled MAE (mHz) | LOGO Fold 95% CI (mHz) | LOGO Worst Fold (mHz) | LOGO $R^2$ | LOLO Pooled / Worst (mHz) | LORO Pooled / Worst (mHz) |
+|---|---:|---|---:|---:|---:|---:|
+| **Ridge Linear** | **4.1** | $[1.7, 6.6]$ | **12.9** (`gen_38`) | **0.9994** | **3.9** / **5.8** | **3.1** / **4.0** |
+| Poly Swing Surrogate | 4.4 | $[2.5, 6.2]$ | 9.3 (`gen_38`) | 0.9994 | 6.0 / 8.4 | 3.6 / 4.1 |
+| Gradient Boosting (GBDT) | 11.2 | $[2.3, 20.1]$ | 42.9 (`gen_30`) | 0.9914 | 22.1 / 42.6 | 8.8 / 12.4 |
+| Random Forest | 12.7 | $[3.1, 22.3]$ | 45.8 (`gen_30`) | 0.9887 | 26.4 / 54.0 | 9.7 / 14.3 |
+| HistGradientBoosting (sklearn) | 14.0 | $[3.8, 24.2]$ | 48.0 (`gen_30`) | 0.9846 | 30.3 / 52.3 | 11.8 / 16.4 |
+| Decision Tree (CART) | 14.2 | $[5.0, 23.3]$ | 46.1 (`gen_30`) | 0.9881 | 31.2 / 54.1 | 12.0 / 15.1 |
+| SVR (RBF) | 19.3 | $[1.1, 37.5]$ | 73.1 (`gen_39`) | 0.9737 | 58.9 / 141.0 | 9.2 / 20.1 |
+| MLP Regressor | 32.5 | $[1.8, 63.3]$ | 141.4 (`gen_39`) | 0.8677 | 50.1 / 88.0 | 10.2 / 12.1 |
+| Physics SFR (Zero-Fit) | 109.7 | $[68.7, 150.8]$ | 257.4 (`gen_39`) | 0.7055 | 109.7 / 144.5 | 109.7 / 128.0 |
 
-| Model | Val MAE (Hz) | Test MAE (Hz) | RMSE (Hz) | Bias (Hz) | P95 \|e\| (Hz) | $R^2$ | 95% Bootstrap CI (Hz) | Infer (ms) |
-|---|---:|---:|---:|---:|---:|---:|---|---:|
-| Constant Mean Baseline | 0.2319 | 0.2104 | 0.2526 | +0.0272 | 0.4053 | -0.0117 | $[0.1759, 0.2517]$ | 0.0008 |
-| Analytical Swing Baseline | 0.0035 | 0.0042 | 0.0056 | +0.0009 | 0.0125 | 0.9995 | $[0.0032, 0.0052]$ | 0.0127 |
-| **Ridge Linear Regression** | **0.0034** | **0.0034** | **0.0046** | **-0.0004** | **0.0095** | **0.9997** | **$[0.0026, 0.0043]$** | 0.0111 |
-| Decision Tree (CART) | 0.0151 | 0.0111 | 0.0148 | +0.0022 | 0.0270 | 0.9965 | $[0.0087, 0.0137]$ | 0.0086 |
-| Random Forest (100 Trees) | 0.0112 | 0.0090 | 0.0140 | +0.0022 | 0.0274 | 0.9969 | $[0.0064, 0.0122]$ | 0.2905 |
-| **Gradient Boosting (GBDT)** | 0.0106 | **0.0077** | **0.0113** | +0.0014 | **0.0179** | **0.9980** | **$[0.0058, 0.0101]$** | 0.0182 |
-| LightGBM (`HistGBDT`) | 0.0148 | 0.0086 | 0.0116 | +0.0002 | 0.0232 | 0.9979 | $[0.0067, 0.0107]$ | 0.0423 |
+![Grouped CV generalization across LOGO, LOLO, and LORO](../results/figures/fig16_grouped_cv_generalization.png)
+*Fig. 3: Primary grouped cross-validation ($N = 270$ ID scenarios): (a) pooled MAE across LOGO, LOLO, and LORO; (b) per-bus LOGO MAE revealing MLP's severe collapse on Bus 39 ($141.4\text{ mHz}$); (c) grouped classification Brier score and missed-insecure counts.*
 
-All six physics/ML models outperform the constant-mean baseline by more than an order of magnitude ($p < 0.0001$). Among tree ensembles, GBDT achieves the lowest test MAE ($7.7\text{ mHz}$, $R^2 = 0.9980$), statistically outperforming CART ($11.1\text{ mHz}$, Wilcoxon $p = 0.0042$) and Random Forest ($9.0\text{ mHz}$, bootstrap $p = 0.0440$). Notably, Ridge Linear ($3.4\text{ mHz}$) and Analytical Swing ($4.2\text{ mHz}$) achieve the lowest interpolation error on clean ID trajectories ($p \le 0.0001$ vs. GBDT): because classical 3rd-order swing + linear governor ODEs induce a smooth, nearly quadratic surface over `freq_dev_integral`, `freq_drop_end`, and `freq_curvature_mean`, global continuous basis functions avoid the $\approx 5\text{–}8\text{ mHz}$ piecewise-constant leaf discretization inherent to finite-depth trees ($N_{\text{train+val}} = 218$).
+### B. Held-Out ID Interpolation and Out-of-Distribution Generalization
 
-![Parity scatter, prediction intervals, and regressor comparison](../results/figures/fig05_nadir_parity_and_residuals.png)
-*Figure 5: Continuous $f_{\text{nadir}}$ parity and 95% quantile/conformal prediction intervals on (a) held-out ID test ($N=52$, $98.1\%$ empirical coverage) and (b) unseen OOD test ($N=480$, $92.3\%$ coverage), plus (c) residual distributions.*
+Table IV reports secondary held-out ID interpolation ($N = 52$) and unseen OOD domain-shift performance ($N = 480$) with Holm-adjusted permutation $p$-values [31] against Ridge (Figs. 4–5). On ID test, Ridge ($3.1\text{ mHz}$, $R^2 = 0.9997$) significantly outperforms GBDT ($8.1\text{ mHz}$), HistGradientBoosting ($8.6\text{ mHz}$), RF ($8.9\text{ mHz}$), CART ($10.9\text{ mHz}$), zero-fit Physics SFR ($124.6\text{ mHz}$), and Mean ($210.4\text{ mHz}$), all with $p_{\text{Holm}} = 0.0018$. Differences between Ridge and MLP ($2.6\text{ mHz}$, $p_{\text{Holm}} = 0.2515$), Poly Swing ($4.1\text{ mHz}$, $p_{\text{Holm}} = 0.1146$), and SVR ($4.0\text{ mHz}$, $p_{\text{Holm}} = 0.3125$) are **not statistically significant**. Notably, MLP edges Ridge marginally on validation ($3.1$ vs. $3.2\text{ mHz}$) and ID/OOD interpolation ($5.8$ vs. $6.0\text{ mHz}$ OOD-All, $p_{\text{Holm}} = 0.7199$, not statistically significant) specifically because all 10 generator buses appear in `train`; LOGO (Table III) exposes that this interpolation edge fails to transfer to unseen buses.
+
+Across unseen OOD regimes ($N = 480$, Fig. 5), Ridge maintains **$6.0\text{ mHz}$** OOD-All MAE ($6.1\text{ mHz}$ `OOD-RES`, $4.6\text{ mHz}$ `OOD-Load`, $7.9\text{ mHz}$ `OOD-Combined`, $R^2 = 0.9993$), significantly beating GBDT ($19.0\text{ mHz}$), RF ($22.4\text{ mHz}$), HistGradientBoosting ($27.7\text{ mHz}$), CART ($23.0\text{ mHz}$), SVR ($65.9\text{ mHz}$), and Physics SFR ($170.7\text{ mHz}$, all $p_{\text{Holm}} = 0.0018$). Under `OOD-RES` ($40\%\text{–}50\%$ RES), extreme low-inertia nadirs fall to $48.2454\text{ Hz}$—below the minimum training leaf ($48.7187\text{ Hz}$)—inducing leaf-floor clipping that raises GBDT MAE to $27.9\text{ mHz}$ ($\text{P95 }|e| = 130.7\text{ mHz}$) whereas Ridge extrapolates smoothly at $6.1\text{ mHz}$.
+
+**Table IV: Continuous Nadir Regression on Held-Out ID ($N = 52$) and OOD-All ($N = 480$) with Holm-Adjusted Tests vs. Ridge ($T_{\text{obs}} = 1.0\text{ s}$)**
+
+| Regressor | Val MAE (mHz) | ID MAE (mHz) | ID 95% CI (Hz) | ID $R^2$ | ID $p_{\text{Holm}}$ vs. Ridge | OOD-All MAE (mHz) | OOD $p_{\text{Holm}}$ vs. Ridge |
+|---|---:|---:|---|---:|---:|---:|---:|
+| **Ridge Linear** | **3.2** | **3.1** | $[0.0024, 0.0039]$ | **0.9997** | — | **6.0** | — |
+| MLP Regressor | 3.1 | 2.6 | $[0.0020, 0.0033]$ | 0.9998 | 0.2515 (n.s.) | 5.8 | 0.7199 (n.s.) |
+| Poly Swing Surrogate | 3.4 | 4.1 | $[0.0031, 0.0051]$ | 0.9995 | 0.1146 (n.s.) | 6.3 | 0.7199 (n.s.) |
+| SVR (RBF) | 10.9 | 4.0 | $[0.0025, 0.0060]$ | 0.9990 | 0.3125 (n.s.) | 65.9 | **0.0018** |
+| Gradient Boosting (GBDT) | 9.7 | 8.1 | $[0.0060, 0.0108]$ | 0.9976 | **0.0018** | 19.0 | **0.0018** |
+| HistGradientBoosting (sklearn) | 14.2 | 8.6 | $[0.0066, 0.0107]$ | 0.9979 | **0.0018** | 27.7 | **0.0018** |
+| Random Forest | 10.2 | 8.9 | $[0.0065, 0.0117]$ | 0.9973 | **0.0018** | 22.4 | **0.0018** |
+| Decision Tree (CART) | 13.1 | 10.9 | $[0.0082, 0.0138]$ | 0.9964 | **0.0018** | 23.0 | **0.0018** |
+| Physics SFR (Zero-Fit) | 111.9 | 124.6 | $[0.1030, 0.1503]$ | 0.6299 | **0.0018** | 170.7 | **0.0018** |
+| Constant Mean Baseline | 231.9 | 210.4 | $[0.1759, 0.2517]$ | -0.0117 | **0.0018** | 280.4 | **0.0018** |
+
+*(n.s. = not statistically significant at $\alpha = 0.05$ after Holm step-down FWER adjustment.)*
 
 ![Regressor benchmark comparison](../results/figures/fig06_regression_model_comparison.png)
-*Figure 6: Held-out ID test MAE, RMSE, P95 $|e|$, and 95% paired bootstrap confidence intervals across all seven regressors.*
+*Fig. 4: Held-out ID test MAE, RMSE, P95 $|e|$, and 95% paired bootstrap confidence intervals across all benchmarked regressors ($N = 52$).*
 
-**Table IV: Binary Security Classification & Probability Calibration on Held-Out ID Test ($N = 52$, $T_{\text{obs}} = 1.0\text{ s}$)**
+![OOD generalization and split conformal intervals](../results/figures/fig10_ood_generalization.png)
+*Fig. 5: Cross-regime OOD generalization ($N = 480$): (a) GBDT continuous nadir MAE and P95 $|e|$ across ID and OOD regimes, (b) Calibrated GBDT (Platt) security $F_1$ and missed-insecure rate, (c) Calibrated GBDT (Platt) Brier/ECE stability, and (d) genuine 95% locally-weighted/unweighted split conformal (Ridge and GBDT) and GBDT CQR interval widths and coverage.*
 
-| Classifier Model | Val Brier | Precision | Recall | Test $F_1$ | PR-AUC | ROC-AUC | Test Brier | Test ECE | $\text{FNR}_{\text{insecure}}$ ($\tau=0.50$) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.0123 | 1.0000 | 1.0000 | **1.0000** | 1.0000 | 1.0000 | 0.0132 | 0.0501 | **0.0000** ($0/31$) |
-| Decision Tree | 0.0143 | 0.9545 | 1.0000 | 0.9767 | 0.9773 | 0.9839 | 0.0192 | 0.0192 | 0.0323 ($1/31$) |
-| Random Forest | 0.0091 | 0.9545 | 1.0000 | 0.9767 | 1.0000 | 1.0000 | 0.0093 | 0.0223 | 0.0323 ($1/31$) |
-| Uncalibrated GBDT | 0.0143 | 0.9545 | 1.0000 | 0.9767 | 0.9773 | 0.9839 | 0.0192 | 0.0193 | 0.0323 ($1/31$) |
-| LightGBM Classifier | 0.0143 | 0.9545 | 1.0000 | 0.9767 | 0.9989 | 0.9992 | 0.0181 | **0.0179** | 0.0323 ($1/31$) |
-| **Calibrated GBDT (Platt)** | **0.0056** | 0.9545 | 1.0000 | 0.9767 | **1.0000** | **1.0000** | 0.0141 | 0.0267 | 0.0323 ($1/31$) |
-| **Calibrated GBDT (Isotonic)** | 0.0063 | 0.9545 | 1.0000 | 0.9767 | **1.0000** | **1.0000** | **0.0080** | 0.0192 | 0.0323 ($1/31$) |
+### C. Regress-Then-Calibrate Security Classification, Reliability and Validation-Locked $\tau$
 
----
+Table V compares the two-stage `Calibrated Ridge` and `Calibrated GBDT` models against all five direct binary classifiers on held-out ID test ($N = 52$; MCE intentionally omitted). Both `Calibrated Ridge (Platt)` (Val Brier $0.0049$, Test Brier $0.0070$, $F_1 = 1.0000$, $0/31$ missed) and `Calibrated Ridge (Isotonic)` (Val Brier $0.0049$, Test Brier $0.0000$, $F_1 = 1.0000$, $0/31$ missed) outperform every direct classifier and calibrated GBDT variant on both validation and test Brier scores. Under Holm-adjusted paired tests on $N = 52$ [31], `Calibrated Ridge (Isotonic)` significantly reduces Brier loss relative to `Calibrated GBDT (Platt)` ($p_{\text{Holm}} = 0.0016$), whereas differences among `Calibrated GBDT (Platt)` and the direct classifiers are not statistically significant at $N = 52$ ($p_{\text{Holm}} \ge 0.5627$). On `OOD-All` ($N = 480$), `Calibrated Ridge (Platt)` achieves Brier $0.0074$, ECE $0.0191$, $F_1 = 0.9944$ ($2$ missed at $\tau = 0.50$), and `Calibrated Ridge (Isotonic)` achieves Brier $0.0037$, ECE $0.0046$, $F_1 = 0.9915$ with $0/303$ missed. Fig. 6 displays the learned calibration curves and 10-bin reliability diagram across all $N = 532$ held-out scenarios with explicit per-bin sample counts.
 
-## 17. Robustness & Generalization
+**Table V: Regress-Then-Calibrate vs. Direct Security Classifiers on Held-Out ID Test ($N = 52$, $\tau = 0.50$)**
 
-### 17.1 Observation-Window Sensitivity ($T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$)
-Table V quantifies the unsmoothed earliness-versus-accuracy trade-off across both held-out partitions. Expanding $T_{\text{obs}}$ from $0.5\text{ s}$ to $1.0\text{ s}$ reduces ID MAE by $37.9\%$ ($12.4 \to 7.7\text{ mHz}$) and OOD MAE by $34.1\%$ ($27.9 \to 18.4\text{ mHz}$) while retaining $1.29\text{ s}$ mean ($1.08\text{ s}$ minimum ID) warning lead time and $100\%$ pre-nadir causality ($750/750$). At $T_{\text{obs}} = 1.5\text{ s}$, ID MAE reaches $6.9\text{ mHz}$ and both ID $F_1$ ($1.0000$) and OOD $\text{FNR}_{\text{insecure}}$ ($0.0000$) reach zero missed emergencies with $0.79\text{ s}$ mean lead time. Extending to $2.0\text{ s}$ reduces minimum lead time near zero ($8$ heavy-load OOD trajectories reach nadir by $2.78\text{–}3.00\text{ s}$), confirming **$T_{\text{obs}} = 1.0\text{–}1.5\text{ s}$ as the optimal screening window**.
+| Classifier Model | Val Brier | Test Brier | Test ECE | Test $F_1$ | PR-AUC | ROC-AUC | Missed Insec. |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Calibrated Ridge (Platt)** | **0.0049** | 0.0070 | 0.0290 | **1.0000** | **1.0000** | **1.0000** | **0/31** |
+| **Calibrated Ridge (Isotonic)** | **0.0049** | **0.0000** | **0.0000** | **1.0000** | **1.0000** | **1.0000** | **0/31** |
+| Calibrated GBDT (Platt) | 0.0065 | 0.0170 | 0.0282 | 0.9767 | 0.9955 | 0.9969 | 1/31 |
+| Calibrated GBDT (Isotonic) | 0.0143 | 0.0209 | 0.0271 | 0.9767 | 0.9728 | 0.9823 | 1/31 |
+| Random Forest (Direct) | 0.0084 | 0.0077 | 0.0228 | 0.9767 | 1.0000 | 1.0000 | 1/31 |
+| HistGradientBoosting (Direct) | 0.0143 | 0.0106 | 0.0063 | 0.9767 | 0.9989 | 0.9992 | 1/31 |
+| Uncalibrated GBDT (Direct) | 0.0138 | 0.0191 | 0.0196 | 0.9767 | 0.9773 | 0.9839 | 1/31 |
+| Decision Tree (Direct) | 0.0063 | 0.0192 | 0.0192 | 0.9767 | 0.9773 | 0.9839 | 1/31 |
+| Logistic Regression (Direct) | 0.0078 | 0.0219 | 0.0238 | 0.9767 | 0.9930 | 0.9954 | 1/31 |
 
-**Table V: Unsmoothed Observation-Window Trade-Off on Held-Out ID ($N=52$) and OOD ($N=480$) Partitions**
-
-| Window $T_{\text{obs}}$ | ID MAE (Hz) | ID $R^2$ | ID $F_1$ | ID ECE | ID Mean / Min $t_{\text{lead}}$ (s) | OOD Causal | OOD MAE (Hz) | OOD $F_1$ | OOD ECE | OOD $\text{FNR}_{\text{insec}}$ |
-|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| $0.50\text{ s}$ | 0.0124 | 0.9956 | 1.0000 | 0.0457 | $1.794$ / $1.580$ | $480/480$ | 0.0279 | 0.9831 | 0.0319 | 0.0099 |
-| **$1.00\text{ s}$** | **0.0077** | **0.9980** | 0.9767 | 0.0267 | **$1.294$ / $1.080$** | **$480/480$** | **0.0184** | 0.9860 | **0.0224** | 0.0132 |
-| **$1.50\text{ s}$** | **0.0069** | 0.9978 | **1.0000** | 0.0441 | $0.794$ / $0.580$ | $480/480$ | 0.0218 | **0.9943** | 0.0304 | **0.0000** |
-| $2.00\text{ s}$ | 0.0074 | 0.9971 | 0.9767 | **0.0258** | $0.294$ / $0.080$ | $472/480$ | 0.0229 | 0.9861 | 0.0342 | 0.0165 |
-
-![Window sensitivity curves](../results/figures/fig09_window_sensitivity.png)
-*Figure 7: Unsmoothed observation-window trade-off across $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$ showing MAE/RMSE, binary $F_1$, calibration error, and pre-nadir warning lead time.*
-
-### 17.2 Cross-Condition Out-of-Distribution Generalization ($N = 480$)
-Across `OOD-Load` ($\lambda \in \{0.80, 1.20\}$, $N=180$), regression accuracy matches ID ($7.8\text{ mHz}$ vs. $7.7\text{ mHz}$ MAE, $R^2 = 0.9981$, $F_1 = 0.9792$). Under `OOD-RES` ($40\%\text{–}50\%$ RES, $N=180$), extreme low-inertia contingencies drive COI nadirs down to $48.2689\text{ Hz}$—below the lowest training nadir ($48.7188\text{ Hz}$). Because tree ensembles bound predictions at the minimum training leaf ($\approx 48.72\text{ Hz}$, visible in Fig. 5b), tail regression error rises to $\text{MAE} = 26.7\text{ mHz}$ ($\text{P95 }|e| = 127.1\text{ mHz}$). Crucially, however: (i) the $49.50\text{ Hz}$ security boundary lies well inside training support, yielding **$F_1 = 1.0000$ and $\text{FNR}_{\text{insecure}} = 0.0000$ ($0/131$ missed emergencies)** across `OOD-RES`, and (ii) our OOD-aware quantile/distance interval widens automatically from $0.6616\text{ Hz}$ (ID) to **$0.7428\text{ Hz}$ ($+12.3\%$)** (`OOD-Combined`: $21.7\text{ mHz}$ MAE, $F_1 = 0.9851$; pooled `OOD-All`: $18.4\text{ mHz}$ MAE, $F_1 = 0.9860$, $\text{ECE} = 0.0224$).
-
-![OOD generalization across renewable and load shifts](../results/figures/fig10_ood_generalization.png)
-*Figure 8: Generalization across unseen `OOD-RES`, `OOD-Load`, and `OOD-Combined` regimes showing MAE/P95 error, $F_1$/$\text{FNR}_{\text{insecure}}$, ECE/Brier stability, and $+12.3\%$ 95% interval expansion.*
-
-### 17.3 Multi-Channel PMU Noise, Sparse 13-Bus PMU & 25-fps Reporting
-Injecting multi-channel Gaussian PMU noise across $\sigma_f \in \{0, 5, 10, 20, 50\}\text{ mHz}$ on held-out `test` increases 14-feature GBDT MAE smoothly from $7.7 \to 8.2 \to 8.5 \to 10.1 \to 11.4\text{ mHz}$ ($R^2 \ge 0.9957$), while binary security $F_1 = 0.9767$ remains completely unchanged and mean absolute probability drift stays $\le 0.0131$ even at extreme $50\text{ mHz}$ noise (Fig. 9). Under `train`-only ($N=148$) observability ablations (`all_14` baseline: $9.3\text{ mHz}$ ID MAE, $24.2\text{ mHz}$ OOD MAE):
-- **Sparse $13/39$-Bus PMU Placement ($33.3\%$ coverage):** Achieves $10.8\text{ mHz}$ ID MAE, **$1.0000$ ID $F_1$ ($\text{FNR}_{\text{insecure}} = 0.0000$)**, and $23.8\text{ mHz}$ OOD MAE ($0.9858$ OOD $F_1$).
-- **Reduced $25\text{ fps}$ Reporting Rate:** Achieves $9.4\text{ mHz}$ ID MAE ($+0.1\text{ mHz}$ vs. $50\text{ fps}$) and $23.9\text{ mHz}$ OOD MAE ($0.9915$ OOD $F_1$).
-
-![PMU measurement noise robustness](../results/figures/fig11_pmu_noise_robustness.png)
-*Figure 9: Unsmoothed degradation under Gaussian PMU frequency noise $\sigma_f \in [0, 50]\text{ mHz}$ across all 14 features.*
-
----
-
-## 18. Calibration & Security Safety Analysis
-
-Two-stage calibration substantially sharpens probability reliability and ranking over `Uncalibrated GBDT` ($\text{PR-AUC}: 0.9773 \to 1.0000$; `val` Brier: $0.0143 \to 0.0056$ [Platt] and $0.0063$ [Isotonic]; `test` Brier: $0.0192 \to 0.0141$ [Platt] and **$0.0080$** [Isotonic, paired bootstrap $p < 0.0001$ vs. Platt]). Across all $532$ held-out scenarios (`test + ood_test`), 10-bin ECE drops from $0.0299$ (Uncalibrated) to $0.0215$ (Platt) and **$0.0069$** (PAVA Isotonic, Fig. 11b).
-
-At the symmetric threshold $\tau = 0.50$, one borderline insecure ID test scenario ($f_{\text{nadir}}$ within millihertz of $49.50\text{ Hz}$) receives $\hat{P}(\text{Secure}) \in (0.60, 0.70)$, yielding $\text{TN}=30, \text{FP}=1, \text{FN}=0, \text{TP}=21$ ($\text{FNR}_{\text{insecure}} = 3.23\%$). Sweeping $\tau \in \{0.30, 0.50, 0.60, 0.70, 0.80, 0.90\}$ (Fig. 10c) shows that adopting conservative threshold **$\tau = 0.70$** eliminates **all** missed insecure emergencies (**$\text{Missed\_Insecure} = 0/31$, $\text{FNR}_{\text{insecure}} = 0.0000$**) while incurring only $1/21$ conservative false alarm ($\text{FPR}_{\text{secure}} = 0.0476$, $F_1 = 0.9756$, Accuracy $= 98.08\%$).
-
-![Classification confusion matrix and safety threshold sweep](../results/figures/fig07_classification_and_safety.png)
-*Figure 10: (a) Held-out ID confusion matrix at $\tau = 0.50$, (b) 7-classifier comparison, and (c) conservative decision-threshold sweep demonstrating zero missed emergencies at $\tau = 0.70$.*
+**Validation-Only Locked Safety Threshold $\tau$ (Fig. 7c):** Selecting $\tau$ strictly on OOF `train + val` ($N = 218$, $113$ insecure) via `Val_Zero_Missed_Safe` chooses **$\tau = 0.66$** for `Calibrated Ridge (Platt)` (OOF $0$ missed, 95% Clopper-Pearson upper FNR $\le 2.62\%$, $3$ FA). Evaluated once on locked held-out splits, this single threshold achieves **$0/52$ ID missed ($F_1 = 1.0000$)** and **$0/480$ OOD-All missed ($4$ FA, $F_1 = 0.9886$)**. For `Calibrated GBDT (Platt)`, OOF `Val_Zero_Missed_Safe` selects $\tau = 0.70$ ($1$ ID missed, $0$ OOD missed, $F_1 = 0.9798$), while theoretical Bayes cost ratios $C_{\text{FN}}/C_{\text{FP}} \in \{5, 10, 20\}$ ($\tau = 0.8333, 0.9091, 0.9524$) achieve $0$ ID and $0$ OOD missed at the cost of $15\text{–}20$ OOD false alarms [16].
 
 ![Calibration curves and 10-bin reliability diagram](../results/figures/fig08_calibration_reliability.png)
-*Figure 11: (a) Learned 5-fold cross-fit Platt ($A = 71.81$) and 216-knot PAVA Isotonic curves, (b) 10-bin reliability diagram across $N = 532$ held-out scenarios, (c) bin sample counts, and (d) validation/test Brier and ECE.*
+*Fig. 6: (a) Learned 5-fold cross-fit Calibrated GBDT Platt and 6-knot PAVA Isotonic curves; (b) 10-bin reliability diagram across Calibrated Ridge, Calibrated GBDT, and direct GBDT on $N = 532$ held-out scenarios with per-bin counts; (c) bin sample histogram; (d) Val vs. ID Test Brier and ECE.*
+
+![Classification comparison and OOF validation safety sweep](../results/figures/fig07_classification_and_safety.png)
+*Fig. 7: (a) Calibrated GBDT (Platt) held-out ID confusion matrix at $\tau = 0.50$ (1/31 missed; cf. Table V 0/31 for Calibrated Ridge); (b) 9-classifier comparison; (c) Calibrated GBDT (Platt) validation-only OOF safety threshold sweep ($N = 218$, zero test-set threshold tuning).*
+
+### D. Distribution-Free Split Conformal Uncertainty Quantification
+
+Table VI benchmarks all five distribution-free conformal predictors calibrated strictly on disjoint `val` ($N_{\text{cal}} = 70$, finite-sample ID guarantee $95.77\%$) [29], [30]. **Locally-Weighted Split Conformal Ridge** delivers the sharpest valid intervals: **$0.0179\text{ Hz}$** mean ID width at **$96.2\%$** coverage ($100.0\%$ within $\pm 0.10\text{ Hz}$ of $49.50\text{ Hz}$, $n = 14$)—**$3.2\times$ narrower** than Locally-Weighted GBDT ($0.0568\text{ Hz}$) and **$16.5\times$ narrower** than GBDT CQR ($0.2946\text{ Hz}$). Under OOD shift, constant-width Unweighted Split Ridge drops to $81.2\%$ coverage, whereas Locally-Weighted Split Ridge automatically expands $+44.1\%$ to **$0.0258\text{ Hz}$** ($+61.9\%$ on `OOD-RES`), lifting OOD-All coverage back to **$90.6\%$** ($93.0\%$ near $49.50\text{ Hz}$, $n = 115$).
+
+**Table VI: Genuine 95% Split Conformal & CQR Uncertainty Quantification ($N_{\text{cal}} = 70$, Guarantee $95.77\%$)**
+
+| Conformal Predictor | ID Width (Hz) | ID Cov. (%) | ID $\pm 0.10\text{ Hz}$ Cov. | OOD-All Width (Hz) | OOD $\Delta$Width | OOD-All Cov. (%) | OOD $\pm 0.10\text{ Hz}$ Cov. |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Locally-Weighted Split Ridge** | **0.0179** | **96.2** | 100.0% | **0.0258** | $+44.1\%$ | **90.6** | 93.0% |
+| Unweighted Split Ridge | 0.0207 | 96.2 | 100.0% | 0.0207 | $0.0\%$ | 81.2 | 93.9% |
+| Locally-Weighted Split GBDT | 0.0568 | 96.2 | 100.0% | 0.0818 | $+44.1\%$ | 90.0 | 99.1% |
+| Unweighted Split GBDT | 0.0957 | 98.1 | 100.0% | 0.0957 | $0.0\%$ | 90.2 | 100.0% |
+| GBDT CQR [30] | 0.2946 | 96.2 | 92.9% | 0.3378 | $+14.7\%$ | 88.1 | 97.4% |
 
 ---
 
-## 19. Computational Performance
+## VI. Reserve-Adequacy Sweep: Explaining Model-Class Selection Physically
 
-Table VI reports hardware-timed execution profiled via `time.perf_counter_ns()` ($10$ warm-up + $100$ repetitions) on an `Intel Core i7-9750H CPU @ 2.60 GHz` (`macOS`, Python `3.9.6`, NumPy `2.0.2`, SciPy `1.13.1`, scikit-learn `1.6.1`). Complete 6-stage online assessment completes in **$2.3805\text{ ms}$ median** ($2.9045\text{ ms}$ P95, $3.3641\text{ ms}$ P99)—comfortably within the $10.0\text{ ms}$ real-time screening budget ($< 1/4$ of one $20\text{ ms}$ PMU frame) and **$52.7\times$ faster** than hardware-measured $10\text{ s}$ `DynamicSimulator` integration ($125.3759\text{ ms}$ median).
+To determine *why* linear Ridge dominates tree ensembles at $20\%$ spinning reserve—and to identify the exact physical threshold where nonlinear ML becomes necessary—we re-simulated the complete $750$-scenario grid across four spinning-reserve margins: **$10\%$** (reserve-starved, below the $16.1\%$ $N-1$ floor), **$15\%$** (borderline), **$20\%$** (primary $N-1$ adequate), and **Unlimited** (zero valve clipping), re-tuning every model strictly on `train -> val` at each margin (Table VII, Fig. 8).
 
-**Table VI: Six-Stage Hardware Latency Profile vs. Measured 10-s Time-Domain ODE Simulation ($100$ Repetitions)**
+**Table VII: Reserve-Adequacy Sweep Across All $N = 750$ Scenarios ($T_{\text{obs}} = 1.0\text{ s}$; MAE in mHz)**
 
-| Pipeline Stage | Median (ms) | Mean (ms) | Std (ms) | P95 (ms) | P99 (ms) |
-|---|---:|---:|---:|---:|---:|
-| 1. Causal Window Slicing (`[t0, t0 + 1.0 s]`) | 0.1420 | 0.1476 | 0.0259 | 0.2046 | 0.2198 |
-| 2. Canonical 14-Feature Extraction | 0.8208 | 0.8515 | 0.1556 | 1.0204 | 1.6300 |
-| 3. Continuous Nadir Regression Inference | 0.7493 | 0.7603 | 0.1185 | 0.9492 | 1.0514 |
-| 4. Security Classification Inference | 0.6353 | 0.6612 | 0.1240 | 0.8147 | 0.9522 |
-| 5. Probability Calibration & Thresholding | 0.0293 | 0.0303 | 0.0093 | 0.0470 | 0.0633 |
-| **6. Total End-to-End Online Screening** | **2.3805** | **2.4341** | **0.3409** | **2.9045** | **3.3641** |
-| Reference: 10-s Time-Domain ODE Simulation | 125.3759 | 127.5130 | 26.3144 | 161.1115 | 169.6625 |
+| Reserve Margin | Sat. / $750$ | Non-Arrest | Lowest Nadir (Hz) | Ridge ID / OOD | Poly ID / OOD | GBDT ID / OOD | RF ID / OOD | HGB ID / OOD | MLP ID / OOD | Physics SFR ID / OOD | Ridge / GBDT ID Ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **$10\%$ (Starved)** | 541 | 65 | 45.3096 | 105.5 / 152.1 | 86.2 / 207.9 | **38.1** / 156.8 | **35.3** / 159.8 | **35.1** / 161.1 | **34.7** / **99.4** | 153.6 / 208.5 | **2.77** |
+| $15\%$ (Borderline) | 343 | 3 | 47.7003 | **3.3** / **10.9** | 4.2 / 11.0 | 8.0 / 24.3 | 8.8 / 27.2 | 8.3 / 32.4 | 2.8 / 11.2 | 124.4 / 168.7 | 0.41 |
+| **$20\%$ (Primary $N-1$)** | 185 | 0 | 48.2096 | **3.1** / **6.0** | 4.1 / 6.3 | 8.1 / 19.0 | 8.6 / 22.0 | 8.6 / 27.7 | 2.8 / 7.9 | 124.6 / 170.7 | 0.38 |
+| Unlimited ($0\%$ sat.) | 0 | 0 | 48.2556 | **3.1** / **5.6** | 4.1 / 5.8 | 8.4 / 18.5 | 8.6 / 21.5 | 8.5 / 27.4 | 2.0 / 6.6 | 124.6 / 171.2 | 0.37 |
 
----
+**Physical Explanation of the Regime Crossover:** At $20\%$ and Unlimited reserve margins, the closed-loop swing-governor dynamics operate predominantly in the linear regime; as established in Section II-B, uniform RES scaling preserves aggregate $(\omega_n, \zeta)$, making $f_{\text{nadir}}$ a nearly affine functional of early causal trajectories (`freq_dev_integral`, `freq_drop_end`, `rocof_mean`) [24], [26]. Consequently, Ridge beats GBDT by a ratio of $0.38$ ID ($0.32$ OOD), while trees pay a discretization penalty. At borderline $15\%$ reserve, $343$ scenarios saturate and $3$ severe OOD events fail to arrest, nudging Ridge OOD MAE from $6.0$ to $10.9\text{ mHz}$ while keeping linear models ahead. Once reserve drops below the $N-1$ adequacy floor to **$10\%$**, however, $541/750$ contingencies hit valve ceilings across up to $10$ generators and $65$ trajectories fail to arrest within $10\text{ s}$ (nadirs down to $45.3096\text{ Hz}$). These hard saturation kinks [7] shatter linear superposition: Ridge ID MAE jumps from $3.1$ to **$105.5\text{ mHz}$** (OOD $152.1\text{ mHz}$), and **every nonlinear model decisively overtakes Ridge on ID test** (`MLP` $34.7\text{ mHz}$, `HGB` $35.1\text{ mHz}$, `RF` $35.3\text{ mHz}$, `GBDT` $38.1\text{ mHz}$; Ridge/GBDT ID ratio reverses from $0.38$ to **$2.77$**). Rather than universally advocating deep or tree-based models, model complexity should be selected according to whether the grid's operating envelope crosses governor saturation limits.
 
-## 20. Discussion & Feature Interpretability
-
-Permutation importance on held-out `test` (Fig. 12a; 5-seed rank stability Spearman $\rho = 0.8409$) reveals a clear physical hierarchy:
-1. **Cumulative Kinetic-Energy Deficit (`freq_dev_integral`, $+169.51 \pm 14.23\text{ mHz}$ $\Delta\text{MAE}$, $76.5\%$ Gini):** Dominates prediction at $T_{\text{obs}} \ge 1.0\text{ s}$ because integrating $(f_{\text{sys,pmu}}(t) - f_0)$ simultaneously encodes initial inertial drop $-\Delta P/(2H_{\text{eff}})$ and cumulative governor valve mobilization $\int \Delta\omega/R_{\text{sys}}\,dt$.
-2. **Boundary & Peak Frequency Excursions (`freq_drop_max` $+31.21\text{ mHz}$, `freq_drop_end` $+29.96\text{ mHz}$) and Window-Mean ROCOF (`rocof_mean` $+16.39\text{ mHz}$):** At $T_{\text{obs}} = 0.5\text{ s}$, `freq_drop_max` ranks #1 ($+96.5\text{ mHz}$), whereas by $T_{\text{obs}} = 2.0\text{ s}$, `freq_curvature_mean` rises into the top 5 ($+11.2\text{ mHz}$) as governor arrest curvature becomes pronounced.
-3. **Collinearity & Feature-Group Ablations:** On noise-free pre-nadir trajectories where $f(t_0) = 50.0\text{ Hz}$ decays monotonically across $[1.0, 2.0]\text{ s}$, `freq_drop_end` and `freq_drop_max` coincide (effective rank $13/14$; full rank $14/14$ under PMU noise). Spatial/angle-only features (`spatial_angle_only`, 5 features) alone achieve $F_1 = 0.9302$ ($31.0\text{ mHz}$ MAE), proving multi-area phase-angle and dispersion channels carry genuine contingency information, while aggregate frequency + ROCOF features supply the primary nadir precision. Subgroup error analysis confirms `Large Outage (>700 MW)` scenarios ($N=7$ in ID test, all Insecure) exhibit higher MAE ($18.2\text{ mHz}$) than small/medium outages ($5.7\text{–}6.5\text{ mHz}$), motivating hybrid physics-tree extrapolation.
-
-![Feature importance, ablations, hardware latency, and learning curve](../results/figures/fig12_feature_importance_and_ablation.png)
-*Figure 12: (a) Permutation $\Delta\text{MAE}$ across all 14 deduplicated canonical features, and (b)–(c) feature-group, $13/39$ partial-PMU, and $25\text{ fps}$ ablations.*
-
-![Hardware latency and scenario learning curve](../results/figures/fig13_latency_and_learning_curve.png)
-*Figure 13: (a) Six-stage hardware latency vs. measured 10-s ODE simulation ($52.7\times$ speedup), and (b) disjoint scenario-level learning curve ($20\%\text{–}100\%$ of `train`).*
+![Reserve-adequacy sweep regime crossover](../results/figures/fig15_reserve_adequacy_sweep.png)
+*Fig. 8: Reserve-adequacy sweep across $10\%, 15\%, 20\%$, and Unlimited spinning-reserve margins ($N = 750$ each): (a) ID and OOD MAE crossover between Ridge and nonlinear models as saturation activates; (b) saturated contingency count, non-arresting count, and worst-case nadir.*
 
 ---
 
-## 21. Limitations
+## VII. Operational Stress Testing and Sensitivity Analyses
 
-1. **No Operational Protection Certification:** This framework is an offline-validated computational screening prototype and is not certified for direct protective relay actuation without utility EMS integration and hardware-in-the-loop (HIL) testing.
-2. **Classical Electro-Mechanical Modelling Scope:** Generators use classical 3rd-order constant-flux-linkage ($E'$) swing + first-order steam-reheat droop ODEs with Kron-reduced constant-impedance loads, omitting subtransient exciter/AVR/PSS dynamics, governor deadbands/boiler limits [7], dynamic induction-motor loads, and electromagnetic converter phase-locked-loop instabilities.
-3. **Simplified Synchrophasor Filter Model:** `PMURecorder` applies wrap-safe linear interpolation, additive Gaussian channel noise, and causal 5-point OLS ROCOF rather than full sub-cycle windowed-DFT phasor estimation, instrument-transformer transients, or cyber-physical packet loss [11].
-4. **Tree Extrapolation Floor Under Severe Unseen Low Inertia:** Pure tree regressors cannot extrapolate below the minimum training nadir ($48.72\text{ Hz}$) when unseen $50\%$ RES outages plunge to $48.26\text{ Hz}$, motivating hybrid physics-residual models.
+### A. Unconfounded Matched-Noise vs. Clean-Mismatch PMU Study ($0\text{–}20\text{ mHz}$)
+
+Evaluating a clean-trained Ridge model on noisy test PMU streams confounds model capacity with train/test distribution mismatch. Table VIII and Fig. 9 separate these effects across $5$ independent noise trials ($\sigma_f \in \{0, 2, 5, 10, 20\}\text{ mHz}$, with IEEE C37.118 / IEC/IEEE 60255-118-1 $5\text{ mHz}$ steady-state compliance [4], [32]) using disjoint scenario-grouped training and test noise seeds. Under clean-mismatched evaluation at $20\text{ mHz}$, Ridge degrades to $18.1 \pm 1.3\text{ mHz}$ ID / $17.5 \pm 0.2\text{ mHz}$ OOD (and unregularized $\alpha = 10^{-4}$ clean Ridge degrades to $209.0\text{ mHz}$). When trained with matched noise, **Matched-Noise Ridge cuts $20\text{ mHz}$ error by $3.9\times$ ID and $3.0\times$ OOD**—achieving **$3.6 \pm 0.2\text{ mHz}$ ID / $5.6 \pm 0.0\text{ mHz}$ OOD at $5\text{ mHz}$** and **$4.7 \pm 0.3\text{ mHz}$ ID / $5.8 \pm 0.1\text{ mHz}$ OOD at $20\text{ mHz}$**, outperforming Matched-Noise GBDT at every noise level while holding ID $F_1 = 1.0000$ and OOD Platt Brier $\le 0.0078$ (Isotonic Brier $0.0032$ at $5\text{ mHz}$).
+
+**Table VIII: Matched-Noise vs. Clean-Mismatched PMU Stress Study (5 Trials, MAE Mean $\pm$ SD in mHz)**
+
+| Noise $\sigma_f$ | Matched Ridge ID / OOD | Mismatched Ridge ID / OOD | Matched GBDT ID / OOD | Matched Ridge OOD Platt Brier / $F_1$ | Matched GBDT OOD Platt Brier / $F_1$ |
+|---:|---|---|---|---|---|
+| $0\text{ mHz}$ | $3.4$ / $5.9$ | $3.4$ / $5.9$ | $8.1$ / $19.0$ | $0.0073$ / $0.9944$ | $0.0083$ / $0.9860$ |
+| **$5\text{ mHz}$ (C37.118)** | **$3.6 \pm 0.2$** / **$5.6 \pm 0.0$** | $4.7 \pm 0.3$ / $6.4 \pm 0.1$ | $7.4 \pm 0.3$ / $18.7 \pm 0.1$ | **$0.0073$** / **$0.9944$** | $0.0089$ / $0.9860$ |
+| $10\text{ mHz}$ | **$3.8 \pm 0.3$** / **$5.5 \pm 0.0$** | $8.3 \pm 0.4$ / $9.0 \pm 0.2$ | $7.7 \pm 0.2$ / $18.1 \pm 0.1$ | **$0.0075$** / **$0.9944$** | $0.0093$ / $0.9832$ |
+| **$20\text{ mHz}$ (Stress)** | **$4.7 \pm 0.3$** / **$5.8 \pm 0.1$** | $18.1 \pm 1.3$ / $17.5 \pm 0.2$ | $6.6 \pm 0.6$ / $17.7 \pm 0.1$ | $0.0078$ / $0.9910$ | $0.0075$ / $0.9932$ |
+
+![Matched-noise vs clean-mismatch PMU robustness](../results/figures/fig11_pmu_noise_robustness.png)
+*Fig. 9: Unconfounded PMU noise robustness ($\sigma_f \in [0, 20]\text{ mHz}$, 5 trials): matched-noise training completely resolves clean-mismatch degradation for Ridge across both ID and OOD splits.*
+
+### B. Disturbance Detection-Delay ($0\text{–}200\text{ ms}$) and Pre-Event Baseline Sensitivity
+
+Because online deployments detect fault onset with finite latency $\delta_{\text{det}} > 0$ rather than oracle $t_0$, Fig. 10 sweeps detection delays $\delta_{\text{det}} \in \{0, 40, 80, 120, 160, 200\}\text{ ms}$ ($0\text{–}10$ frames at $50\text{ fps}$) with $T_{\text{obs}} = 1.0\text{ s}$ under both nominal $50.000\text{ Hz}$ referencing and a $1\text{ s}$ pre-event moving-average baseline. Across all $750$ scenarios up to $200\text{ ms}$ delay, **$0$ ID and $0$ OOD causal exclusions** occur, retaining minimum pre-nadir lead times of $0.8727\text{ s}$ (ID) and $0.5757\text{ s}$ (OOD). Anchoring frequency drops to the $1\text{ s}$ pre-event baseline halves Ridge's $200\text{ ms}$-delay MAE—from $227.2$ to **$113.6\text{ mHz}$** clean ID, and at $5\text{ mHz}$ noise from $194.3$ to **$91.8\text{ mHz}$** ID and $192.5$ to **$96.3\text{ mHz}$** OOD, slashing OOD missed insecure from $109.0$ to $32.6$. Notably, Calibrated GBDT maintains **$0.0$ OOD missed emergencies** across $40\text{–}200\text{ ms}$ because shifted windows capture deeper late-window excursions that bias tree predictions conservatively downward—highlighting that onset-delay augmentation is essential if Ridge is deployed without low-latency disturbance triggering.
+
+![Detection-delay and pre-event baseline sensitivity](../results/figures/fig17_detection_delay_sweep.png)
+*Fig. 10: Disturbance detection-delay sweep ($\delta_{\text{det}} \in [0, 200]\text{ ms}$): (a) clean MAE with nominal 50 Hz vs. 1 s pre-event baseline; (b) OOD Brier and $F_1$ at $5\text{ mHz}$ noise; (c) remaining pre-nadir lead time.*
+
+### C. Observation Window, Feature Interpretability, Sparse PMU and 25-fps Sensitivity
+
+- **Observation Window ($T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$, Fig. 11):** Ridge MAE improves monotonically from $6.3 \to 3.1 \to 3.0 \to 2.6\text{ mHz}$ ID and $12.4 \to 6.0 \to 5.6 \to 4.8\text{ mHz}$ OOD, while GBDT shifts from $12.3 \to 8.1 \to 7.1 \to 7.4\text{ mHz}$ ID. Because $T_{\text{obs}} = 2.0\text{ s}$ incurs $6$ non-causal OOD exclusions ($t_{\text{lead,min}} = -0.224\text{ s}$), **$T_{\text{obs}} = 1.0\text{ s}$** provides the best earliness-accuracy operating point ($100\%$ causal, $1.28\text{ s}$ mean / $0.78\text{ s}$ min lead time).
+- **Physical Feature Hierarchy:** Held-out permutation importance (5-seed rank Spearman $\rho = 0.8466$) ranks cumulative kinetic-energy deficit `freq_dev_integral` first ($+168.4 \pm 14.2\text{ mHz}$ $\Delta\text{MAE}$, $73.6\%$ impurity), followed by `freq_drop_max` ($+35.3\text{ mHz}$), `freq_drop_end` ($+25.3\text{ mHz}$), and `rocof_mean` ($+14.5\text{ mHz}$)—consistent with locational interpretability analyses [17]. Dropping aggregate frequency features (`no_freq_level`) raises `train`-only GBDT ID MAE from $9.0$ to $14.4\text{ mHz}$, whereas spatial/angle features alone (`spatial_angle_only`, 5 features) still attain $F_1 = 0.9302$ ($31.2\text{ mHz}$ MAE).
+- **Sparse PMU Observability & Reduced Reporting Rate:** Restricting instrumentation to the canonical **$13/39$-bus PMU subset ($33.3\%$ spatial coverage)** [13] preserves $11.1\text{ mHz}$ ID MAE ($F_1 = 1.0000$, $\text{FNR}_{\text{insecure}} = 0.0000$) and $24.3\text{ mHz}$ OOD MAE ($F_1 = 0.9858$). Halving the synchrophasor rate to **$25\text{ fps}$** shifts ID MAE by only $+0.3\text{ mHz}$ ($9.3\text{ mHz}$ ID, $24.3\text{ mHz}$ OOD, $F_1 = 0.9888$).
+
+![Observation-window sensitivity](../results/figures/fig09_window_sensitivity.png)
+*Fig. 11: Unsmoothed observation-window trade-off across $T_{\text{obs}} \in \{0.5, 1.0, 1.5, 2.0\}\text{ s}$ showing MAE/RMSE, security $F_1$, calibration Brier/ECE, and warning lead time.*
+
+### D. Frame-Budget Online Latency Profiling
+
+Desktop algorithmic execution was profiled via `time.perf_counter_ns()` ($10$ warmup + $100$ timed repetitions) on an `Intel Core i7-9750H CPU @ 2.60GHz` (Python `3.9.6`, NumPy `2.0.2`, scikit-learn `1.6.1`; Fig. 12). End-to-end online screening (window slicing $0.20\text{ ms}$, 14-feature extraction $0.92\text{ ms}$, regression $1.05\text{ ms}$, classification $0.95\text{ ms}$, calibration/decision $0.04\text{ ms}$) executes in **$3.29\text{ ms}$ median ($16.4\%$ of one $20\text{ ms}$ 50-fps PMU frame)**, **$4.29\text{ ms}$ P95 ($21.4\%$)**, and **$4.71\text{ ms}$ P99 ($23.6\%$)**; the Ridge + calibrated variant executes in **$2.75\text{ ms}$ median ($13.8\%$ of one frame)**. For reference only, a single 10-s numerical ODE simulation requires $159.38\text{ ms}$ median on the same CPU. These figures document desktop user-space Python computational overhead within a single PMU frame interval and do not constitute RTOS or relay certification.
+
+![Online compute latency and scenario learning curve](../results/figures/fig13_latency_and_learning_curve.png)
+*Fig. 12: (a) Six-stage desktop online compute latency in milliseconds and as percentage of one $20\text{ ms}$ (50 fps) PMU frame budget; (b) disjoint scenario-level learning curve ($20\%\text{–}100\%$ of `train`).*
 
 ---
 
-## 22. Conclusion
+## VIII. Threats to Validity, Limitations and Future Work
 
-This study demonstrated that a strictly causal $1.0\text{ s}$ post-disturbance window of 50.0 Hz wide-area PMU measurements suffices to predict future COI frequency nadirs within $3.4\text{–}7.7\text{ mHz}$ ID MAE ($R^2 \ge 0.9980$) and $18.4\text{ mHz}$ OOD MAE across 750 IEEE 39-bus contingencies, providing $1.29\text{ s}$ mean warning lead time before the nadir occurs. Combining causal 5-point backward OLS ROCOF, area-weighted PMU frequency reconstruction, cross-fitted Platt/PAVA isotonic calibration ($\text{Test Brier} = 0.0080$, $\text{PR-AUC} = 1.0000$), and conservative probability thresholding ($\tau = 0.70$) eliminates missed insecure emergencies ($\text{FNR}_{\text{insecure}} = 0.0000$) while preserving robustness across $40\%\text{–}50\%$ RES shifts, $50\text{ mHz}$ sensor noise, $13/39$-bus sparse PMU placement, and $25\text{ fps}$ reporting at $2.38\text{ ms}$ median latency ($52.7\times$ speedup over ODE simulation).
+### A. Threats to Validity and Limitations
+
+Seven specific methodological simplifications bound the external validity of this study and are reported candidly alongside their measured impacts:
+1. **Electro-Mechanical Model Order:** Generators use classical 2nd-order swing dynamics (constant $E'$) with 1st-order lag governors ($T_g = 4.20\text{ s}$, no reheat) and Kron-reduced constant-impedance loads, omitting AVR/PSS flux decay, governor deadbands, boiler ramp limits [7], and dynamic induction-motor loads.
+2. **Single Event Class:** All $750$ contingencies model under-frequency active-power generation loss; $N-2$ transmission-line outages, three-phase short circuits, load rejections, and over-frequency excursions are not simulated.
+3. **Deterministic Grid and Uniform Governors:** Scenarios span a deterministic Cartesian grid with uniform governor parameters ($R = 5\%$, $T_g = 4.20\text{ s}$), creating $42/52$ neighbor overlap in the MD5 ID test split—mitigated here by elevating grouped CV (`LOGO`/`LOLO`/`LORO`) to primary generalization evidence.
+4. **Oracle Disturbance Time in Training:** Models are trained using exact fault inception $t_0 = 1.0\text{ s}$; practical sensitivity to finite onset-detection latency is bounded by the $0\text{–}200\text{ ms}$ sweep in Section VII-B.
+5. **Nominal $50.000\text{ Hz}$ Pre-Event Reference in Training:** Training assumes an exact $50.000\text{ Hz}$ pre-fault steady state; sensitivity to pre-event frequency drift and delayed windows is quantified via the $1\text{ s}$ pre-event baseline sweep in Section VII-B.
+6. **Bus-Count PMU vs. Inertia-Weighted COI Frequency:** Because online PMUs lack real-time generator inertia weights, area-weighted bus frequency incurs a $3.41\text{ mHz}$ mean RMSE gap relative to true COI frequency (up to $4.78\text{ mHz}$ under `OOD-RES`) [25].
+7. **Simulation-Only PMU Emulation:** Additive Gaussian phasor noise and wrap-safe interpolation exclude physical PDC packet jitter, GPS phase jumps, CT/PT transients, bursty communication dropouts [11], and utility field recordings; desktop Python timing is not RTOS or hardware-in-the-loop (HIL) protection certification.
+
+### B. Future Work
+
+Building directly on the declared scope and physical crossover identified in this benchmark, the natural next study spans two targeted extensions:
+1. **Reheat Turbine Dynamics (`TGOV1` or `IEEEG1`):** Incorporating standard multi-stage reheat turbine-governor models (`TGOV1` or `IEEEG1`) with realistic deadbands and valve rate limits to quantify how delayed secondary mechanical power delivery extends pre-nadir warning lead times and shifts the linear-to-nonlinear model-selection boundary.
+2. **Randomised Scenario Sampling and Explicit Inverter-Based Resource (IBR) Modelling with Redispatched Power Flow:** Replacing the deterministic uniform-derating grid with randomized Monte Carlo / Latin-hypercube contingency sampling over heterogeneous generator fleets and spatially placed converter-interfaced wind/solar plants—including full AC power-flow redispatch, grid-forming virtual inertia, and converter current-limiting behavior.
 
 ---
 
-## 23. Future Work
+## IX. Conclusion
 
-Future extensions follow four concrete directions: (1) **Physics-Residual Hybrid Learning**, training GBDT residuals atop `AnalyticalSwingNadirRegressor` to eliminate leaf-bound under-extrapolation on extreme $<48.5\text{ Hz}$ low-inertia tails; (2) **Grid-Forming (GFM) Virtual Inertia & Limiter Dynamics**, incorporating converter virtual inertia ($H_{\text{vir}} > 0$), governor deadbands, and turbine rate limiters; (3) **Cyber-Resilient Sparse WAMS**, addressing bursty packet dropouts, GPS spoofing, and $N-2$ line-plus-generator contingencies; and (4) **Real-Time Digital Simulator (`OPAL-RT` / `RTDS`) HIL Validation** streaming live IEEE C37.118.2 UDP frames.
+This study evaluated strictly causal pre-nadir PMU-based frequency-security assessment across $750$ verified 50.0 Hz IEEE 39-bus contingencies under an $N-1$-adequate $20\%$ spinning-reserve floor and CERC IEGC 2023's $49.50\text{ Hz}$ security criterion. Rather than validating indiscriminate use of complex nonlinear learners, primary grouped cross-validation (`LOGO`/`LOLO`/`LORO`) and unseen OOD evaluations demonstrate a clear physical negative result: under adequate reserves, physics-informed **Calibrated Ridge** outperforms GBDT, HistGradientBoosting, and Random Forest across every structural transfer and OOD shift axis ($4.1\text{ mHz}$ LOGO, $3.9\text{ mHz}$ LOLO, $3.1\text{ mHz}$ LORO, $6.0\text{ mHz}$ OOD-All), while MLP collapses under leave-one-generator-out transfer ($32.5\text{ mHz}$, worst bus $141.4\text{ mHz}$). Sweeping spinning reserve from Unlimited down to $10\%$ resolves the mechanism physically: reserve starvation triggers widespread valve saturation ($541/750$ saturated, $65$ non-arresting) that reverses the ranking in favor of nonlinear models. Coupling Calibrated Ridge with a validation-locked threshold ($\tau = 0.66$; $0/52$ ID and $0/480$ OOD missed), locally-weighted split conformal intervals ($0.0179\text{ Hz}$ ID / $0.0258\text{ Hz}$ OOD), and matched-noise training delivers fast ($3.29\text{ ms}$, $16.4\%$ of one $20\text{ ms}$ frame), calibrated, and physically transparent pre-nadir screening with $1.28\text{ s}$ mean warning lead time.
 
 ---
 
-## 24. References
+## References
 
-1. P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994.
-2. M. A. Pai, *Energy Function Analysis for Power System Stability*. Boston, MA, USA: Kluwer Academic Publishers, 1989.
-3. T. Athay, R. Podmore, and S. Virmani, "A practical method for the direct analysis of transient stability," *IEEE Transactions on Power Apparatus and Systems*, vol. PAS-98, no. 2, pp. 573–584, Mar./Apr. 1979, doi: 10.1109/TPAS.1979.319407.
-4. *IEEE Standard for Synchrophasor Measurements for Power Systems*, IEEE Std C37.118.1-2011, Dec. 2011.
-5. *IEEE Standard for Synchrophasor Data Transfer for Power Systems*, IEEE Std C37.118.2-2024, 2024.
-6. Central Electricity Regulatory Commission (CERC), *Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023*, New Delhi, India, May 2023.
-7. Y. Zhang, Q. Guo, Y. Zhou, and H. Sun, "Online frequency security assessment based on analytical model considering limiting modules," *CSEE Journal of Power and Energy Systems*, 2022, doi: 10.17775/CSEEJPES.2020.05350.
-8. H. Li, C. Li, and Y. Liu, "Machine learning-based frequency security early warning considering uncertainty of renewable generation," *International Journal of Electrical Power & Energy Systems*, vol. 134, p. 107403, Jan. 2022.
-9. C. Wang, B. Li, C. Liu, and P. Li, "Convolutional neural network-based power system frequency security assessment," *IET Energy Systems Integration*, vol. 3, no. 3, pp. 250–262, Sep. 2021, doi: 10.1049/esi2.12021.
-10. "A real-time machine learning-based methodology for short-term frequency nadir prediction in low-inertia power systems," *Neurocomputing*, vol. 626, p. 129583, 2025, doi: 10.1016/j.neucom.2025.129583.
-11. "Dynamic security assessment of power systems using a deep learning and GAIN-based approach for addressing missing data," *Results in Engineering*, 2025, doi: 10.1016/j.rineng.2025.106585.
-12. G. M. Paldino et al., "Topology-aware feature engineering for data-driven Dynamic Security Assessment using electricity market data," *International Journal of Electrical Power & Energy Systems*, vol. 177, p. 111865, 2026.
-13. W. He et al., "Frequency stability assessment under partial observability: A mixed gramian angular field and ConvNeXt approach," *Sustainable Energy, Grids and Networks*, vol. 46, p. 102272, 2026, doi: 10.1016/j.segan.2026.102272.
-14. K. Aygul, N. Aksoy, F. Kucuktezcan, and I. Genc, "From black box to decision support: An interpretable clustering-based ensemble for dynamic security assessment in modern power systems," *Knowledge-Based Systems*, vol. 338, p. 115490, 2026, doi: 10.1016/j.knosys.2026.115490.
-15. J. Wu, J. Li, F. Shi, L. Li, and Z. Zhang, "Data-driven integrated method for frequency security assessment and control in power systems," *International Journal of Electrical Power & Energy Systems*, vol. 176, p. 111687, 2026, doi: 10.1016/j.ijepes.2026.111687.
-16. M. Shamseldein, "DSA-SafetyBench: A safety-aware benchmark for artificial-intelligence-based dynamic security assessment in energy systems," *Energy and AI*, vol. 25, p. 100811, 2026, doi: 10.1016/j.egyai.2026.100811.
-17. P. Sarajcev et al., "Power System Transient Stability Assessment Simulations Dataset - IEEE New England 39-bus test case," Zenodo, 2021, doi: 10.5281/zenodo.4521886.
-18. A. Brown et al., "Explainable Machine Learning: A SHAP value-based approach to locational frequency stability," *International Journal of Electrical Power & Energy Systems*, vol. 170, p. 110885, 2025, doi: 10.1016/j.ijepes.2025.110885.
-19. L. Breiman, "Random forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001.
-20. J. H. Friedman, "Greedy function approximation: A gradient boosting machine," *The Annals of Statistics*, vol. 29, no. 5, pp. 1189–1232, Oct. 2001.
-21. J. C. Platt, "Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods," in *Advances in Large Margin Classifiers*, Cambridge, MA, USA: MIT Press, 1999, pp. 61–74.
-22. B. Zadrozny and C. Elkan, "Transforming classifier scores into accurate multiclass probability estimates," in *Proc. 8th ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining*, 2002, pp. 694–699.
-23. A. Niculescu-Mizil and R. Caruana, "Predicting good probabilities with supervised learning," in *Proc. 22nd Int. Conf. Machine Learning (ICML)*, 2005, pp. 625–632.
-24. G. W. Brier, "Verification of forecasts expressed in terms of probability," *Monthly Weather Review*, vol. 78, no. 1, pp. 1–3, Jan. 1950.
+1. P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994, ISBN 978-0-07-035958-1.
+2. M. A. Pai, *Energy Function Analysis for Power System Stability*. Boston, MA, USA: Kluwer Academic Publishers, 1989, ISBN 978-0-7923-9035-3.
+3. T. Athay, R. Podmore, and S. Virmani, "A practical method for the direct analysis of transient stability," *IEEE Trans. Power App. Syst.*, vol. PAS-98, no. 2, pp. 573–584, Mar./Apr. 1979, doi: 10.1109/TPAS.1979.319407.
+4. *IEEE Standard for Synchrophasor Measurements for Power Systems*, IEEE Std C37.118.1-2011, Dec. 2011, doi: 10.1109/IEEESTD.2011.6111219.
+5. *IEEE Standard for Synchrophasor Data Transfer for Power Systems*, IEEE Std C37.118.2-2024, Dec. 2024, doi: 10.1109/IEEESTD.2024.10794635.
+6. Central Electricity Regulatory Commission (CERC), *Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023*, Notification No. L-1/265/2022/CERC, New Delhi, India, May 29, 2023 (effective Oct. 1, 2023).
+7. Y. Zhang, Q. Guo, Y. Zhou, and H. Sun, "Online frequency security assessment based on analytical model considering limiting modules," *CSEE J. Power Energy Syst.*, vol. 8, no. 5, pp. 1363–1372, Sep. 2022, doi: 10.17775/CSEEJPES.2020.05350.
+8. H. Li, C. Li, and Y. Liu, "Machine learning-based frequency security early warning considering uncertainty of renewable generation," *Int. J. Electr. Power Energy Syst.*, vol. 134, Art. no. 107403, Jan. 2022, doi: 10.1016/j.ijepes.2021.107403.
+9. C. Wang, B. Li, C. Liu, and P. Li, "Convolutional neural network-based power system frequency security assessment," *IET Energy Syst. Integr.*, vol. 3, no. 3, pp. 250–262, Sep. 2021, doi: 10.1049/esi2.12021.
+10. M. J. Jiménez-Navarro, J. M. Riquelme-Domínguez, M. Carranza-García, and F. M. González-Longatt, "A real-time machine learning-based methodology for short-term frequency nadir prediction in low-inertia power systems," *Neurocomputing*, vol. 626, Art. no. 129583, Apr. 2025, doi: 10.1016/j.neucom.2025.129583.
+11. F. Boronuosi, S. Azad, M.-T. Ameli, and M. R. Shadi, "Dynamic security assessment of power systems using a deep learning and GAIN-based approach for addressing missing data," *Results Eng.*, vol. 27, Art. no. 106585, Sep. 2025, doi: 10.1016/j.rineng.2025.106585.
+12. G. M. Paldino, R. Petit, S. Iuliano, A. Vaccaro, and G. Bontempi, "Topology-aware feature engineering for data-driven Dynamic Security Assessment using electricity market data," *Int. J. Electr. Power Energy Syst.*, vol. 177, Art. no. 111865, Apr. 2026, doi: 10.1016/j.ijepes.2026.111865.
+13. W. He, X.-P. Pan, J.-P. Guo, X.-R. Sun, and P. Zhou, "Frequency stability assessment under partial observability: A mixed Gramian Angular Field and ConvNeXt approach," *Sustain. Energy Grids Netw.*, vol. 46, Art. no. 102272, Apr. 2026, doi: 10.1016/j.segan.2026.102272.
+14. K. Aygul, N. Aksoy, F. Kucuktezcan, and I. Genc, "From black box to decision support: An interpretable clustering-based ensemble for dynamic security assessment in modern power systems," *Knowledge-Based Systems*, vol. 338, Art. no. 115490, Apr. 2026, doi: 10.1016/j.knosys.2026.115490.
+15. J. Wu, J. Li, F. Shi, L. Li, and Z. Zhang, "Data-driven integrated method for frequency security assessment and control in power systems," *Int. J. Electr. Power Energy Syst.*, vol. 176, Art. no. 111687, Mar. 2026, doi: 10.1016/j.ijepes.2026.111687.
+16. M. Shamseldein, "DSA-SafetyBench: A safety-aware benchmark for artificial-intelligence-based dynamic security assessment in energy systems," *Energy AI*, vol. 25, Art. no. 100811, Jun. 2026, doi: 10.1016/j.egyai.2026.100811.
+17. A. B. Kilembe, R. I. Hamilton, and P. N. Papadopoulos, "Explainable machine learning: A SHAP value-based approach to locational frequency stability," *Int. J. Electr. Power Energy Syst.*, vol. 170, Art. no. 110885, Sep. 2025, doi: 10.1016/j.ijepes.2025.110885.
+18. L. Breiman, "Random forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001, doi: 10.1023/A:1010933404324.
+19. J. H. Friedman, "Greedy function approximation: A gradient boosting machine," *Ann. Statist.*, vol. 29, no. 5, pp. 1189–1232, Oct. 2001, doi: 10.1214/aos/1013203451.
+20. J. C. Platt, "Probabilities for SV machines," in *Advances in Large-Margin Classifiers*, A. J. Smola et al., Eds. Cambridge, MA, USA: MIT Press, 2000, pp. 61–74, ISBN 978-0-262-19448-8.
+21. B. Zadrozny and C. Elkan, "Transforming classifier scores into accurate multiclass probability estimates," in *Proc. 8th ACM SIGKDD Int. Conf. Knowl. Discov. Data Mining*, Edmonton, AB, Canada, Jul. 2002, pp. 694–699, doi: 10.1145/775047.775151.
+22. A. Niculescu-Mizil and R. Caruana, "Predicting good probabilities with supervised learning," in *Proc. 22nd Int. Conf. Mach. Learn. (ICML)*, Bonn, Germany, Aug. 2005, pp. 625–632, doi: 10.1145/1102351.1102430.
+23. G. W. Brier, "Verification of forecasts expressed in terms of probability," *Monthly Weather Review*, vol. 78, no. 1, pp. 1–3, Jan. 1950, doi: 10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2.
+24. P. M. Anderson and M. Mirheydar, "A low-order system frequency response model," *IEEE Trans. Power Syst.*, vol. 5, no. 3, pp. 720–729, Aug. 1990, doi: 10.1109/59.65898.
+25. F. Milano and Á. Ortega, "Frequency divider," *IEEE Trans. Power Syst.*, vol. 32, no. 2, pp. 1493–1501, Mar. 2017, doi: 10.1109/TPWRS.2016.2569563.
+26. L. Liu, W. Li, Y. Ba, J. Shen, C. Jin, and K. Wen, "An analytical model for frequency nadir prediction following a major disturbance," *IEEE Trans. Power Syst.*, vol. 35, no. 4, pp. 2527–2536, Jul. 2020, doi: 10.1109/TPWRS.2019.2963706.
+27. Dhanuja Lekshmi J., Z. H. Rather, and B. C. Pal, "Online estimation of disturbance size and frequency nadir prediction in renewable energy integrated power systems," *IEEE Trans. Power Syst.*, vol. 39, no. 1, pp. 1126–1137, Jan. 2024, doi: 10.1109/TPWRS.2023.3267744.
+28. X. Liu, J. Xie, X. Fang, H. Yuan, B. Wang, H. Wu, and J. Tan, "A comparison of machine learning methods for frequency nadir estimation in power systems," in *Proc. IEEE Kansas Power Energy Conf. (KPEC)*, Manhattan, KS, USA, Apr. 2022, pp. 1–5, doi: 10.1109/KPEC54747.2022.9814724.
+29. J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, and L. Wasserman, "Distribution-free predictive inference for regression," *J. Amer. Statist. Assoc.*, vol. 113, no. 523, pp. 1094–1111, Jul. 2018, doi: 10.1080/01621459.2017.1307116.
+30. Y. Romano, E. Patterson, and E. J. Candès, "Conformalized quantile regression," in *Adv. Neural Inf. Process. Syst. (NeurIPS)*, vol. 32, pp. 3543–3553, Dec. 2019.
+31. S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979, doi: 10.2307/4615733.
+32. *IEEE/IEC International Standard—Measuring Relays and Protection Equipment—Part 118-1: Synchrophasor for Power Systems—Measurements*, IEC/IEEE 60255-118-1-2018, Dec. 2018, doi: 10.1109/IEEESTD.2018.8577045.
