@@ -47,6 +47,7 @@ from pmu_fsa.models.regressors import (
     MeanNadirRegressor,
     RandomForestNadirRegressor,
 )
+from pmu_fsa.simulation.ieee39_data import DEFAULT_RESERVE_MARGIN
 from pmu_fsa.simulation.pmu_recorder import PMUNoiseConfig
 from pmu_fsa.simulation.scenario_generator import (
     DEFAULT_LOAD_SCALES,
@@ -55,6 +56,7 @@ from pmu_fsa.simulation.scenario_generator import (
     ScenarioGenerator,
     export_raw_and_pmu_scenario,
     load_scenario_from_npz,
+    parse_reserve_margin,
 )
 
 logger = logging.getLogger("pmu_fsa.pipeline")
@@ -79,6 +81,8 @@ def _parse_simple_yaml(path: Path) -> Dict[str, Any]:
                 data[key] = True
             elif val.lower() in ("false", "no"):
                 data[key] = False
+            elif val.lower() in ("null", "none", "~"):
+                data[key] = None
             elif val.startswith("[") and val.endswith("]"):
                 try:
                     data[key] = ast.literal_eval(val)
@@ -103,6 +107,7 @@ class ExperimentConfig:
     f_nominal: float = 50.0
     security_threshold_hz: float = 49.50
     macro_intertie: bool = False
+    reserve_margin: Optional[float] = DEFAULT_RESERVE_MARGIN
     n_scenarios: int = 750
     fps: int = 50
     t_disturb: float = 1.0
@@ -129,6 +134,9 @@ class ExperimentConfig:
     skip_training: bool = False
     skip_benchmarks: bool = False
     headless: bool = True
+
+    def __post_init__(self) -> None:
+        self.reserve_margin = parse_reserve_margin(self.reserve_margin)
 
     @classmethod
     def from_file(cls, path: Union[str, Path]) -> ExperimentConfig:
@@ -215,6 +223,7 @@ class ExperimentPipeline:
             f_nominal=self.config.f_nominal,
             noise_config=noise_cfg,
             seed=self.config.seed,
+            reserve_margin=self.config.reserve_margin,
         )
         pairs = gen.generate_scenario_batch(
             gen_buses=self.config.gen_buses,
@@ -507,6 +516,12 @@ def parse_args(args=None):
     parser.add_argument("--noise-std", type=float, default=None, help="PMU noise std override (Hz)")
     parser.add_argument("--seed", type=int, default=None, help="Random seed override")
     parser.add_argument("--n-scenarios", type=int, default=None, help="Scenario count override")
+    parser.add_argument(
+        "--reserve-margin",
+        type=str,
+        default=None,
+        help="Turbine spinning-reserve margin override (float >= 0 or 'unlimited'/'none')",
+    )
     parser.add_argument("--skip-simulation", action="store_true", help="Skip simulation if raw data exists")
     parser.add_argument("--skip-training", action="store_true", help="Skip training step")
     parser.add_argument("--skip-benchmarks", action="store_true", help="Skip benchmark evaluation")
@@ -541,6 +556,8 @@ def main(args=None) -> int:
         config.seed = int(parsed.seed)
     if parsed.n_scenarios is not None:
         config.n_scenarios = int(parsed.n_scenarios)
+    if parsed.reserve_margin is not None:
+        config.reserve_margin = parse_reserve_margin(parsed.reserve_margin)
     if parsed.skip_simulation:
         config.skip_simulation = True
     if parsed.skip_training:

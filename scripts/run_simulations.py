@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Optional
@@ -19,7 +20,7 @@ from pmu_fsa.simulation.dataset_validator import (
     validate_dataset,
     write_dataset_quality_report,
 )
-from pmu_fsa.simulation.ieee39_data import BASE_MVA
+from pmu_fsa.simulation.ieee39_data import BASE_MVA, DEFAULT_RESERVE_MARGIN
 from pmu_fsa.simulation.pmu_recorder import PMUNoiseConfig
 from pmu_fsa.simulation.scenario_generator import (
     DEFAULT_LOAD_SCALES,
@@ -29,6 +30,7 @@ from pmu_fsa.simulation.scenario_generator import (
     assign_scenario_partition,
     export_raw_and_pmu_scenario,
     get_software_versions,
+    parse_reserve_margin,
 )
 
 logger = logging.getLogger("run_simulations")
@@ -81,6 +83,18 @@ def parse_args(args=None):
     parser.add_argument("--threshold", type=float, default=49.50, help="Frequency security threshold (Hz)")
     parser.add_argument("--macro-intertie", action="store_true", help="Opt in to 500s macro-grid intertie inertia on Bus 39")
     parser.add_argument("--no-macro-intertie", action="store_true", help="Use regional Bus 39 inertia H=42s (default behavior)")
+    parser.add_argument(
+        "--reserve-margin",
+        type=str,
+        default=str(DEFAULT_RESERVE_MARGIN),
+        help="Turbine spinning-reserve margin as fraction of committed pre-fault dispatch (e.g. 0.20), or 'unlimited'/'none'",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help="Worker processes for deterministic parallel simulation (defaults to min(8, cpu_count) when n_scenarios >= 20, else 1)",
+    )
     parser.add_argument("--validate", action="store_true", help="Run Phase-5 dataset validation and write manifest + quality report")
     parser.add_argument("--processed-dir", type=str, default=None, help="Optional processed feature directory for validation")
     parser.add_argument("--manifest-path", type=str, default=None, help="Override output path for manifest.json")
@@ -148,6 +162,13 @@ def main(args=None) -> int:
     rng = np.random.default_rng(parsed.seed)
     np.random.seed(parsed.seed)
     use_macro_intertie = bool(parsed.macro_intertie and not parsed.no_macro_intertie)
+    reserve_margin = parse_reserve_margin(parsed.reserve_margin)
+    if parsed.workers is None:
+        n_workers = min(8, os.cpu_count() or 1) if parsed.n_scenarios >= 20 else 1
+    else:
+        if parsed.workers < 1:
+            raise ValueError(f"--workers must be >= 1, got {parsed.workers}")
+        n_workers = int(parsed.workers)
     inject_noise = bool(parsed.inject_noise or parsed.noise_std > 0.0)
     sigma_f = float(parsed.noise_std) if parsed.noise_std > 0.0 else 0.005
 
@@ -207,10 +228,16 @@ def main(args=None) -> int:
                 "f_nominal": parsed.f_nominal,
                 "f_threshold_hz": parsed.threshold,
                 "macro_intertie": use_macro_intertie,
+                "reserve_margin": reserve_margin,
                 "is_noisy": inject_noise,
                 "noise_config": {"inject_noise": inject_noise, "sigma_f": sigma_f if inject_noise else 0.0},
                 "software_versions": sw_versions,
             }
+            raw_meta = dict(meta)
+            pmax_val = float("inf") if reserve_margin is None else 10.0 * (1.0 + reserve_margin)
+            raw_meta["Pmax_pre_pu"] = [pmax_val] * 10
+            raw_meta["Pmax_post_pu"] = [pmax_val] * 10
+            raw_meta["max_pm_excess_pu"] = 0.0
             raw_traj = {
                 "timestamps": timestamps,
                 "generator_deltas": np.zeros((n_samples, 10)),
@@ -221,7 +248,7 @@ def main(args=None) -> int:
                 "bus_frequencies": bf_true,
                 "voltage_magnitudes": np.ones((n_samples, 39)),
                 "voltage_angles": np.zeros((n_samples, 39)),
-                "metadata": dict(meta),
+                "metadata": raw_meta,
             }
             pmu_traj = {
                 "timestamps": timestamps,
@@ -239,11 +266,13 @@ def main(args=None) -> int:
         noise_cfg = PMUNoiseConfig(sigma_f=sigma_f, seed=parsed.seed) if inject_noise else None
 
         logger.info(
-            "Generating %d scenarios at %d fps (f0=%.1f Hz, macro_intertie=%s, inject_noise=%s)...",
+            "Generating %d scenarios at %d fps (f0=%.1f Hz, macro_intertie=%s, reserve_margin=%s, workers=%d, inject_noise=%s)...",
             parsed.n_scenarios,
             parsed.fps,
             parsed.f_nominal,
             use_macro_intertie,
+            "unlimited" if reserve_margin is None else f"{reserve_margin:.2f}",
+            n_workers,
             inject_noise,
         )
         generator = ScenarioGenerator(
@@ -255,6 +284,7 @@ def main(args=None) -> int:
             f_nominal=parsed.f_nominal,
             noise_config=noise_cfg,
             seed=parsed.seed,
+            reserve_margin=reserve_margin,
         )
 
         pairs = generator.generate_scenario_batch(
@@ -268,6 +298,7 @@ def main(args=None) -> int:
             seed=parsed.seed,
             observed_buses=parsed.observed_buses,
             return_raw=True,
+            n_workers=n_workers,
         )
 
         for raw_traj, pmu_traj in pairs:

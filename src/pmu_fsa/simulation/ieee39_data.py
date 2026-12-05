@@ -6,8 +6,15 @@ from typing import Dict, List, Any, Tuple
 BASE_MVA: float = 100.0
 NOMINAL_FREQ: float = 50.0
 OMEGA_0: float = 2.0 * math.pi * NOMINAL_FREQ
+# CERC IEGC 2023 Annexure-2 reference-contingency nadir security floor (>= 49.50 Hz,
+# 0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS at 49.40 Hz; Note 2 mandates PSP/ESS
+# charging auto-disconnection before Stage-1 UFR).
 SECURITY_THRESHOLD_HZ: float = 49.50
 PHYSICAL_FREQ_BOUNDS: Tuple[float, float] = (45.0, 50.5)
+# Default N-1 primary spinning-reserve margin on committed pre-fault dispatch:
+# largest single unit (Bus 39, 1,000 MW) is 16.1% of 6,192.8 MW base synchronous
+# dispatch, rounded up to 20% headroom so every N-1 contingency arrests cleanly.
+DEFAULT_RESERVE_MARGIN: float = 0.20
 N_BUSES: int = 39
 N_GENERATORS: int = 10
 N_BRANCHES: int = 46
@@ -60,7 +67,8 @@ BUS39_MACRO_INTERTIE_PARAMS: Dict[str, Any] = {
 
 # Machine parameters: H, D, X on 100 MVA system base; R is 5% droop on machine rating S_mva,
 # R_sys_pu = R * (BASE_MVA / S_mva) is droop on the 100 MVA system base, and Tg (s) is the
-# effective first-order governor + steam-reheat turbine time constant.
+# 1st-order speed-governor lag time constant (no reheat; classical 2nd-order synchronous
+# machine with 1st-order lag governor, 3 states per unit).
 # Default Bus 39 represents an islanded regional plant (H = 42.0 s, Xdp = 0.0400 pu).
 GENERATOR_DATA: List[Dict[str, Any]] = [
     {

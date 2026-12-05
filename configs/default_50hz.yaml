@@ -1,8 +1,14 @@
 # Canonical 50.0 Hz IEEE 39-Bus Early PMU Frequency-Security Assessment Configuration
+# Dynamics: classical 2nd-order synchronous machine with 1st-order lag governor
+#   (T_g = 4.20 s, no reheat; 3 states per unit) and spinning-reserve ceiling P_max=(1+m)P_m0.
+# Threshold basis: CERC IEGC 2023 Annexure-2 (>= 49.50 Hz reference-contingency nadir
+#   security floor, 0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS at 49.40 Hz;
+#   Reg. 29(12) Note 2 mandates PSP/ESS charging disconnect prior to Stage-1 UFR).
 seed: 42
 f_nominal: 50.0
 security_threshold_hz: 49.50
 macro_intertie: false
+reserve_margin: 0.20
 fps: 50
 t_disturb: 1.0
 t_max: 10.0

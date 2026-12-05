@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import inspect
+import math
 import os
 import platform
 from pathlib import Path
@@ -14,6 +16,7 @@ import numpy as np
 from pmu_fsa.simulation.ieee39_data import (
     AREA_PARTITION,
     BASE_MVA,
+    DEFAULT_RESERVE_MARGIN,
     GENERATOR_BUSES,
     GENERATOR_DATA,
     NOMINAL_FREQ,
@@ -31,6 +34,40 @@ GEN_CAPACITIES_MW: Dict[int, float] = {
 DEFAULT_LOSS_FRACTIONS: List[float] = [1.0, 0.70, 0.40]
 DEFAULT_PENETRATIONS: List[float] = [0.10, 0.20, 0.30, 0.40, 0.50]
 DEFAULT_LOAD_SCALES: List[float] = [0.80, 0.90, 1.00, 1.10, 1.20]
+
+
+def parse_reserve_margin(value: Union[None, float, int, str]) -> Optional[float]:
+    """Parse reserve margin into a non-negative float or None (unlimited)."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        cleaned = value.strip().lower()
+        if cleaned in ("none", "null", "unlimited", "inf", "+inf", "infinity"):
+            return None
+        rm = float(cleaned)
+    else:
+        rm = float(value)
+    if math.isnan(rm) or rm < 0.0:
+        raise ValueError(f"reserve_margin must be non-negative or None/unlimited, got {value!r}")
+    return None if math.isinf(rm) else rm
+
+
+def _init_sim_worker() -> None:
+    """Prevent BLAS thread oversubscription inside parallel ODE worker processes."""
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    os.environ.setdefault("MKL_NUM_THREADS", "1")
+    os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+    os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
+
+def _generate_single_scenario_worker(
+    payload: Tuple[Dict[str, Any], Dict[str, Any]],
+) -> Any:
+    """Top-level picklable worker executing one deterministic scenario."""
+    gen_kwargs, call_kwargs = payload
+    gen = ScenarioGenerator(**gen_kwargs)
+    return gen.generate_single_scenario(**call_kwargs)
 
 
 def get_software_versions() -> Dict[str, str]:
@@ -156,7 +193,14 @@ def create_scenario_id(
     load_scale: float,
     rep_idx: int = 0,
 ) -> str:
-    """Format deterministic scenario ID independent of observation window T_obs."""
+    """Format deterministic scenario ID independent of observation window T_obs.
+
+    Convention (D22): the ``loss{MW}`` token encodes the nominal 1.0x-load loss
+    ``GEN_CAPACITIES_MW[gen_bus] * loss_fraction`` (so scenario IDs remain stable
+    across load scales). Actual load-scaled tripped active power is stored in
+    ``metadata["active_loss_mw"]`` (e.g., ``scen_gen38_loss830_ren10_ld120_000``
+    has nominal 1.0x-load loss 830 MW and actual load-scaled loss 996.0 MW).
+    """
     return (
         f"scen_gen{int(gen_bus)}"
         f"_loss{int(round(loss_mw))}"
@@ -288,6 +332,7 @@ class ScenarioGenerator:
         f_nominal: float = NOMINAL_FREQ,
         noise_config: Optional[PMUNoiseConfig] = None,
         seed: int = 42,
+        reserve_margin: Optional[float] = DEFAULT_RESERVE_MARGIN,
     ):
         self.fps = int(fps)
         self.t_span = (float(t_span[0]), float(t_span[1]))
@@ -297,6 +342,7 @@ class ScenarioGenerator:
         self.f_nominal = float(f_nominal)
         self.noise_config = noise_config
         self.seed = int(seed)
+        self.reserve_margin: Optional[float] = parse_reserve_margin(reserve_margin)
         self.pmu_recorder = PMURecorder(
             fps=self.fps,
             noise_config=self.noise_config,
@@ -345,6 +391,7 @@ class ScenarioGenerator:
             macro_intertie=self.macro_intertie,
             f_nominal=self.f_nominal,
             security_threshold_hz=self.security_threshold_hz,
+            reserve_margin=self.reserve_margin,
         )
 
         sim_kwargs: Dict[str, Any] = {
@@ -436,6 +483,12 @@ class ScenarioGenerator:
 
         gt_nadir = float(raw_meta["ground_truth_nadir"])
         gt_t_nadir = float(raw_meta["ground_truth_t_nadir"])
+        sampled_50fps_nadir = float(raw_meta.get("sampled_50fps_nadir", gt_nadir))
+        sampled_50fps_t_nadir = float(raw_meta.get("sampled_50fps_t_nadir", gt_t_nadir))
+        dense_nadir_delta_hz = float(
+            raw_meta.get("dense_nadir_delta_hz", max(0.0, sampled_50fps_nadir - gt_nadir))
+        )
+        dense_nadir_refined = bool(raw_meta.get("dense_nadir_refined", False))
         is_sec = int(gt_nadir >= self.security_threshold_hz)
         act_loss_mw = float(raw_meta.get("active_loss_mw", p_loss_nom))
         act_loss_pu = float(raw_meta.get("active_loss_pu", act_loss_mw / BASE_MVA))
@@ -473,6 +526,10 @@ class ScenarioGenerator:
             "t_sim": float(self.t_span[1] - self.t_span[0]),
             "ground_truth_nadir": gt_nadir,
             "ground_truth_t_nadir": gt_t_nadir,
+            "sampled_50fps_nadir": sampled_50fps_nadir,
+            "sampled_50fps_t_nadir": sampled_50fps_t_nadir,
+            "dense_nadir_delta_hz": dense_nadir_delta_hz,
+            "dense_nadir_refined": dense_nadir_refined,
             "bus_min_nadir": float(raw_meta["bus_min_nadir"]),
             "bus_min_t_nadir": float(raw_meta["bus_min_t_nadir"]),
             "is_secure": is_sec,
@@ -480,6 +537,7 @@ class ScenarioGenerator:
             "f_nominal": self.f_nominal,
             "f_threshold_hz": self.security_threshold_hz,
             "macro_intertie": self.macro_intertie,
+            "reserve_margin": self.reserve_margin,
             "software_versions": dict(self._software_versions),
         }
 
@@ -493,7 +551,12 @@ class ScenarioGenerator:
         pmu_meta["freq_estimator"] = pmu_meta.get("freq_estimator", "pmu_area_weighted_bus_mean")
         if observed_buses is not None:
             pmu_meta["observed_buses"] = [int(b) for b in observed_buses]
-        # Strip internal inertia secrets from observable PMU metadata if desired while keeping audit provenance
+        # Top-level arrays in data/raw/*.npz contain strictly observable PMU channels
+        # (no internal rotor angle/speed/power trajectories). The metadata dict intentionally
+        # retains scenario provenance and evaluation audit fields (including effective_H_pre,
+        # effective_H_post, effective_H_sum, active_loss_mw, nominal_loss_mw, ground_truth_nadir,
+        # ground_truth_t_nadir) for downstream validation/subgroups; FeatureExtractor never
+        # reads those audit fields when computing the 14 observable PMU features.
         pmu_traj["metadata"] = pmu_meta
 
         if return_raw:
@@ -512,6 +575,7 @@ class ScenarioGenerator:
         seed: Optional[int] = None,
         observed_buses: Optional[List[int]] = None,
         return_raw: bool = False,
+        n_workers: int = 1,
     ) -> List[Any]:
         """Generate scenarios over the combinatorial grid, stratifying when max_scenarios < grid size."""
         buses = list(gen_buses) if gen_buses is not None else list(GENERATOR_BUSES)
@@ -572,25 +636,61 @@ class ScenarioGenerator:
         else:
             selected = combos
 
-        scenarios: List[Any] = []
+        workers = max(1, int(n_workers))
+        if workers == 1 or len(selected) <= 1:
+            scenarios: List[Any] = []
+            for idx, (bus, lf, p_loss_nom, p_ren, ld, rep_idx, scen_id, _, _) in enumerate(selected):
+                offset = _scenario_seed_offset(scen_id) + idx
+                scen_out = self.generate_single_scenario(
+                    tripped_bus=bus,
+                    p_loss_mw=p_loss_nom,
+                    renewable_penetration=p_ren,
+                    load_scale=ld,
+                    rep_idx=rep_idx,
+                    inject_noise=inject_noise,
+                    noise_config=noise_config,
+                    loss_fraction=lf,
+                    seed_offset=offset,
+                    observed_buses=observed_buses,
+                    return_raw=return_raw,
+                )
+                scenarios.append(scen_out)
+            return scenarios
+
+        gen_kwargs: Dict[str, Any] = {
+            "fps": self.fps,
+            "t_span": self.t_span,
+            "t_disturb": self.t_disturb,
+            "security_threshold_hz": self.security_threshold_hz,
+            "macro_intertie": self.macro_intertie,
+            "f_nominal": self.f_nominal,
+            "noise_config": self.noise_config,
+            "seed": self.seed,
+            "reserve_margin": self.reserve_margin,
+        }
+        payloads: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
         for idx, (bus, lf, p_loss_nom, p_ren, ld, rep_idx, scen_id, _, _) in enumerate(selected):
             offset = _scenario_seed_offset(scen_id) + idx
-            scen_out = self.generate_single_scenario(
-                tripped_bus=bus,
-                p_loss_mw=p_loss_nom,
-                renewable_penetration=p_ren,
-                load_scale=ld,
-                rep_idx=rep_idx,
-                inject_noise=inject_noise,
-                noise_config=noise_config,
-                loss_fraction=lf,
-                seed_offset=offset,
-                observed_buses=observed_buses,
-                return_raw=return_raw,
-            )
-            scenarios.append(scen_out)
+            call_kwargs: Dict[str, Any] = {
+                "tripped_bus": bus,
+                "p_loss_mw": p_loss_nom,
+                "renewable_penetration": p_ren,
+                "load_scale": ld,
+                "rep_idx": rep_idx,
+                "inject_noise": inject_noise,
+                "noise_config": noise_config,
+                "loss_fraction": lf,
+                "seed_offset": offset,
+                "observed_buses": observed_buses,
+                "return_raw": return_raw,
+            }
+            payloads.append((gen_kwargs, call_kwargs))
 
-        return scenarios
+        with ProcessPoolExecutor(
+            max_workers=min(workers, len(payloads)),
+            initializer=_init_sim_worker,
+        ) as executor:
+            return list(executor.map(_generate_single_scenario_worker, payloads))
 
 
 def export_raw_and_pmu_scenario(
