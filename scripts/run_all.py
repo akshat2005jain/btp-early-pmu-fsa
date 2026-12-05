@@ -12,8 +12,11 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(PROJECT_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT / "src"))
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
 import numpy as np
 import pandas as pd
@@ -31,6 +34,10 @@ from pmu_fsa.simulation.ieee39_data import (
     N_BUSES,
     N_GENERATORS,
 )
+from pmu_fsa.simulation.scenario_generator import parse_reserve_margin
+
+from build_summary import build_summary, write_summary
+from render_docs import render_all_docs
 
 logger = logging.getLogger("run_all")
 
@@ -80,8 +87,8 @@ def export_dataset_and_calibration_tables(
             },
             {
                 "Parameter / Dimension": "System Frequency & Threshold",
-                "Specification": "50.0 Hz nominal, 49.50 Hz security threshold",
-                "Notes": f"Regional Bus-39 inertia H_39 = 42.0 s (pre-fault H_tot = {h_regional:.1f} s)",
+                "Specification": "50.0 Hz nominal, 49.50 Hz security floor (CERC IEGC 2023 Annexure-2; 0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS 49.40 Hz)",
+                "Notes": f"Regional Bus-39 inertia H_39 = 42.0 s (pre-fault H_tot = {h_regional:.1f} s); Reg. 29(12) Note 2 mandates PSP/ESS disconnect before Stage-1 UFR",
             },
             {
                 "Parameter / Dimension": "Outage Contingencies",
@@ -156,38 +163,43 @@ def export_dataset_and_calibration_tables(
             df_part.to_csv(tables_dir / f"{alias}.csv", index=False)
             (tables_dir / f"{alias}.md").write_text(_df_to_markdown(df_part), encoding="utf-8")
 
-    if training_metrics_path.exists():
+    cal_csv = tables_dir / "calibration_comparison.csv"
+    cal_md = tables_dir / "calibration_comparison.md"
+    # Preserve authoritative calibration_comparison.{csv,md} exported by scripts/train_models.py
+    if training_metrics_path.exists() and not (cal_csv.exists() and cal_md.exists()):
         tm = json.loads(training_metrics_path.read_text(encoding="utf-8"))
         val_clf = tm.get("val_metrics", {}).get("classification", {})
         test_clf = tm.get("test_metrics", {}).get("classification", {})
         cal_rows: List[Dict[str, Any]] = []
         for key, label in (
-            ("gbdt_clf", "Uncalibrated GBDT Classifier"),
-            ("calibrated_gb_platt", "Proposed Calibrated GBDT (Platt Scaling)"),
-            ("calibrated_gb_iso", "Proposed Calibrated GBDT (PAVA Isotonic)"),
+            ("gbdt_clf", "Uncalibrated GBDT"),
+            ("calibrated_gb_platt", "Proposed Calibrated GBDT (Platt)"),
+            ("calibrated_gb_iso", "Proposed Calibrated GBDT (Isotonic)"),
+            ("calibrated_ridge_platt", "Calibrated Ridge (Platt)"),
+            ("calibrated_ridge_iso", "Calibrated Ridge (Isotonic)"),
         ):
             tc = test_clf.get(key, {})
             vc = val_clf.get(key, {})
             if not tc:
                 continue
+            is_uncal = key == "gbdt_clf"
             cal_rows.append({
                 "Model": label,
-                "Effective_Method": tc.get("effective_method", tc.get("Effective_Calibration", "none")),
-                "N_Cal": tc.get("n_cal", tm.get("partition_counts", {}).get("val", 0)),
+                "Calibration_Method": "uncalibrated" if is_uncal else tc.get("effective_method", tc.get("Effective_Calibration", "none")),
+                "Calibration_Protocol": "direct_gbdt_deviance" if is_uncal else tc.get("calibration_protocol", "crossfit_cv5_refit_train_val"),
+                "N_Cal": 0 if is_uncal else int(tc.get("n_cal", tm.get("partition_counts", {}).get("val", 0))),
                 "Val_Brier": vc.get("brier_score", float("nan")),
                 "Val_ECE": vc.get("ece", float("nan")),
                 "Test_Brier": tc.get("Brier", float("nan")),
                 "Test_ECE": tc.get("ECE", float("nan")),
-                "Test_MCE": tc.get("MCE", float("nan")),
                 "Test_F1": tc.get("F1", float("nan")),
-                "Test_PR_AUC": tc.get("PR-AUC", float("nan")),
-                "Test_FNR_insecure": tc.get("FNR_insecure", float("nan")),
-                "Missed_Insecure": tc.get("Missed_Insecure", 0),
+                "Test_FNR_Insecure": tc.get("FNR_insecure", float("nan")),
+                "Fallback_Used": False if is_uncal else bool(tc.get("fallback_used", False)),
             })
         if cal_rows:
             df_cal = pd.DataFrame(cal_rows)
-            df_cal.to_csv(tables_dir / "calibration_comparison.csv", index=False)
-            (tables_dir / "calibration_comparison.md").write_text(_df_to_markdown(df_cal), encoding="utf-8")
+            df_cal.to_csv(cal_csv, index=False)
+            cal_md.write_text(_df_to_markdown(df_cal), encoding="utf-8")
 
 
 def parse_args(args=None):
@@ -197,10 +209,24 @@ def parse_args(args=None):
     )
     parser.add_argument("--config", type=str, default="configs/default_50hz.yaml", help="Path to YAML/JSON configuration")
     parser.add_argument("--n-scenarios", type=int, default=None, help="Override scenario count")
+    parser.add_argument(
+        "--reserve-margin",
+        type=str,
+        default=None,
+        help="Override turbine spinning-reserve margin (float >= 0 or 'unlimited'/'none')",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help="Override worker processes passed to scripts/run_simulations.py",
+    )
     parser.add_argument("--skip-simulation", action="store_true", help="Reuse existing raw .npz scenarios in raw_data_dir")
     parser.add_argument("--skip-training", action="store_true", help="Skip model training stage")
     parser.add_argument("--skip-evaluation", action="store_true", help="Skip benchmark evaluation stage")
+    parser.add_argument("--skip-reserve-study", action="store_true", help="Skip 4-margin reserve-adequacy sweep study")
     parser.add_argument("--with-figures", action="store_true", help="Also run scripts/generate_figures.py at the end")
+    parser.add_argument("--skip-docs", action="store_true", help="Skip rebuilding results/summary.json and rendering docs")
     parser.add_argument("--quiet", "-q", action="store_true", help="Quiet logging")
     return parser.parse_args(args)
 
@@ -222,6 +248,8 @@ def main(args=None) -> int:
     cfg = ExperimentConfig.from_file(PROJECT_ROOT / parsed.config if not Path(parsed.config).is_absolute() else parsed.config)
     if parsed.n_scenarios is not None:
         cfg.n_scenarios = int(parsed.n_scenarios)
+    if parsed.reserve_margin is not None:
+        cfg.reserve_margin = parse_reserve_margin(parsed.reserve_margin)
 
     py = sys.executable
     raw_dir = PROJECT_ROOT / cfg.raw_data_dir
@@ -252,9 +280,12 @@ def main(args=None) -> int:
             "--loss-fractions", *[str(x) for x in cfg.loss_fractions],
             "--penetrations", *[str(x) for x in cfg.penetrations],
             "--load-scales", *[str(x) for x in cfg.load_scales],
+            "--reserve-margin", "unlimited" if cfg.reserve_margin is None else str(cfg.reserve_margin),
             "--validate",
             *q_flag,
         ]
+        if parsed.workers is not None:
+            sim_cmd.extend(["--workers", str(parsed.workers)])
         if cfg.gen_buses:
             sim_cmd.extend(["--gen-buses", *[str(b) for b in cfg.gen_buses]])
         if cfg.macro_intertie:
@@ -318,6 +349,7 @@ def main(args=None) -> int:
         eval_cmd = [
             py, str(PROJECT_ROOT / "scripts" / "evaluate_all.py"),
             "--data-dir", str(raw_dir),
+            "--raw-sim-dir", str(sim_dir),
             "--models-dir", str(models_dir),
             "--features", str(proc_dir / "features.npz"),
             "--tables-dir", str(tables_dir),
@@ -327,9 +359,37 @@ def main(args=None) -> int:
         ]
         _run_cmd(eval_cmd)
 
+    # Stage 4B: Reserve-Adequacy Sweep across 10%, 15%, 20%, Unlimited
+    if not parsed.skip_reserve_study and (PROJECT_ROOT / "scripts" / "run_reserve_study.py").exists():
+        res_cmd = [
+            py, str(PROJECT_ROOT / "scripts" / "run_reserve_study.py"),
+            "--config", str(PROJECT_ROOT / parsed.config if not Path(parsed.config).is_absolute() else parsed.config),
+            "--tables-dir", str(tables_dir),
+            "--seed", str(cfg.seed),
+            *q_flag,
+        ]
+        if parsed.workers is not None:
+            res_cmd.extend(["--workers", str(parsed.workers)])
+        _run_cmd(res_cmd)
+
     # Optional Stage 5: Publication Figures
     if parsed.with_figures and (PROJECT_ROOT / "scripts" / "generate_figures.py").exists():
         _run_cmd([py, str(PROJECT_ROOT / "scripts" / "generate_figures.py")])
+
+    # Stage 6: Single Source of Truth (results/summary.json + synchronized docs)
+    if not parsed.skip_docs:
+        cfg_abs = PROJECT_ROOT / parsed.config if not Path(parsed.config).is_absolute() else Path(parsed.config)
+        summary_path = PROJECT_ROOT / cfg.output_dir / "summary.json"
+        logger.info("Building canonical summary at %s...", summary_path)
+        summary = build_summary(project_root=PROJECT_ROOT, config_path=cfg_abs)
+        write_summary(summary, output_path=summary_path)
+        logger.info("Rendering synchronized documentation from %s...", summary_path)
+        render_report = render_all_docs(project_root=PROJECT_ROOT, summary_path=summary_path)
+        logger.info(
+            "Rendered %d synchronized documents (%d total placeholders).",
+            len(render_report),
+            sum(v["placeholders_rendered"] for v in render_report.values()),
+        )
 
     logger.info("Full 50 Hz PMU-FSA pipeline completed successfully.")
     return 0

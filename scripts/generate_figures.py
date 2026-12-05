@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate all 13 publication figures (PNG + PDF) from real experimental outputs."""
+"""Generate all 15 publication figures (PNG + PDF) from real experimental outputs."""
 
 from __future__ import annotations
 
@@ -275,10 +275,10 @@ def plot_fig01_system_and_architecture(
         df_lat = pd.read_csv(lat_path)
         t_online_ms = float(df_lat["t_total_ms"].iloc[0])
         t_p99_ms = float(df_lat["t_total_p99_ms"].iloc[0])
-        t_sim_ms = float(df_lat["sim_time_ms"].iloc[0])
-        speedup = float(df_lat["speedup_factor"].iloc[0])
+        frame_ms = float(df_lat.get("nominal_pmu_frame_interval_ms", pd.Series([20.0])).iloc[0])
+        frame_pct = float(df_lat.get("frame_budget_pct_median", pd.Series([100.0 * t_online_ms / max(1e-6, frame_ms)])).iloc[0])
     else:
-        t_online_ms, t_p99_ms, t_sim_ms, speedup = 0.0, 0.0, 0.0, 0.0
+        t_online_ms, t_p99_ms, frame_ms, frame_pct = 0.0, 0.0, 20.0, 0.0
 
     fig, (ax_net, ax_arch) = plt.subplots(
         1, 2, figsize=(15.8, 7.5), gridspec_kw={"width_ratios": [1.18, 1.0]}
@@ -496,10 +496,10 @@ def plot_fig01_system_and_architecture(
     _box(
         0.4, 2.15, 4.4, 1.65,
         "4A. Continuous Nadir Head",
-        "• GBDT / Ridge / RF / LightGBM\n"
+        "• GBDT / Ridge / RF / HistGBDT (sklearn)\n"
         "• Predicts continuous $\\hat{f}_{\\mathrm{nadir}}$ (Hz)\n"
-        "• Quantile GBDT (α=0.025, 0.975) +\n"
-        "  conformal & OOD distance intervals",
+        "• Finite-sample Split Conformal &\n"
+        "  CQR 95% prediction intervals",
         "#EFF6FF", "#1D4ED8", "#1E3A8A",
     )
 
@@ -509,7 +509,7 @@ def plot_fig01_system_and_architecture(
         "• 5-fold cross-fit Platt sigmoid &\n"
         "  PAVA Isotonic step calibration\n"
         f"• Outputs $\\hat{{P}}(f_{{\\mathrm{{nadir}}}} \\geq {SECURITY_THRESHOLD_HZ:.2f}\\,\\mathrm{{Hz}})$\n"
-        "• Validated via Brier, ECE & MCE",
+        "• Validated via Brier, ECE & bin counts",
         "#F5F3FF", "#7C3AED", "#4C1D95",
     )
 
@@ -519,8 +519,8 @@ def plot_fig01_system_and_architecture(
     _box(
         0.4, 0.22, 9.2, 1.38,
         "5. Safety-Asymmetric Control-Room Screening Decision",
-        f"• Conservative threshold τ (e.g. τ = 0.70 eliminates missed insecure events) triggers FFR / fast-valving / adaptive UFLS\n"
-        f"• Measured Hardware Latency: {t_online_ms:.2f} ms median ({t_p99_ms:.2f} ms p99) vs {t_sim_ms:.1f} ms 10-s ODE ({speedup:.1f}× speedup)",
+        "• Validation-selected τ (OOF N=218 Bayes cost-ratio / zero-missed) triggers FFR / fast-valving / adaptive UFLS\n"
+        f"• Measured Desktop Latency: {t_online_ms:.2f} ms median ({frame_pct:.1f}% of {frame_ms:.0f} ms 50-fps frame; {t_p99_ms:.2f} ms P99)",
         "#FEF2F2", "#DC2626", "#991B1B",
     )
 
@@ -1046,7 +1046,7 @@ def plot_fig05_nadir_parity_and_residuals(
         y_id, pred_id,
         yerr=[np.maximum(0.0, pred_id - lo_id), np.maximum(0.0, hi_id - pred_id)],
         fmt="o", markersize=4.8, color=PALETTE["blue"], ecolor="#93C5FD", elinewidth=1.0, capsize=2.0, alpha=0.90,
-        label=f"GBDT + 95% PI (Cov={cov_id:.1f}%)",
+        label=f"GBDT + 95% Split Conformal PI (Cov={cov_id:.1f}%)",
     )
     mae_id_mhz = float(np.mean(np.abs(res_id_mhz)))
     rmse_id_mhz = float(np.sqrt(np.mean(res_id_mhz ** 2)))
@@ -1059,7 +1059,7 @@ def plot_fig05_nadir_parity_and_residuals(
     )
     ax1.set_xlim(lo_a, hi_a)
     ax1.set_ylim(lo_a, hi_a)
-    ax1.set_title("(a) Held-Out ID Test Nadir Parity & 95% PI", fontweight="bold")
+    ax1.set_title("(a) Held-Out ID Test Nadir Parity & 95% Split Conformal PI", fontweight="bold")
     ax1.set_xlabel("Ground-Truth COI Nadir (Hz)")
     ax1.set_ylabel(r"Predicted Nadir $\hat{f}_{\mathrm{nadir}}$ (Hz)")
     ax1.grid(True)
@@ -1070,7 +1070,7 @@ def plot_fig05_nadir_parity_and_residuals(
     order_ood = np.argsort(y_ood)
     ax2.fill_between(
         y_ood[order_ood], lo_ood[order_ood], hi_ood[order_ood],
-        color="#FED7AA", alpha=0.40, label=f"95% Quantile/OOD Band (Cov={cov_ood:.1f}%)",
+        color="#FED7AA", alpha=0.40, label=f"95% Split Conformal Band (Cov={cov_ood:.1f}%)",
     )
     ax2.plot([lo_b, hi_b], [lo_b, hi_b], color=PALETTE["navy"], lw=1.4, ls="--", label="1:1 Exact Parity")
     ax2.axvline(SECURITY_THRESHOLD_HZ, color=PALETTE["amber"], lw=1.1, ls=":")
@@ -1156,18 +1156,23 @@ def plot_fig06_regression_model_comparison(
 
     short_map = {
         "Constant Mean Baseline": "Constant Mean",
-        "Analytical Swing-Equation Baseline": "Analytical Swing",
+        "Physics SFR (Closed-Form)": "Physics SFR (Zero-Fit)",
+        "Poly Swing Surrogate": "Poly Swing Surrogate",
+        "Analytical Swing-Equation Baseline": "Poly Swing Surrogate",
         "Ridge Linear Regression": "Ridge Linear",
         "Decision Tree (CART)": "Decision Tree (CART)",
         "Random Forest": "Random Forest",
         "Gradient Boosting (GBDT)": "Gradient Boosting (GBDT)",
+        "HistGradientBoosting (sklearn)": "GBDT (HGB)",
+        "MLP Regressor": "MLP Regressor",
+        "SVR (RBF)": "SVR (RBF)",
     }
 
     def _clean_name(raw_name: str) -> str:
         if raw_name in short_map:
             return short_map[raw_name]
-        if raw_name.startswith("LightGBM"):
-            return "LightGBM"
+        if raw_name.startswith(("LightGBM", "HistGradientBoosting")):
+            return "GBDT (HGB)"
         return raw_name
 
     df_reg = df_reg.copy()
@@ -1210,12 +1215,12 @@ def plot_fig06_regression_model_comparison(
 
     ax1.set_yticks(y)
     ax1.set_yticklabels(df_sorted["ShortModel"], fontsize=8.5, fontweight="bold")
-    ax1.set_title("(a) All 7 Regressors: Held-Out Test Error & 95% CIs", fontweight="bold")
+    ax1.set_title(f"(a) All {len(df_sorted)} Regressors: Held-Out Test Error & 95% CIs", fontweight="bold")
     ax1.set_xlabel("Prediction Error (mHz, log scale)")
     ax1.grid(True, axis="x", which="both")
     ax1.legend(loc="lower right", fontsize=7.3, framealpha=0.95)
 
-    df_zoom = df_sorted[df_sorted["ShortModel"] != "Constant Mean"].reset_index(drop=True)
+    df_zoom = df_sorted[~df_sorted["ShortModel"].isin(["Constant Mean", "Physics SFR (Zero-Fit)"])].reset_index(drop=True)
     x_z = np.arange(len(df_zoom))
     w_z = 0.26
     z_mae = df_zoom["mae_mhz"].to_numpy()
@@ -1316,6 +1321,8 @@ def plot_fig07_classification_and_safety(
     short_clf = (
         df_clf["Model"]
         .str.replace("Proposed Calibrated GBDT ", "Cal. GBDT ", regex=False)
+        .str.replace("Calibrated Ridge ", "Cal. Ridge ", regex=False)
+        .str.replace("HistGradientBoosting (sklearn)", "HistGBDT (sklearn)", regex=False)
         .str.replace(" Classifier", "", regex=False)
     )
     y_c = np.arange(len(df_clf))
@@ -1339,44 +1346,95 @@ def plot_fig07_classification_and_safety(
         )
     ax2.set_yticks(y_c)
     ax2.set_yticklabels(short_clf, fontsize=8.0, fontweight="bold")
-    ax2.set_title("(b) All 7 Classifiers: F1, PR-AUC & Missed Insecure", fontweight="bold")
+    ax2.set_title(f"(b) All {len(df_clf)} Classifiers: F1, PR-AUC & Missed Insecure", fontweight="bold")
     ax2.set_xlabel("Score on Held-Out ID Test")
     ax2.grid(True, axis="x")
     ax2.legend(loc="upper right", fontsize=7.2, ncol=2, framealpha=0.95)
 
-    taus = df_thr["proba_threshold"].to_numpy(dtype=float)
-    fnr_ins_pct = df_thr["fnr_insecure"].to_numpy(dtype=float) * 100.0
-    fpr_sec_pct = df_thr["fpr_secure"].to_numpy(dtype=float) * 100.0
-    f1_thr_pct = df_thr["f1"].to_numpy(dtype=float) * 100.0
+    # Panel (c): Validation-Selected Safety Threshold Sweep strictly on OOF train+val (N=218)
+    oof_sweep_path = tables_dir / "threshold_sweep_safety.csv"
+    sel_val_path = tables_dir / "threshold_selection_validation.csv"
+    use_oof_sweep = False
+    if oof_sweep_path.exists():
+        df_oof_sw = pd.read_csv(oof_sweep_path)
+        if "model_key" in df_oof_sw.columns and "split" in df_oof_sw.columns:
+            sub_gb = df_oof_sw[df_oof_sw["model_key"] == "calibrated_gb_platt"].sort_values("proba_threshold")
+            if not sub_gb.empty:
+                df_plot_thr = sub_gb
+                use_oof_sweep = True
+            else:
+                df_plot_thr = df_thr
+        else:
+            df_plot_thr = df_thr
+    else:
+        df_plot_thr = df_thr
+
+    taus = df_plot_thr["proba_threshold"].to_numpy(dtype=float)
+    fnr_ins_pct = df_plot_thr["fnr_insecure"].to_numpy(dtype=float) * 100.0
+    fpr_sec_pct = df_plot_thr["fpr_secure"].to_numpy(dtype=float) * 100.0
+    f1_thr_pct = df_plot_thr["f1"].to_numpy(dtype=float) * 100.0
 
     ax3_r = ax3.twinx()
-    l1 = ax3.plot(taus, fnr_ins_pct, "o-", color=PALETTE["red"], lw=2.2, markersize=6, label="FNR_insecure (Missed Insecure %)")
-    l2 = ax3.plot(taus, fpr_sec_pct, "s--", color=PALETTE["amber"], lw=2.0, markersize=5.8, label="FPR_secure (False Alarm %)")
-    l3 = ax3_r.plot(taus, f1_thr_pct, "^:", color=PALETTE["blue"], lw=1.9, markersize=5.8, label="Security F1 (%) [Right]")
+    l1 = ax3.plot(taus, fnr_ins_pct, "o-", color=PALETTE["red"], lw=2.2, markersize=5.2, label="OOF FNR_insecure (%)")
+    l2 = ax3.plot(taus, fpr_sec_pct, "s--", color=PALETTE["amber"], lw=2.0, markersize=5.0, label="OOF FPR_secure (%)")
+    l3 = ax3_r.plot(taus, f1_thr_pct, "^:", color=PALETTE["blue"], lw=1.9, markersize=5.0, label="OOF Security F1 (%) [Right]")
 
-    zero_idx = np.where(fnr_ins_pct <= 1e-6)[0]
-    if len(zero_idx) > 0:
-        tau_safe = float(taus[zero_idx[0]])
-        ax3.axvline(tau_safe, color=PALETTE["green"], lw=1.3, ls="-.")
+    tau_safe_val: Optional[float] = None
+    id_miss_at_safe: Optional[int] = None
+    ood_miss_at_safe: Optional[int] = None
+    cp95_upper_pct: Optional[float] = None
+    if sel_val_path.exists():
+        df_sel = pd.read_csv(sel_val_path)
+        s_row = df_sel[
+            (df_sel["model_key"] == "calibrated_gb_platt")
+            & (df_sel["criterion"] == "Val_Zero_Missed_Safe")
+        ]
+        if not s_row.empty:
+            r_s = s_row.iloc[0]
+            tau_safe_val = float(r_s["tau_selected"])
+            id_miss_at_safe = int(r_s["id_test_missed_insecure"])
+            ood_miss_at_safe = int(r_s["ood_all_missed_insecure"])
+            cp95_upper_pct = float(r_s["oof_fnr_cp95_upper"]) * 100.0
+
+    if tau_safe_val is None:
+        zero_idx = np.where(fnr_ins_pct <= 1e-6)[0]
+        if len(zero_idx) > 0:
+            tau_safe_val = float(taus[zero_idx[0]])
+
+    # Bayes C_FN/C_FP = 10 reference line (tau = 10/11 = 0.909)
+    l_bayes = ax3.axvline(10.0 / 11.0, color=PALETTE["violet"], lw=1.2, ls=":", label="Bayes 10:1 (τ=0.91)")
+
+    l_safe = None
+    if tau_safe_val is not None:
+        l_safe = ax3.axvline(tau_safe_val, color=PALETTE["green"], lw=1.5, ls="-.", label=f"Val τ_safe={tau_safe_val:.2f}")
+        note_lines = [f"Val-Selected τ_safe = {tau_safe_val:.2f}"]
+        if cp95_upper_pct is not None:
+            note_lines.append(f"OOF 0 missed (CP95 ≤ {cp95_upper_pct:.1f}%)")
+        if id_miss_at_safe is not None and ood_miss_at_safe is not None:
+            note_lines.append(f"Locked Eval: ID {id_miss_at_safe}, OOD {ood_miss_at_safe} missed")
         ax3.annotate(
-            f"τ = {tau_safe:.2f}: 0 Missed Insecure\n(FNR=0.0%, FPR={fpr_sec_pct[zero_idx[0]]:.1f}%)",
-            xy=(tau_safe, fnr_ins_pct[zero_idx[0]]),
-            xytext=(max(0.31, tau_safe - 0.37), max(fnr_ins_pct.max(), fpr_sec_pct.max()) * 0.58),
-            fontsize=7.2, fontweight="bold", color=PALETTE["green"],
-            bbox=dict(boxstyle="round,pad=0.22", fc="#DCFCE7", ec=PALETTE["green"], lw=0.8),
+            "\n".join(note_lines),
+            xy=(tau_safe_val, 0.2),
+            xytext=(max(0.12, tau_safe_val - 0.56), max(fnr_ins_pct.max(), fpr_sec_pct.max(), 8.0) * 0.44),
+            fontsize=6.6, fontweight="bold", color=PALETTE["green"],
+            bbox=dict(boxstyle="round,pad=0.20", fc="#DCFCE7", ec=PALETTE["green"], lw=0.8),
             arrowprops=dict(arrowstyle="->", color=PALETTE["green"], lw=1.1),
         )
 
-    ax3.set_xlim(float(taus.min()) - 0.04, float(taus.max()) + 0.04)
-    ax3.set_ylim(-0.6, max(12.5, float(max(fnr_ins_pct.max(), fpr_sec_pct.max())) * 1.35))
-    ax3_r.set_ylim(max(80.0, float(f1_thr_pct.min()) - 4.0), 101.2)
-    ax3.set_title("(c) Safety Decision-Threshold Sweep (Cal. GBDT)", fontweight="bold")
+    n_oof_lbl = int(df_plot_thr["n_samples"].iloc[0]) if ("n_samples" in df_plot_thr.columns and use_oof_sweep) else (tn + fp + fn + tp)
+    ax3.set_xlim(float(taus.min()) - 0.04, min(1.03, float(taus.max()) + 0.04))
+    ax3.set_ylim(-0.6, max(12.5, float(max(fnr_ins_pct.max(), fpr_sec_pct.max())) * 1.48))
+    ax3_r.set_ylim(max(80.0, float(f1_thr_pct.min()) - 4.0), 102.2)
+    ax3.set_title(
+        f"(c) OOF Validation Safety Sweep (N={n_oof_lbl}; Zero Test Tuning)" if use_oof_sweep else "(c) Safety Decision-Threshold Sweep (Cal. GBDT)",
+        fontweight="bold",
+    )
     ax3.set_xlabel(r"Decision Threshold $\tau$ on $\hat{P}(\mathrm{Secure})$")
-    ax3.set_ylabel("Error Rate (%)", color=PALETTE["crimson"], fontweight="bold")
+    ax3.set_ylabel("OOF Error Rate (%)" if use_oof_sweep else "Error Rate (%)", color=PALETTE["crimson"], fontweight="bold")
     ax3_r.set_ylabel("F1-Score (%)", color=PALETTE["blue"], fontweight="bold")
     ax3.grid(True)
-    lns = l1 + l2 + l3
-    ax3.legend(lns, [ln.get_label() for ln in lns], loc="upper left", fontsize=6.9, framealpha=0.95)
+    lns = l1 + l2 + l3 + ([l_safe] if l_safe is not None else []) + [l_bayes]
+    ax3.legend(lns, [ln.get_label() for ln in lns], loc="upper left", fontsize=6.1, ncol=1, framealpha=0.95)
 
     fig.tight_layout(pad=1.1)
     return save_dual(fig, out_dir, "fig07_classification_and_safety", dpi=dpi)
@@ -1458,6 +1516,10 @@ def plot_fig08_calibration_reliability(
         ("Calibrated GBDT (Platt)", cal_platt, PALETTE["blue"], "s", "-"),
         ("Calibrated GBDT (Isotonic)", cal_iso, PALETTE["emerald"], "^", "-"),
     ]
+    ridge_platt_p = models_dir / "calibrated_ridge_platt.joblib"
+    if ridge_platt_p.exists():
+        cal_r_platt = joblib.load(ridge_platt_p)
+        model_specs.append(("Calibrated Ridge (Platt)", cal_r_platt, PALETTE["violet"], "D", "-."))
     ax_rel.plot([0.0, 1.0], [0.0, 1.0], color=PALETTE["navy"], lw=1.3, ls=":", label="Ideal 1:1 Calibration")
 
     bin_counts_dict: Dict[str, List[int]] = {}
@@ -1475,52 +1537,74 @@ def plot_fig08_calibration_reliability(
         cnts = [cm_all["bin_counts"][i] for i in non_empty]
 
         ax_rel.plot(
-            confs, accs, marker=m_mk, ls=m_ls, color=m_col, lw=1.9, markersize=5.8,
+            confs, accs, marker=m_mk, ls=m_ls, color=m_col, lw=1.9, markersize=5.5,
             label=f"{m_lbl}\n(ID Brier={cm_te['brier_score']:.4f}, Held-Out ECE={cm_all['ece']:.4f})",
         )
-        if "Platt" in m_lbl:
+        if m_lbl == "Calibrated GBDT (Platt)":
             for cx, cy, cn in zip(confs, accs, cnts):
-                if cx < 0.05:
-                    tx, ty, ha_val = cx + 0.02, cy + 0.04, "left"
+                if cx < 0.06:
+                    tx, ty, ha_val = 0.015, cy + 0.048, "left"
+                elif cx < 0.20 and cy < 0.15:
+                    tx, ty, ha_val = cx + 0.01, cy + 0.105, "center"
+                elif cx < 0.30 and cy < 0.15:
+                    tx, ty, ha_val = cx, cy + 0.042, "center"
+                elif cx < 0.40 and cy < 0.15:
+                    tx, ty, ha_val = cx - 0.01, cy + 0.105, "center"
                 elif cx > 0.92:
                     tx, ty, ha_val = cx - 0.03, cy - 0.08, "right"
                 elif 0.58 <= cx <= 0.68 and cy > 0.75:
-                    tx, ty, ha_val = cx + 0.035, cy - 0.03, "left"
+                    tx, ty, ha_val = cx + 0.035, cy - 0.035, "left"
                 elif cy > 0.88:
                     tx, ty, ha_val = cx, cy - 0.068, "center"
                 else:
-                    tx, ty, ha_val = cx, cy + 0.042, "center"
+                    tx, ty, ha_val = cx, cy + 0.048, "center"
                 ax_rel.annotate(
                     f"n={cn}", xy=(cx, cy), xytext=(tx, ty),
-                    ha=ha_val, fontsize=6.6, fontweight="bold", color=m_col,
+                    ha=ha_val, fontsize=6.2, fontweight="bold", color=m_col,
                 )
 
     ax_rel.set_xlim(-0.02, 1.02)
     ax_rel.set_ylim(-0.02, 1.05)
-    ax_rel.set_title(f"(b) 10-Bin Reliability Diagram (Held-Out N={len(y_held_sec)})", fontweight="bold")
+    ax_rel.set_title(f"(b) 10-Bin Reliability w/ Per-Bin Counts (N={len(y_held_sec)})", fontweight="bold")
     ax_rel.set_xlabel(r"Mean Bin Predicted Probability $\hat{P}(\mathrm{Secure})$")
     ax_rel.set_ylabel("Empirical Fraction Secure")
     ax_rel.grid(True)
-    ax_rel.legend(loc="upper left", fontsize=6.7, framealpha=0.95)
+    ax_rel.legend(loc="upper left", fontsize=6.2, framealpha=0.95)
 
     bins_x = np.arange(10)
-    bw = 0.27
-    ax_hist.bar(bins_x - bw, bin_counts_dict["Uncalibrated GBDT"], width=bw, color=PALETTE["red"], alpha=0.82, label="Uncal. GBDT")
-    ax_hist.bar(bins_x, bin_counts_dict["Calibrated GBDT (Platt)"], width=bw, color=PALETTE["blue"], alpha=0.85, label="Platt")
-    ax_hist.bar(bins_x + bw, bin_counts_dict["Calibrated GBDT (Isotonic)"], width=bw, color=PALETTE["emerald"], alpha=0.85, label="Isotonic")
+    bw = 0.21 if "Calibrated Ridge (Platt)" in bin_counts_dict else 0.27
+    if "Calibrated Ridge (Platt)" in bin_counts_dict:
+        ax_hist.bar(bins_x - 1.5 * bw, bin_counts_dict["Uncalibrated GBDT"], width=bw, color=PALETTE["red"], alpha=0.82, label="Uncal.")
+        ax_hist.bar(bins_x - 0.5 * bw, bin_counts_dict["Calibrated GBDT (Platt)"], width=bw, color=PALETTE["blue"], alpha=0.85, label="GBDT-P")
+        ax_hist.bar(bins_x + 0.5 * bw, bin_counts_dict["Calibrated GBDT (Isotonic)"], width=bw, color=PALETTE["emerald"], alpha=0.85, label="GBDT-I")
+        ax_hist.bar(bins_x + 1.5 * bw, bin_counts_dict["Calibrated Ridge (Platt)"], width=bw, color=PALETTE["violet"], alpha=0.85, label="Ridge-P")
+    else:
+        ax_hist.bar(bins_x - bw, bin_counts_dict["Uncalibrated GBDT"], width=bw, color=PALETTE["red"], alpha=0.82, label="Uncal. GBDT")
+        ax_hist.bar(bins_x, bin_counts_dict["Calibrated GBDT (Platt)"], width=bw, color=PALETTE["blue"], alpha=0.85, label="Platt")
+        ax_hist.bar(bins_x + bw, bin_counts_dict["Calibrated GBDT (Isotonic)"], width=bw, color=PALETTE["emerald"], alpha=0.85, label="Isotonic")
     ax_hist.set_yscale("log")
+    max_bin_n = max(max(v) for v in bin_counts_dict.values()) if bin_counts_dict else 400
+    ax_hist.set_ylim(0.7, max(600.0, float(max_bin_n) * 4.8))
     ax_hist.set_xticks(bins_x)
     ax_hist.set_xticklabels([f".{i}–.{i+1}" if i < 9 else ".9–1.0" for i in range(10)], rotation=28, ha="right", fontsize=6.9)
-    ax_hist.set_title("(c) Bin Sample Counts (Log Scale)", fontweight="bold", fontsize=9.5)
-    ax_hist.set_ylabel("Count")
+    ax_hist.set_title("(c) Exact Per-Bin Sample Counts (Log Scale)", fontweight="bold", fontsize=9.5)
+    ax_hist.set_ylabel("Bin Count (n)")
     ax_hist.grid(True, axis="y")
-    ax_hist.legend(loc="upper center", fontsize=6.5, ncol=3, framealpha=0.92)
+    ax_hist.legend(loc="upper center", fontsize=6.0, ncol=4 if "Calibrated Ridge (Platt)" in bin_counts_dict else 3, framealpha=0.95)
 
     val_c = tm.get("val_metrics", {}).get("classification", {})
     test_c = tm.get("test_metrics", {}).get("classification", {})
-    keys_m = [("gbdt_clf", "Uncal.\nGBDT"), ("calibrated_gb_platt", "Platt\nGBDT"), ("calibrated_gb_iso", "Isotonic\nGBDT")]
+    keys_m = [
+        ("gbdt_clf", "Uncal.\nGBDT"),
+        ("calibrated_gb_platt", "Platt\nGBDT"),
+        ("calibrated_gb_iso", "Iso.\nGBDT"),
+    ]
+    if "calibrated_ridge_platt" in test_c:
+        keys_m.append(("calibrated_ridge_platt", "Platt\nRidge"))
+    if "calibrated_ridge_iso" in test_c:
+        keys_m.append(("calibrated_ridge_iso", "Iso.\nRidge"))
     xm = np.arange(len(keys_m))
-    wm = 0.20
+    wm = 0.22 if len(keys_m) <= 3 else 0.25
     v_brier = [float(val_c.get(k, {}).get("brier_score", 0.0)) for k, _ in keys_m]
     t_brier = [float(test_c.get(k, {}).get("Brier", 0.0)) for k, _ in keys_m]
     t_ece = [float(test_c.get(k, {}).get("ECE", 0.0)) for k, _ in keys_m]
@@ -1530,9 +1614,10 @@ def plot_fig08_calibration_reliability(
     b_te = ax_bar.bar(xm + wm, t_ece, width=wm, color=PALETTE["violet"], edgecolor=PALETTE["navy"], lw=0.6, label="Test ECE")
     for bar in list(b_vb) + list(b_tb) + list(b_te):
         hv = bar.get_height()
-        ax_bar.text(bar.get_x() + bar.get_width() / 2.0, hv + 0.0008, f"{hv:.3f}", ha="center", va="bottom", fontsize=6.1, fontweight="bold")
+        lbl_v = "0" if hv < 0.0005 else f"{hv:.3f}".lstrip("0")
+        ax_bar.text(bar.get_x() + bar.get_width() / 2.0, hv + 0.0008, lbl_v, ha="center", va="bottom", fontsize=5.8, fontweight="bold")
     ax_bar.set_xticks(xm)
-    ax_bar.set_xticklabels([lbl for _, lbl in keys_m], fontsize=7.8, fontweight="bold")
+    ax_bar.set_xticklabels([lbl for _, lbl in keys_m], fontsize=7.2, fontweight="bold")
     ax_bar.set_ylim(0.0, max(max(v_brier), max(t_brier), max(t_ece)) * 1.34 + 0.004)
     ax_bar.set_title("(d) Val vs. ID Test Brier & ECE", fontweight="bold", fontsize=9.5)
     ax_bar.set_ylabel("Score")
@@ -1561,11 +1646,15 @@ def plot_fig09_window_sensitivity(
 
     id_mae = df_id["mae"].to_numpy(dtype=float) * 1000.0
     id_rmse = df_id["rmse"].to_numpy(dtype=float) * 1000.0
-    ax1.plot(w, id_mae, "o-", color=PALETTE["blue"], lw=2.2, markersize=6.5, label="ID Test MAE (mHz)")
-    ax1.plot(w, id_rmse, "s--", color="#38BDF8", lw=1.9, markersize=5.8, label="ID Test RMSE (mHz)")
+    ax1.plot(w, id_mae, "o-", color=PALETTE["blue"], lw=2.2, markersize=6.5, label="GBDT ID Test MAE (mHz)")
+    ax1.plot(w, id_rmse, "s--", color="#38BDF8", lw=1.8, markersize=5.4, label="GBDT ID Test RMSE (mHz)")
+    ridge_id_p = tables_dir / "window_sensitivity_ridge.csv"
+    if ridge_id_p.exists():
+        df_rid = pd.read_csv(ridge_id_p)
+        ax1.plot(df_rid["window_obs"], df_rid["mae"].to_numpy(dtype=float) * 1000.0, "D-", color=PALETTE["emerald"], lw=1.9, markersize=5.4, label="Ridge ID Test MAE (mHz)")
     if not df_ood.empty:
         ood_mae = df_ood["mae"].to_numpy(dtype=float) * 1000.0
-        ax1.plot(df_ood["window_obs"], ood_mae, "^-.", color=PALETTE["orange"], lw=2.0, markersize=6.0, label="OOD Test MAE (mHz)")
+        ax1.plot(df_ood["window_obs"], ood_mae, "^-.", color=PALETTE["orange"], lw=2.0, markersize=6.0, label="GBDT OOD Test MAE (mHz)")
         for wx, vy in zip(df_ood["window_obs"], ood_mae):
             ax1.text(wx, vy + 0.9, f"{vy:.1f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=PALETTE["orange"])
     for wx, vy in zip(w, id_mae):
@@ -1573,12 +1662,12 @@ def plot_fig09_window_sensitivity(
     ax1.axvline(1.0, color=PALETTE["green"], lw=1.2, ls=":", label="Primary T_obs = 1.0 s")
     top_a = max(float(np.max(id_rmse)), float(np.max(df_ood["mae"]) * 1000.0) if not df_ood.empty else 0.0)
     ax1.set_xticks(w)
-    ax1.set_ylim(max(0.0, float(np.min(id_mae)) - 4.0), top_a * 1.18)
+    ax1.set_ylim(0.0, top_a * 1.22)
     ax1.set_title("(a) Unsmoothed Nadir MAE & RMSE vs. T_obs", fontweight="bold")
     ax1.set_xlabel("Causal Observation Window T_obs (s)")
     ax1.set_ylabel("Nadir Error (mHz)")
     ax1.grid(True)
-    ax1.legend(loc="upper right", fontsize=7.3, framealpha=0.95)
+    ax1.legend(loc="upper right", fontsize=6.7, framealpha=0.95)
 
     id_f1 = df_id["f1"].to_numpy(dtype=float) * 100.0
     ax2.plot(w, id_f1, "o-", color=PALETTE["blue"], lw=2.2, markersize=6.5, label="Held-Out ID Test F1 (%)")
@@ -1745,8 +1834,24 @@ def plot_fig10_ood_generalization(
         ax2_r.text(bar.get_x() + bar.get_width() / 2.0, hv + 0.15, f"{hv:.1f}%", ha="center", va="bottom", fontsize=6.9, fontweight="bold", color=PALETTE["crimson"])
     ax2.set_xticks(x)
     ax2.set_xticklabels(short_regimes, fontsize=7.9, fontweight="bold")
-    ax2.set_ylim(max(85.0, float(np.min(f1_pct)) - 3.5), 103.4)
-    ax2_r.set_ylim(0.0, max(6.5, float(np.max(fnr_pct)) * 1.65))
+    ax2.set_ylim(max(85.0, float(np.min(f1_pct)) - 2.6), 104.8)
+    ax2_r.set_ylim(0.0, max(6.8, float(np.max(fnr_pct)) * 1.80))
+    sel_val_p = tables_dir / "threshold_selection_validation.csv"
+    if sel_val_p.exists():
+        try:
+            df_sv = pd.read_csv(sel_val_p)
+            r_sv = df_sv[(df_sv["model_key"] == "calibrated_gb_platt") & (df_sv["criterion"] == "Val_Zero_Missed_Safe")]
+            if not r_sv.empty:
+                r0_sv = r_sv.iloc[0]
+                ax2.text(
+                    0.02, 0.96,
+                    f"Locked Val τ_safe={float(r0_sv['tau_selected']):.2f}: ID {int(r0_sv['id_test_missed_insecure'])} / OOD {int(r0_sv['ood_all_missed_insecure'])} missed",
+                    transform=ax2.transAxes, va="top", ha="left", fontsize=6.6, fontweight="bold",
+                    color=PALETTE["green"],
+                    bbox=dict(boxstyle="round,pad=0.18", fc="#DCFCE7", ec=PALETTE["green"], lw=0.7),
+                )
+        except Exception:
+            pass
     ax2.set_title("(b) Security F1 & Safety Missed-Insecure Rate", fontweight="bold")
     ax2.set_ylabel("F1-Score (%)", color="#065F46", fontweight="bold")
     ax2_r.set_ylabel("FNR_insecure (%)", color=PALETTE["crimson"], fontweight="bold")
@@ -1770,101 +1875,202 @@ def plot_fig10_ood_generalization(
     ax3.grid(True, axis="y")
     ax3.legend(loc="upper right", fontsize=7.4, framealpha=0.95)
 
-    iv_hz = df_r["Interval_Hz"].to_numpy(dtype=float)
-    b_iv = ax4.bar(x, iv_hz, width=0.50, color=bar_cols, edgecolor=PALETTE["navy"], lw=0.8)
-    id_iv = iv_hz[0] if len(iv_hz) > 0 and iv_hz[0] > 0 else 1.0
-    ax4.axhline(id_iv, color=PALETTE["navy"], lw=1.2, ls="--", label=f"ID Baseline Width ({id_iv:.3f} Hz)")
-    for bar, val in zip(b_iv, iv_hz):
-        ratio_pct = (val / id_iv - 1.0) * 100.0
-        tag = f"{val:.3f} Hz" if abs(ratio_pct) < 0.05 else f"{val:.3f} Hz\n({ratio_pct:+.1f}%)"
-        ax4.text(bar.get_x() + bar.get_width() / 2.0, val + 0.006, tag, ha="center", va="bottom", fontsize=7.0, fontweight="bold")
-    ax4.set_xticks(x)
-    ax4.set_xticklabels(short_regimes, fontsize=7.9, fontweight="bold")
-    lo_iv = max(0.0, float(np.min(iv_hz)) * 0.82)
-    ax4.set_ylim(lo_iv, float(np.max(iv_hz)) * 1.12)
-    ax4.set_title("(d) 95% Quantile/OOD Uncertainty Interval Width", fontweight="bold")
-    ax4.set_ylabel("Mean 95% Nadir PI Width (Hz)")
-    ax4.grid(True, axis="y")
-    ax4.legend(loc="lower right", fontsize=7.3, framealpha=0.95)
+    # Panel (d): Genuine Finite-Sample Split Conformal & CQR 95% Prediction Intervals
+    uc_path = tables_dir / "uncertainty_coverage.csv"
+    if uc_path.exists():
+        df_uc = pd.read_csv(uc_path)
+        reg_order = ["ID Test", "OOD-RES", "OOD-Load", "OOD-Combined", "OOD-All"]
+        methods_avail = [
+            m for m in (
+                "Split Conformal Ridge (Unweighted)",
+                "Locally-Weighted Split Conformal Ridge",
+                "Locally-Weighted Split Conformal GBDT",
+                "Conformalized Quantile Regression (GBDT CQR)",
+            )
+            if m in set(df_uc["Method"].astype(str))
+        ] or list(dict.fromkeys(df_uc["Method"].astype(str).tolist()))
+        meth_colors = [PALETTE["sky"], PALETTE["blue"], PALETTE["emerald"], PALETTE["violet"], PALETTE["orange"]]
+        n_m = max(1, len(methods_avail))
+        bw_c = min(0.21, 0.78 / n_m)
+        x_c = np.arange(len(reg_order), dtype=float)
+        max_w_c = 0.01
+        for m_idx, meth in enumerate(methods_avail):
+            sub_m = df_uc[df_uc["Method"].astype(str) == meth].set_index("Regime")
+            widths = [float(sub_m.loc[r, "Mean_Width_Hz"]) if r in sub_m.index else 0.0 for r in reg_order]
+            covs = [float(sub_m.loc[r, "Coverage_Overall"]) * 100.0 if r in sub_m.index else 0.0 for r in reg_order]
+            max_w_c = max(max_w_c, max(widths) if widths else 0.01)
+            offs = (m_idx - 0.5 * (n_m - 1)) * bw_c
+            short_m = (
+                meth.replace("Split Conformal Ridge (Unweighted)", "Unwt. Split (Ridge)")
+                .replace("Locally-Weighted Split Conformal Ridge", "Loc-Wt. Split (Ridge)")
+                .replace("Split Conformal GBDT (Unweighted)", "Unwt. Split (GBDT)")
+                .replace("Locally-Weighted Split Conformal GBDT", "Loc-Wt. Split (GBDT)")
+                .replace("Conformalized Quantile Regression (GBDT CQR)", "GBDT CQR")
+            )
+            bars_c = ax4.bar(
+                x_c + offs, widths, width=bw_c * 0.94,
+                color=meth_colors[m_idx % len(meth_colors)], edgecolor=PALETTE["navy"], lw=0.6,
+                label=short_m,
+            )
+            for bar, w_v, cov_v in zip(bars_c, widths, covs):
+                if w_v > 0:
+                    ax4.text(
+                        bar.get_x() + bar.get_width() / 2.0, w_v + max_w_c * 0.018,
+                        f"{cov_v:.0f}%", ha="center", va="bottom", fontsize=5.8, fontweight="bold",
+                        color=PALETTE["navy"], rotation=0,
+                    )
+        ax4.set_xticks(x_c)
+        ax4.set_xticklabels(short_regimes[: len(reg_order)], fontsize=7.6, fontweight="bold")
+        ax4.set_ylim(0.0, max_w_c * 1.32)
+        ax4.set_title("(d) Genuine 95% Split Conformal & CQR Width (Labels = Cov %)", fontweight="bold")
+        ax4.set_ylabel("Mean 95% Conformal Interval Width (Hz)")
+        ax4.grid(True, axis="y")
+        ax4.legend(loc="upper left", fontsize=6.4, ncol=2, framealpha=0.95)
+    else:
+        iv_hz = df_r["Interval_Hz"].to_numpy(dtype=float)
+        b_iv = ax4.bar(x, iv_hz, width=0.50, color=bar_cols, edgecolor=PALETTE["navy"], lw=0.8)
+        id_iv = iv_hz[0] if len(iv_hz) > 0 and iv_hz[0] > 0 else 1.0
+        ax4.axhline(id_iv, color=PALETTE["navy"], lw=1.2, ls="--", label=f"ID Baseline Width ({id_iv:.3f} Hz)")
+        for bar, val in zip(b_iv, iv_hz):
+            ratio_pct = (val / id_iv - 1.0) * 100.0
+            tag = f"{val:.3f} Hz" if abs(ratio_pct) < 0.05 else f"{val:.3f} Hz\n({ratio_pct:+.1f}%)"
+            ax4.text(bar.get_x() + bar.get_width() / 2.0, val + 0.004, tag, ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+        ax4.set_xticks(x)
+        ax4.set_xticklabels(short_regimes, fontsize=7.9, fontweight="bold")
+        ax4.set_ylim(0.0, float(np.max(iv_hz)) * 1.24)
+        ax4.set_title("(d) 95% Split Conformal Prediction Interval Width", fontweight="bold")
+        ax4.set_ylabel("Mean 95% Conformal PI Width (Hz)")
+        ax4.grid(True, axis="y")
+        ax4.legend(loc="lower right", fontsize=7.3, framealpha=0.95)
 
     fig.tight_layout(pad=1.15)
     return save_dual(fig, out_dir, "fig10_ood_generalization", dpi=dpi)
 
 
 # ---------------------------------------------------------------------------
-# Figure 11: Unsmoothed PMU Measurement Noise Robustness (0–50 mHz)
+# Figure 11: Matched-Noise vs. Clean-Trained Mismatch PMU Noise Study (0–20 mHz)
 # ---------------------------------------------------------------------------
 def plot_fig11_pmu_noise_robustness(
     out_dir: Path,
     tables_dir: Path,
     dpi: int = 240,
 ) -> Tuple[Path, Path]:
-    df_n = pd.read_csv(tables_dir / "measurement_noise.csv")
-    sig_mhz = df_n["noise_std_hz"].to_numpy(dtype=float) * 1000.0
+    matched_path = tables_dir / "measurement_noise_matched.csv"
+    if not matched_path.exists():
+        # Legacy fallback when matched table has not been generated yet
+        df_n = pd.read_csv(tables_dir / "measurement_noise.csv")
+        sig_mhz = df_n["noise_std_hz"].to_numpy(dtype=float) * 1000.0
+        fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.8))
+        axes[0].plot(sig_mhz, df_n["mae"].to_numpy(dtype=float) * 1000.0, "o-", color=PALETTE["blue"], lw=2.2)
+        axes[0].axvline(5.0, color=PALETTE["green"], ls="--", lw=1.4, label="IEEE C37.118 (5 mHz)")
+        axes[0].set_title("(a) Nadir MAE vs. PMU Noise", fontweight="bold")
+        axes[0].set_xlabel("PMU Noise σ_f (mHz)")
+        axes[0].set_ylabel("MAE (mHz)")
+        axes[0].grid(True)
+        axes[0].legend()
+        axes[1].plot(sig_mhz, df_n["brier_score"].to_numpy(dtype=float), "s-", color=PALETTE["violet"], lw=2.2)
+        axes[1].axvline(5.0, color=PALETTE["green"], ls="--", lw=1.4)
+        axes[1].set_title("(b) Brier Score vs. PMU Noise", fontweight="bold")
+        axes[1].set_xlabel("PMU Noise σ_f (mHz)")
+        axes[1].set_ylabel("Brier Score")
+        axes[1].grid(True)
+        fig.tight_layout(pad=1.15)
+        return save_dual(fig, out_dir, "fig11_pmu_noise_robustness", dpi=dpi)
 
-    fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.4))
+    df_m = pd.read_csv(matched_path)
+    fig, axes = plt.subplots(2, 2, figsize=(13.2, 8.0))
     ax1, ax2, ax3, ax4 = axes.ravel()
 
-    mae_v = df_n["mae"].to_numpy(dtype=float) * 1000.0
-    rmse_v = df_n["rmse"].to_numpy(dtype=float) * 1000.0
-    p95_v = df_n["p95_ae"].to_numpy(dtype=float) * 1000.0
-    ax1.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.65, label="IEEE C37.118 Nominal Band (≤ 5 mHz)")
-    ax1.plot(sig_mhz, mae_v, "o-", color=PALETTE["blue"], lw=2.2, markersize=6.0, label="Nadir MAE (mHz)")
-    ax1.plot(sig_mhz, rmse_v, "s--", color="#38BDF8", lw=1.9, markersize=5.6, label="Nadir RMSE (mHz)")
-    ax1.plot(sig_mhz, p95_v, "^:", color=PALETTE["amber"], lw=1.8, markersize=5.6, label="P95 |Error| (mHz)")
-    for sx, my in zip(sig_mhz, mae_v):
-        ax1.text(sx, my - 1.3, f"{my:.1f}", ha="center", va="top", fontsize=7.0, fontweight="bold", color=PALETTE["blue"])
-    ax1.set_ylim(0.0, float(np.max(p95_v)) * 1.18)
-    ax1.set_title("(a) Unsmoothed Nadir Error vs. PMU Frequency Noise", fontweight="bold")
-    ax1.set_xlabel("PMU Frequency Noise Std Dev σ_f (mHz)")
-    ax1.set_ylabel("Nadir Error (mHz)")
+    curve_specs = [
+        ("matched_noise", "calibrated_ridge_platt", "Ridge — Matched Noise", PALETTE["blue"], "o", "-"),
+        ("clean_mismatched", "calibrated_ridge_platt", "Ridge — Clean-Trained Mismatch", PALETTE["sky"], "o", "--"),
+        ("matched_noise", "calibrated_gb_platt", "GBDT — Matched Noise", PALETTE["emerald"], "s", "-"),
+        ("clean_mismatched", "calibrated_gb_platt", "GBDT — Clean-Trained Mismatch", PALETTE["orange"], "s", "--"),
+    ]
+
+    def _draw_c37_band(ax: plt.Axes) -> None:
+        ax.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.52, zorder=0)
+        ax.axvline(5.0, color=PALETTE["green"], lw=1.5, ls=":", zorder=2, label="IEEE C37.118 Limit (5 mHz)")
+
+    # Panel (a): ID Test MAE (mHz, Mean ± 1σ)
+    _draw_c37_band(ax1)
+    max_a = 1.0
+    for proto, mk, lbl, col, mkr, ls in curve_specs:
+        sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "ID Test")].sort_values("noise_std_mhz")
+        if sub.empty:
+            continue
+        xs = sub["noise_std_mhz"].to_numpy(dtype=float)
+        ym = sub["mae_mean_hz"].to_numpy(dtype=float) * 1000.0
+        ys = sub["mae_std_hz"].to_numpy(dtype=float) * 1000.0
+        max_a = max(max_a, float(np.max(ym + ys)))
+        ax1.errorbar(xs, ym, yerr=ys, fmt=f"{mkr}{ls}", color=col, lw=2.0, markersize=5.6, capsize=3.0, label=lbl, zorder=4)
+    ax1.set_ylim(0.0, max_a * 1.24)
+    ax1.set_title("(a) ID Test Nadir MAE: Matched vs. Clean-Mismatch (Mean ± 1σ)", fontweight="bold")
+    ax1.set_xlabel("PMU Frequency Noise σ_f (mHz)")
+    ax1.set_ylabel("Nadir MAE (mHz)")
     ax1.grid(True)
-    ax1.legend(loc="upper left", fontsize=7.2, framealpha=0.95)
+    ax1.legend(loc="upper left", fontsize=6.8, framealpha=0.95)
 
-    f1_pct = df_n["f1"].to_numpy(dtype=float) * 100.0
-    fnr_pct = df_n["fnr_insecure"].to_numpy(dtype=float) * 100.0
-    ax2_r = ax2.twinx()
-    ax2.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.65)
-    l1 = ax2.plot(sig_mhz, f1_pct, "o-", color=PALETTE["emerald"], lw=2.2, markersize=6.0, label="Security F1 (%) [Left]")
-    l2 = ax2_r.plot(sig_mhz, fnr_pct, "s--", color=PALETTE["red"], lw=2.0, markersize=5.8, label="FNR_insecure (%) [Right]")
-    ax2.set_ylim(max(85.0, float(np.min(f1_pct)) - 3.5), 100.8)
-    ax2_r.set_ylim(0.0, max(8.0, float(np.max(fnr_pct)) * 1.6))
-    ax2.set_title("(b) Security F1 & Missed-Insecure Rate Under Noise", fontweight="bold")
-    ax2.set_xlabel("PMU Frequency Noise Std Dev σ_f (mHz)")
-    ax2.set_ylabel("Security F1 (%)", color=PALETTE["emerald"], fontweight="bold")
-    ax2_r.set_ylabel("FNR_insecure (%)", color=PALETTE["red"], fontweight="bold")
+    # Panel (b): OOD-All MAE (mHz, Mean ± 1σ)
+    _draw_c37_band(ax2)
+    max_b = 1.0
+    for proto, mk, lbl, col, mkr, ls in curve_specs:
+        sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "OOD-All")].sort_values("noise_std_mhz")
+        if sub.empty:
+            continue
+        xs = sub["noise_std_mhz"].to_numpy(dtype=float)
+        ym = sub["mae_mean_hz"].to_numpy(dtype=float) * 1000.0
+        ys = sub["mae_std_hz"].to_numpy(dtype=float) * 1000.0
+        max_b = max(max_b, float(np.max(ym + ys)))
+        ax2.errorbar(xs, ym, yerr=ys, fmt=f"{mkr}{ls}", color=col, lw=2.0, markersize=5.6, capsize=3.0, label=lbl, zorder=4)
+    ax2.set_ylim(0.0, max_b * 1.24)
+    ax2.set_title("(b) OOD-All Nadir MAE: Matched vs. Clean-Mismatch (Mean ± 1σ)", fontweight="bold")
+    ax2.set_xlabel("PMU Frequency Noise σ_f (mHz)")
+    ax2.set_ylabel("Nadir MAE (mHz)")
     ax2.grid(True)
-    lns = l1 + l2
-    ax2.legend(lns, [ln.get_label() for ln in lns], loc="center right", fontsize=7.3, framealpha=0.95)
+    ax2.legend(loc="upper left", fontsize=6.8, framealpha=0.95)
 
-    ece_v = df_n["ece"].to_numpy(dtype=float)
-    brier_v = df_n["brier_score"].to_numpy(dtype=float)
-    ax3.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.65, label="IEEE C37.118 Nominal (≤ 5 mHz)")
-    ax3.plot(sig_mhz, ece_v, "o-", color=PALETTE["violet"], lw=2.2, markersize=6.0, label="Expected Calibration Error (ECE)")
-    ax3.plot(sig_mhz, brier_v, "s--", color=PALETTE["teal"], lw=2.0, markersize=5.8, label="Brier Score")
-    for idx_n, (sx, ey) in enumerate(zip(sig_mhz, ece_v)):
-        if idx_n == 0:
-            ax3.text(sx, ey - 0.0020, f"{ey:.3f}", ha="center", va="top", fontsize=7.0, fontweight="bold", color=PALETTE["violet"])
-        else:
-            ax3.text(sx, ey + 0.0014, f"{ey:.3f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=PALETTE["violet"])
-    ax3.set_ylim(0.0, max(float(np.max(ece_v)), float(np.max(brier_v))) * 1.26)
-    ax3.set_title("(c) Unsmoothed Calibration ECE & Brier vs. PMU Noise", fontweight="bold")
-    ax3.set_xlabel("PMU Frequency Noise Std Dev σ_f (mHz)")
-    ax3.set_ylabel("Calibration Metric")
+    # Panel (c): Brier Score on ID Test & OOD-All (Matched vs Mismatched)
+    _draw_c37_band(ax3)
+    max_c = 0.01
+    for proto, mk, lbl, col, mkr, ls in curve_specs:
+        sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "OOD-All")].sort_values("noise_std_mhz")
+        if sub.empty:
+            sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "ID Test")].sort_values("noise_std_mhz")
+        if sub.empty:
+            continue
+        xs = sub["noise_std_mhz"].to_numpy(dtype=float)
+        ym = sub["brier_mean"].to_numpy(dtype=float)
+        ys = sub["brier_std"].to_numpy(dtype=float)
+        max_c = max(max_c, float(np.max(ym + ys)))
+        ax3.errorbar(xs, ym, yerr=ys, fmt=f"{mkr}{ls}", color=col, lw=2.0, markersize=5.6, capsize=3.0, label=lbl, zorder=4)
+    ax3.set_ylim(0.0, max_c * 1.30)
+    ax3.set_title("(c) OOD-All Calibration Brier Score (Mean ± 1σ, 5 Trials)", fontweight="bold")
+    ax3.set_xlabel("PMU Frequency Noise σ_f (mHz)")
+    ax3.set_ylabel("Brier Score")
     ax3.grid(True)
-    ax3.legend(loc="upper left", fontsize=7.2, framealpha=0.95)
+    ax3.legend(loc="upper left", fontsize=6.8, framealpha=0.95)
 
-    mad_v = df_n["prob_stability_mad"].to_numpy(dtype=float)
-    ax4.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.65, label="IEEE C37.118 Nominal (≤ 5 mHz)")
-    ax4.plot(sig_mhz, mad_v, "D-", color=PALETTE["orange"], lw=2.2, markersize=6.0, label=r"Probability Drift MAD $|\hat{P}_{\mathrm{noisy}} - \hat{P}_{\mathrm{clean}}|$")
-    for sx, mv in zip(sig_mhz, mad_v):
-        ax4.text(sx, mv + max(0.0005, float(np.max(mad_v)) * 0.04), f"{mv:.4f}", ha="center", va="bottom", fontsize=7.1, fontweight="bold", color=PALETTE["orange"])
-    ax4.set_ylim(-0.0008, max(0.005, float(np.max(mad_v)) * 1.26))
-    ax4.set_title("(d) Predicted Probability Stability Across Noise Levels", fontweight="bold")
-    ax4.set_xlabel("PMU Frequency Noise Std Dev σ_f (mHz)")
-    ax4.set_ylabel("Mean Abs. Probability Shift")
+    # Panel (d): Security F1 (%) on OOD-All (Matched vs Mismatched)
+    _draw_c37_band(ax4)
+    min_f1 = 100.0
+    for proto, mk, lbl, col, mkr, ls in curve_specs:
+        sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "OOD-All")].sort_values("noise_std_mhz")
+        if sub.empty:
+            sub = df_m[(df_m["protocol"] == proto) & (df_m["model_key"] == mk) & (df_m["split"] == "ID Test")].sort_values("noise_std_mhz")
+        if sub.empty:
+            continue
+        xs = sub["noise_std_mhz"].to_numpy(dtype=float)
+        ym = sub["f1_mean"].to_numpy(dtype=float) * 100.0
+        ys = sub["f1_std"].to_numpy(dtype=float) * 100.0
+        min_f1 = min(min_f1, float(np.min(ym - ys)))
+        ax4.errorbar(xs, ym, yerr=ys, fmt=f"{mkr}{ls}", color=col, lw=2.0, markersize=5.6, capsize=3.0, label=lbl, zorder=4)
+    ax4.set_ylim(max(85.0, min_f1 - 2.0), 100.6)
+    ax4.set_title("(d) OOD-All Binary Security F1 (Mean ± 1σ, 5 Trials)", fontweight="bold")
+    ax4.set_xlabel("PMU Frequency Noise σ_f (mHz)")
+    ax4.set_ylabel("Security F1-Score (%)")
     ax4.grid(True)
-    ax4.legend(loc="upper left", fontsize=7.2, framealpha=0.95)
+    ax4.legend(loc="lower left", fontsize=6.8, framealpha=0.95)
 
     fig.tight_layout(pad=1.15)
     return save_dual(fig, out_dir, "fig11_pmu_noise_robustness", dpi=dpi)
@@ -1979,7 +2185,7 @@ def plot_fig12_feature_importance_and_ablation(
 
 
 # ---------------------------------------------------------------------------
-# Figure 13: 6-Stage Hardware Latency Profile & Scenario Learning Curve
+# Figure 13: 6-Stage Online Latency (% of 20 ms Frame Budget) & Learning Curve
 # ---------------------------------------------------------------------------
 def plot_fig13_latency_and_learning_curve(
     out_dir: Path,
@@ -1988,8 +2194,10 @@ def plot_fig13_latency_and_learning_curve(
 ) -> Tuple[Path, Path]:
     df_prof = pd.read_csv(tables_dir / "latency_profile.csv")
     stages_path = tables_dir / "latency_stages.csv"
+    frame_budget_ms = float(df_prof.get("nominal_pmu_frame_interval_ms", pd.Series([20.0])).iloc[0])
     if stages_path.exists():
-        df_stg = pd.read_csv(stages_path)
+        df_stg_all = pd.read_csv(stages_path)
+        df_stg = df_stg_all[~df_stg_all["Stage"].astype(str).str.startswith("Reference:")].reset_index(drop=True)
     else:
         r0 = df_prof.iloc[0]
         df_stg = pd.DataFrame([
@@ -1999,13 +2207,13 @@ def plot_fig13_latency_and_learning_curve(
             {"Stage": "4. Security Classification Inference", "Median (ms)": r0["t_clf_ms"], "P95 (ms)": r0["t_clf_ms"], "P99 (ms)": r0["t_clf_ms"]},
             {"Stage": "5. Probability Calibration & Decision", "Median (ms)": r0["t_cal_ms"], "P95 (ms)": r0["t_cal_ms"], "P99 (ms)": r0["t_cal_ms"]},
             {"Stage": "6. Total End-to-End Online Prediction", "Median (ms)": r0["t_total_ms"], "P95 (ms)": r0["t_total_p95_ms"], "P99 (ms)": r0["t_total_p99_ms"]},
-            {"Stage": "Reference: 10s Time-Domain ODE Simulation", "Median (ms)": r0["sim_time_ms"], "P95 (ms)": r0["sim_time_p95_ms"], "P99 (ms)": r0["sim_time_p95_ms"]},
         ])
 
     df_lc = pd.read_csv(tables_dir / "learning_curve.csv")
-    speedup = float(df_prof["speedup_factor"].iloc[0])
+    tot_med_ms = float(df_prof["t_total_ms"].iloc[0])
+    tot_frame_pct = 100.0 * tot_med_ms / max(1e-6, frame_budget_ms)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.8, 5.2), gridspec_kw={"width_ratios": [1.14, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.0, 5.2), gridspec_kw={"width_ratios": [1.14, 1.0]})
 
     stage_short = [
         "1. Window\nSlicing",
@@ -2014,7 +2222,6 @@ def plot_fig13_latency_and_learning_curve(
         "4. Clf.\nInference",
         "5. Prob.\nCalibration",
         "6. Total\nOnline E2E",
-        "Ref: 10-s\nODE Sim",
     ][: len(df_stg)]
 
     xs = np.arange(len(df_stg))
@@ -2027,24 +2234,32 @@ def plot_fig13_latency_and_learning_curve(
     ax1.bar(xs, p95_ms, width=ws, color="#38BDF8", edgecolor=PALETTE["navy"], lw=0.65, label="P95 Tail (ms)")
     ax1.bar(xs + ws, p99_ms, width=ws, color=PALETTE["amber"], edgecolor=PALETTE["navy"], lw=0.65, label="P99 Tail (ms)")
 
-    ax1.set_yscale("log")
-    ax1.axhline(10.0, color=PALETTE["red"], lw=1.5, ls="--", label="Sub-Frame Screening Target (10.0 ms)")
-    ax1.axhline(20.0, color=PALETTE["slate"], lw=1.2, ls=":", label="50-fps PMU Frame Interval (20.0 ms)")
+    ax1.axhline(10.0, color=PALETTE["red"], lw=1.4, ls="--", label="Sub-Frame Screening Target (10 ms / 50%)")
+    ax1.axhline(frame_budget_ms, color=PALETTE["slate"], lw=1.4, ls=":", label=f"50-fps PMU Frame Budget ({frame_budget_ms:.0f} ms / 100%)")
 
+    top_bar = max(float(np.max(p99_ms)), 6.0)
+    y_hi = max(frame_budget_ms * 1.12, top_bar * 1.35)
     for idx_s, (m_v, p99_v) in enumerate(zip(med_ms, p99_ms)):
-        top_v = max(m_v, p99_v)
-        lbl_str = f"{m_v:.2f} ms" if m_v >= 0.1 else f"{m_v:.3f} ms"
-        if m_v >= 20.0:
-            lbl_str = f"{m_v:.1f} ms"
-        ax1.text(xs[idx_s], top_v * 1.24, lbl_str, ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=PALETTE["navy"])
+        pct_v = 100.0 * m_v / max(1e-6, frame_budget_ms)
+        lbl_str = f"{m_v:.2f} ms\n({pct_v:.1f}%)" if m_v >= 0.1 else f"{m_v:.3f} ms\n({pct_v:.1f}%)"
+        ax1.text(
+            xs[idx_s], max(m_v, p99_v) + y_hi * 0.025, lbl_str,
+            ha="center", va="bottom", fontsize=6.9, fontweight="bold", color=PALETTE["navy"],
+        )
 
     ax1.set_xticks(xs)
-    ax1.set_xticklabels(stage_short, fontsize=7.8, fontweight="bold")
-    ax1.set_ylim(max(0.012, float(np.min(med_ms)) * 0.45), float(np.max(p99_ms)) * 3.0)
-    ax1.set_title(f"(a) 6-Stage Hardware Latency vs. ODE Sim ({speedup:.1f}× Speedup)", fontweight="bold")
-    ax1.set_ylabel("Execution Time per Scenario (ms, log scale)")
-    ax1.grid(True, axis="y", which="both")
-    ax1.legend(loc="upper left", fontsize=7.4, framealpha=0.95, ncol=2)
+    ax1.set_xticklabels(stage_short, fontsize=8.0, fontweight="bold")
+    ax1.set_ylim(0.0, y_hi)
+    ax1_r = ax1.twinx()
+    ax1_r.set_ylim(0.0, 100.0 * y_hi / max(1e-6, frame_budget_ms))
+    ax1_r.set_ylabel("% of 20 ms (50 fps) PMU Frame Budget", color=PALETTE["slate"], fontweight="bold")
+    ax1.set_title(
+        f"(a) 6-Stage Online Compute Latency ({tot_med_ms:.2f} ms = {tot_frame_pct:.1f}% of 20 ms Frame)",
+        fontweight="bold",
+    )
+    ax1.set_ylabel("Execution Time per Scenario (ms)")
+    ax1.grid(True, axis="y")
+    ax1.legend(loc="upper left", fontsize=6.9, framealpha=0.95, ncol=2)
 
     frac_pct = df_lc["train_fraction"].to_numpy(dtype=float) * 100.0
     n_tr_arr = df_lc["n_train_samples"].to_numpy(dtype=int)
@@ -2122,12 +2337,25 @@ def plot_fig14_statistical_and_latency_distributions(
             p_h = float(df_sr["p_holm_adjusted"].iloc[idx_r]) if "p_holm_adjusted" in df_sr.columns else float(df_sr["p_value_bootstrap"].iloc[idx_r])
             tag = f"{deltas_mhz[idx_r]:+.1f} mHz (p_Holm={p_h:.3f}{'*' if sigs[idx_r] else ''})"
             ax_reg.text(hi_mhz[idx_r] + 3.0, y_pos[idx_r], tag, va="center", ha="left", fontsize=7.1, fontweight="bold", color=cols[idx_r])
+        reg_lbl_map = {
+            "linear": "Ridge Linear",
+            "mlp": "MLP Regressor",
+            "svr": "SVR (RBF)",
+            "lgbm": "GBDT (HGB)",
+            "gbdt": "GBDT",
+            "rf": "Random Forest",
+            "dt": "Decision Tree",
+            "analytical": "Poly Swing Surrogate",
+            "physics_sfr": "Physics SFR",
+            "mean": "Constant Mean",
+        }
         ax_reg.set_yticks(y_pos)
-        ax_reg.set_yticklabels([str(b) for b in df_sr["baseline_model"]], fontsize=8.0, fontweight="bold")
+        ax_reg.set_yticklabels([reg_lbl_map.get(str(b), str(b)) for b in df_sr["baseline_model"]], fontsize=8.0, fontweight="bold")
         span_r = max(20.0, float(np.max(np.abs(np.concatenate([lo_mhz, hi_mhz])))) * 1.45)
         ax_reg.set_xlim(min(-15.0, float(np.min(lo_mhz)) - 15.0), float(np.max(hi_mhz)) + span_r * 0.55)
         n_pr = int(df_sr["n_paired"].iloc[0]) if "n_paired" in df_sr.columns and len(df_sr) else 52
-        ax_reg.set_title(f"(a) Paired Regression ΔMAE ({ref_name} − Baseline, ID N={n_pr})", fontweight="bold")
+        ref_disp = reg_lbl_map.get(ref_name, ref_name)
+        ax_reg.set_title(f"(a) Paired Regression ΔMAE ({ref_disp} − Baseline, ID N={n_pr})", fontweight="bold")
         ax_reg.set_xlabel("Paired ΔMAE in mHz (Negative = Reference Model Better; 95% Bootstrap CI)")
         ax_reg.grid(True, axis="x")
 
@@ -2161,8 +2389,19 @@ def plot_fig14_statistical_and_latency_distributions(
             p_hc = float(df_sc["p_holm_adjusted"].iloc[idx_c]) if "p_holm_adjusted" in df_sc.columns else float(df_sc["p_value_bootstrap"].iloc[idx_c])
             tag_c = f"{deltas_b[idx_c]:+.4f} (p_Holm={p_hc:.3f}{'*' if sigs_c[idx_c] else ''})"
             ax_clf.text(hi_b[idx_c] + 0.002, y_pos_c[idx_c], tag_c, va="center", ha="left", fontsize=7.0, fontweight="bold", color=cols_c[idx_c])
+        clf_lbl_map = {
+            "calibrated_gb_platt": "Cal. GBDT (Platt)",
+            "calibrated_gb_iso": "Cal. GBDT (Iso)",
+            "calibrated_ridge_platt": "Cal. Ridge (Platt)",
+            "calibrated_ridge_iso": "Cal. Ridge (Iso)",
+            "lgbm_clf": "HistGBDT (sklearn)",
+            "gbdt_clf": "Uncal. GBDT",
+            "rf_clf": "Random Forest",
+            "dt_clf": "Decision Tree",
+            "logistic_clf": "Logistic Reg.",
+        }
         ax_clf.set_yticks(y_pos_c)
-        ax_clf.set_yticklabels([str(b) for b in df_sc["baseline_model"]], fontsize=8.0, fontweight="bold")
+        ax_clf.set_yticklabels([clf_lbl_map.get(str(b), str(b)) for b in df_sc["baseline_model"]], fontsize=8.0, fontweight="bold")
         ax_clf.set_xlim(min(-0.04, float(np.min(lo_b)) - 0.01), max(0.04, float(np.max(hi_b)) + 0.055))
         n_pc = int(df_sc["n_paired"].iloc[0]) if "n_paired" in df_sc.columns and len(df_sc) else 52
         ax_clf.set_title(f"(b) Paired Brier Difference (Platt − Baseline, ID N={n_pc})", fontweight="bold")
@@ -2224,8 +2463,483 @@ def plot_fig14_statistical_and_latency_distributions(
     return save_dual(fig, out_dir, "fig14_statistical_and_latency_distributions", dpi=dpi)
 
 
+# ---------------------------------------------------------------------------
+# Figure 15: Reserve-Adequacy Sweep (Regime Crossover & Saturation Stress)
+# ---------------------------------------------------------------------------
+def plot_fig15_reserve_adequacy_sweep(
+    out_dir: Path,
+    tables_dir: Path,
+    dpi: int = 240,
+) -> Tuple[Path, Path]:
+    sweep_path = tables_dir / "reserve_adequacy_sweep.csv"
+    if not sweep_path.exists():
+        raise FileNotFoundError(
+            f"Missing {sweep_path}; run scripts/run_reserve_study.py before generating fig15."
+        )
+    df_sw = pd.read_csv(sweep_path)
+    x = np.arange(len(df_sw), dtype=float)
+    raw_labels = [str(v) for v in df_sw["Reserve_Margin"]]
+    pretty_map = {
+        "10%": "10%\n(Deficit)",
+        "15%": "15%\n(Borderline)",
+        "20%": "20%\n(Design Pt.)",
+        "Unlimited": "Unlimited\n(No Cap)",
+    }
+    x_labels = [pretty_map.get(lbl, lbl) for lbl in raw_labels]
+
+    # Locate N-1 minimum reserve (16.1%) between 15% (idx 1) and 20% (idx 2)
+    x_n1 = 1.22 if len(df_sw) >= 3 and raw_labels[1] == "15%" and raw_labels[2] == "20%" else None
+    x_design = raw_labels.index("20%") if "20%" in raw_labels else None
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.6, 5.4), gridspec_kw={"width_ratios": [1.08, 1.0]})
+
+    # Panel (a): Nadir MAE (Hz) vs Reserve Margin — ID solid, OOD-All dashed
+    model_specs = [
+        ("Ridge", "Ridge_ID_MAE_Hz", "Ridge_OOD_MAE_Hz", PALETTE["blue"], "o"),
+        ("GBDT", "GBDT_ID_MAE_Hz", "GBDT_OOD_MAE_Hz", PALETTE["emerald"], "s"),
+        ("Random Forest", "RF_ID_MAE_Hz", "RF_OOD_MAE_Hz", PALETTE["violet"], "^"),
+        ("Physics SFR", "Physics_SFR_ID_MAE_Hz", "Physics_SFR_OOD_MAE_Hz", PALETTE["amber"], "D"),
+    ]
+
+    if x_design is not None:
+        ax1.axvspan(x_design - 0.24, x_design + 0.24, color="#DCFCE7", alpha=0.55, zorder=0)
+    if x_n1 is not None:
+        ax1.axvline(x_n1, color=PALETTE["red"], lw=1.4, ls=":", zorder=2)
+        ax1.text(
+            x_n1 + 0.04, 0.96, "N-1 Min. Reserve\n(16.1%)",
+            transform=ax1.get_xaxis_transform(),
+            va="top", ha="left", fontsize=7.2, fontweight="bold", color=PALETTE["crimson"],
+            bbox=dict(boxstyle="round,pad=0.18", fc="#FEF2F2", ec=PALETTE["red"], lw=0.7),
+        )
+
+    all_maes: List[float] = []
+    for name, id_col, ood_col, col, mk in model_specs:
+        y_id = df_sw[id_col].to_numpy(dtype=float)
+        y_ood = df_sw[ood_col].to_numpy(dtype=float)
+        all_maes.extend(y_id.tolist())
+        all_maes.extend(y_ood.tolist())
+        ax1.plot(
+            x, y_id, linestyle="-", marker=mk, color=col, lw=2.2, markersize=6.4,
+            label=f"{name} (ID Test)", zorder=4,
+        )
+        ax1.plot(
+            x, y_ood, linestyle="--", marker=mk, color=col, lw=1.7, markersize=5.6,
+            markerfacecolor="white", markeredgewidth=1.4, alpha=0.88,
+            label=f"{name} (OOD-All)", zorder=3,
+        )
+
+    # Annotate key 10% vs 20% crossover values cleanly
+    if len(df_sw) >= 3:
+        r10_id = float(df_sw["Ridge_ID_MAE_Hz"].iloc[0])
+        g10_id = float(df_sw["GBDT_ID_MAE_Hz"].iloc[0])
+        r20_id = float(df_sw["Ridge_ID_MAE_Hz"].iloc[2])
+        g20_id = float(df_sw["GBDT_ID_MAE_Hz"].iloc[2])
+        ax1.annotate(
+            f"10% Saturation:\nRidge {r10_id:.4f} vs GBDT {g10_id:.4f} Hz",
+            xy=(0.0, r10_id),
+            xytext=(0.05, max(all_maes) * 1.55),
+            fontsize=6.9, fontweight="bold", color=PALETTE["navy"],
+            bbox=dict(boxstyle="round,pad=0.20", fc="#FFFBEB", ec=PALETTE["amber"], lw=0.8),
+            arrowprops=dict(arrowstyle="->", color=PALETTE["blue"], lw=1.0, connectionstyle="arc3,rad=0.18"),
+            zorder=6,
+        )
+        ax1.annotate(
+            f"20% Design:\nRidge {r20_id:.4f} vs GBDT {g20_id:.4f} Hz",
+            xy=(2.0, r20_id),
+            xytext=(1.65, max(min(all_maes) * 0.52, r20_id * 0.42)),
+            fontsize=6.9, fontweight="bold", color=PALETTE["navy"],
+            bbox=dict(boxstyle="round,pad=0.20", fc="#EFF6FF", ec=PALETTE["blue"], lw=0.8),
+            arrowprops=dict(arrowstyle="->", color=PALETTE["blue"], lw=1.0),
+            zorder=6,
+        )
+
+    ax1.set_yscale("log")
+    lo_y = max(1e-3, min(all_maes) * 0.40)
+    hi_y = max(all_maes) * 3.1
+    ax1.set_ylim(lo_y, hi_y)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(x_labels, fontsize=8.3, fontweight="bold")
+    ax1.set_title("(a) Nadir MAE vs. Spinning-Reserve Margin (Regime Crossover)", fontweight="bold")
+    ax1.set_xlabel("Primary Spinning-Reserve Headroom Margin")
+    ax1.set_ylabel("Frequency Nadir MAE (Hz, log scale)")
+    ax1.grid(True, which="both", axis="y")
+    ax1.grid(True, axis="x")
+    ax1.legend(loc="lower left", fontsize=6.6, ncol=2, framealpha=0.95)
+
+    # Panel (b): Worst-case Nadir (Hz) & Saturated / Non-Arresting Scenario Counts
+    sat_cnt = df_sw["Saturated_Scenarios"].to_numpy(dtype=int)
+    non_arr = df_sw["Non_Arresting_Count"].to_numpy(dtype=int)
+    low_nadir = df_sw["Lowest_Nadir_Hz"].to_numpy(dtype=float)
+
+    if x_design is not None:
+        ax2.axvspan(x_design - 0.34, x_design + 0.34, color="#DCFCE7", alpha=0.55, zorder=0)
+    if x_n1 is not None:
+        ax2.axvline(x_n1, color=PALETTE["red"], lw=1.4, ls=":", zorder=2)
+
+    bw = 0.28
+    b_sat = ax2.bar(
+        x - bw / 2, sat_cnt, width=bw, color="#F59E0B", edgecolor=PALETTE["navy"], lw=0.75,
+        label="Saturated Scenarios (out of 750) [Left]", zorder=3,
+    )
+    b_na = ax2.bar(
+        x + bw / 2, non_arr, width=bw, color=PALETTE["red"], edgecolor=PALETTE["navy"], lw=0.75,
+        label="Non-Arresting (t_nadir ≥ 9.95 s) [Left]", zorder=3,
+    )
+    max_cnt = max(10, int(np.max(sat_cnt)))
+    for bar in b_sat:
+        hv = int(round(bar.get_height()))
+        if hv > 0:
+            ax2.text(
+                bar.get_x() + bar.get_width() / 2.0, hv + max_cnt * 0.02, f"{hv}",
+                ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#92400E",
+            )
+    for bar in b_na:
+        hv = int(round(bar.get_height()))
+        if hv > 0:
+            ax2.text(
+                bar.get_x() + bar.get_width() / 2.0, hv + max_cnt * 0.02, f"{hv}",
+                ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=PALETTE["crimson"],
+            )
+
+    ax2_r = ax2.twinx()
+    l_nad = ax2_r.plot(
+        x, low_nadir, "o-", color=PALETTE["navy"], lw=2.3, markersize=6.8,
+        markerfacecolor="#38BDF8", markeredgecolor=PALETTE["navy"], markeredgewidth=1.4,
+        label="Worst-Case System Nadir (Hz) [Right]", zorder=5,
+    )
+    for xi, nv in zip(x, low_nadir):
+        offset_y = 0.14 if xi < 2 else -0.26
+        va_align = "bottom" if offset_y > 0 else "top"
+        ax2_r.text(
+            xi, nv + offset_y, f"{nv:.2f} Hz",
+            ha="center", va=va_align, fontsize=7.4, fontweight="bold", color=PALETTE["navy"],
+            bbox=dict(boxstyle="round,pad=0.14", fc="white", ec=PALETTE["sky"], lw=0.6, alpha=0.92),
+            zorder=6,
+        )
+
+    if x_n1 is not None:
+        ax2.text(
+            x_n1 + 0.04, 0.96, "N-1 Min. (16.1%)\n1,000 / 6,192.8 MW",
+            transform=ax2.get_xaxis_transform(),
+            va="top", ha="left", fontsize=7.0, fontweight="bold", color=PALETTE["crimson"],
+            bbox=dict(boxstyle="round,pad=0.18", fc="#FEF2F2", ec=PALETTE["red"], lw=0.7),
+            zorder=6,
+        )
+    if x_design is not None:
+        ax2.text(
+            x_design, 0.56, "20% Design Point\n(0 Non-Arresting)",
+            transform=ax2.get_xaxis_transform(),
+            va="center", ha="center", fontsize=7.0, fontweight="bold", color=PALETTE["green"],
+            bbox=dict(boxstyle="round,pad=0.18", fc="#ECFDF5", ec=PALETTE["green"], lw=0.75),
+            zorder=6,
+        )
+
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(x_labels, fontsize=8.3, fontweight="bold")
+    ax2.set_ylim(0, max_cnt * 1.32)
+    ax2_r.set_ylim(min(44.8, float(np.min(low_nadir)) - 0.55), max(49.2, float(np.max(low_nadir)) + 0.65))
+    ax2.set_title("(b) Governor Saturation, Non-Arresting Events & Worst-Case Nadir", fontweight="bold")
+    ax2.set_xlabel("Primary Spinning-Reserve Headroom Margin")
+    ax2.set_ylabel("Scenario Count (out of 750)", color="#92400E", fontweight="bold")
+    ax2_r.set_ylabel("Lowest System Frequency Nadir (Hz)", color=PALETTE["navy"], fontweight="bold")
+    ax2.grid(True, axis="y")
+
+    h_left = [
+        Patch(facecolor="#F59E0B", edgecolor=PALETTE["navy"], label="Saturated Scenarios [Left]"),
+        Patch(facecolor=PALETTE["red"], edgecolor=PALETTE["navy"], label="Non-Arresting Scenarios [Left]"),
+    ]
+    ax2.legend(handles=h_left + l_nad, loc="lower right", fontsize=6.9, framealpha=0.95)
+
+    fig.tight_layout(pad=1.15)
+    return save_dual(fig, out_dir, "fig15_reserve_adequacy_sweep", dpi=dpi)
+
+
+# ---------------------------------------------------------------------------
+# Figure 16: Grouped Cross-Validation Generalization (LOGO, LOLO, LORO)
+# ---------------------------------------------------------------------------
+def plot_fig16_grouped_cv_generalization(
+    out_dir: Path,
+    tables_dir: Path,
+    dpi: int = 240,
+) -> Tuple[Path, Path]:
+    sum_path = tables_dir / "grouped_cv_summary.csv"
+    folds_path = tables_dir / "grouped_cv_folds.csv"
+    if not sum_path.exists():
+        raise FileNotFoundError(f"Missing {sum_path}; run scripts/evaluate_all.py first.")
+    df_sum = pd.read_csv(sum_path)
+    df_folds = pd.read_csv(folds_path) if folds_path.exists() else pd.DataFrame()
+
+    fig, (ax1, ax2, ax3) = plt.subplots(
+        1, 3, figsize=(16.6, 5.4), gridspec_kw={"width_ratios": [1.22, 1.05, 1.02]}
+    )
+
+    # Panel (a): Regression Fold-Mean MAE (mHz) ± 95% t-CI + Worst-Fold Diamonds across LOGO, LOLO, LORO
+    df_reg = df_sum[df_sum["task"] == "regression"].copy()
+    reg_order = [
+        ("linear", "Ridge"),
+        ("analytical", "Poly Swing"),
+        ("mlp", "MLP"),
+        ("gbdt", "GBDT"),
+        ("lgbm", "GBDT (HGB)"),
+        ("rf", "RF"),
+        ("svr", "SVR"),
+        ("dt", "DT"),
+        ("physics_sfr", "Physics SFR"),
+    ]
+    present_reg = [(k, lbl) for k, lbl in reg_order if k in set(df_reg["model_key"])]
+    schemes = ["LOGO", "LOLO", "LORO"]
+    scheme_cols = {"LOGO": PALETTE["blue"], "LOLO": PALETTE["emerald"], "LORO": PALETTE["orange"]}
+
+    x_r = np.arange(len(present_reg), dtype=float)
+    bw = 0.25
+    max_y1 = 1.0
+    for s_idx, sch in enumerate(schemes):
+        sub_s = df_reg[df_reg["scheme"] == sch].set_index("model_key")
+        means, lo_err, hi_err, worsts = [], [], [], []
+        for k, _ in present_reg:
+            if k in sub_s.index:
+                r = sub_s.loc[k]
+                m_v = float(r["fold_mae_mean_hz"]) * 1000.0
+                lo_v = max(0.0, m_v - float(r["fold_mae_ci95_low_hz"]) * 1000.0)
+                hi_v = max(0.0, float(r["fold_mae_ci95_high_hz"]) * 1000.0 - m_v)
+                w_v = float(r["worst_fold_mae_hz"]) * 1000.0
+            else:
+                m_v, lo_v, hi_v, w_v = 0.0, 0.0, 0.0, 0.0
+            means.append(m_v)
+            lo_err.append(lo_v)
+            hi_err.append(hi_v)
+            worsts.append(w_v)
+        max_y1 = max(max_y1, max(worsts) if worsts else 1.0)
+        offs = (s_idx - 1.0) * bw
+        ax1.bar(
+            x_r + offs, means, width=bw * 0.92, color=scheme_cols[sch],
+            edgecolor=PALETTE["navy"], lw=0.6, alpha=0.88, label=f"{sch} Mean ± 95% t-CI",
+        )
+        ax1.errorbar(
+            x_r + offs, means, yerr=[lo_err, hi_err],
+            fmt="none", ecolor=PALETTE["navy"], elinewidth=1.0, capsize=2.2, zorder=5,
+        )
+        ax1.scatter(
+            x_r + offs, worsts, marker="D", s=20, color="white",
+            edgecolors=scheme_cols[sch], linewidths=1.2, zorder=6,
+            label="Worst-Fold MAE" if s_idx == 0 else None,
+        )
+
+    ax1.set_yscale("log")
+    ax1.set_xticks(x_r)
+    ax1.set_xticklabels([lbl for _, lbl in present_reg], rotation=26, ha="right", fontsize=7.6, fontweight="bold")
+    ax1.set_ylim(1.0, max_y1 * 2.4)
+    ax1.set_title("(a) Grouped CV Regression MAE (LOGO / LOLO / LORO)", fontweight="bold")
+    ax1.set_ylabel("Nadir MAE (mHz, log scale)")
+    ax1.grid(True, axis="y", which="both")
+    ax1.legend(loc="upper left", fontsize=6.6, ncol=2, framealpha=0.95)
+
+    # Panel (b): Per-Generator 10-Fold LOGO MAE across Buses 30..39
+    if not df_folds.empty:
+        df_logo_f = df_folds[(df_folds["scheme"] == "LOGO") & (df_folds["task"] == "regression")].copy()
+        gen_folds = sorted(
+            df_logo_f["fold_id"].unique().tolist(),
+            key=lambda s: int(s.split("_")[1]) if "_" in s and s.split("_")[1].isdigit() else 0,
+        )
+        xg = np.arange(len(gen_folds), dtype=float)
+        bus_models = [
+            ("linear", "Ridge", PALETTE["blue"], "o", "-"),
+            ("mlp", "MLP", PALETTE["violet"], "^", "-."),
+            ("gbdt", "GBDT", PALETTE["emerald"], "s", "-"),
+            ("lgbm", "GBDT (HGB)", PALETTE["orange"], "D", "--"),
+        ]
+        max_b = 1.0
+        for mk, mlbl, mcol, mmk, mls in bus_models:
+            sub_m = df_logo_f[df_logo_f["model_key"] == mk].set_index("fold_id")
+            if sub_m.empty:
+                continue
+            ys_g = [float(sub_m.loc[g, "mae_hz"]) * 1000.0 if g in sub_m.index else 0.0 for g in gen_folds]
+            max_b = max(max_b, max(ys_g))
+            ax2.plot(xg, ys_g, marker=mmk, ls=mls, color=mcol, lw=1.9, markersize=5.4, label=mlbl)
+        ax2.set_xticks(xg)
+        ax2.set_xticklabels([g.replace("gen_", "G") for g in gen_folds], fontsize=7.8, fontweight="bold")
+        ax2.set_ylim(0.0, max_b * 1.25)
+        ax2.set_title("(b) 10-Fold LOGO MAE by Held-Out Generator Bus", fontweight="bold")
+        ax2.set_xlabel("Held-Out Generator Bus (27 Scenarios / Fold)")
+        ax2.set_ylabel("Fold Nadir MAE (mHz)")
+        ax2.grid(True)
+        ax2.legend(loc="upper left", fontsize=7.0, framealpha=0.95)
+
+    # Panel (c): Grouped CV Classification Pooled Brier & Total Missed Insecure
+    df_clf = df_sum[df_sum["task"] == "classification"].copy()
+    clf_order = [
+        ("calibrated_ridge_platt", "Cal. Ridge\n(Platt)"),
+        ("calibrated_ridge_iso", "Cal. Ridge\n(Iso)"),
+        ("calibrated_gb_platt", "Cal. GBDT\n(Platt)"),
+        ("calibrated_gb_iso", "Cal. GBDT\n(Iso)"),
+        ("logistic_clf", "Logistic"),
+        ("rf_clf", "RF Clf."),
+        ("lgbm_clf", "HistGBDT"),
+    ]
+    present_clf = [(k, lbl) for k, lbl in clf_order if k in set(df_clf["model_key"])]
+    xc = np.arange(len(present_clf), dtype=float)
+    max_c = 0.01
+    for s_idx, sch in enumerate(schemes):
+        sub_c = df_clf[df_clf["scheme"] == sch].set_index("model_key")
+        briers, missed = [], []
+        for k, _ in present_clf:
+            if k in sub_c.index:
+                briers.append(float(sub_c.loc[k, "pooled_brier"]))
+                missed.append(int(round(float(sub_c.loc[k, "total_missed_insecure"]))))
+            else:
+                briers.append(0.0)
+                missed.append(0)
+        max_c = max(max_c, max(briers) if briers else 0.01)
+        offs = (s_idx - 1.0) * bw
+        bars_c = ax3.bar(
+            xc + offs, briers, width=bw * 0.92, color=scheme_cols[sch],
+            edgecolor=PALETTE["navy"], lw=0.6, alpha=0.88, label=f"{sch} Pooled Brier",
+        )
+        for bar, miss_n in zip(bars_c, missed):
+            hv = bar.get_height()
+            if hv > 0.0:
+                ax3.text(
+                    bar.get_x() + bar.get_width() / 2.0, hv + max_c * 0.02,
+                    f"{miss_n}", ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=PALETTE["crimson"],
+                )
+    ax3.set_xticks(xc)
+    ax3.set_xticklabels([lbl for _, lbl in present_clf], rotation=22, ha="right", fontsize=7.2, fontweight="bold")
+    ax3.set_ylim(0.0, max_c * 1.32)
+    ax3.set_title("(c) Grouped CV Classification Brier (Red = Missed / 270)", fontweight="bold")
+    ax3.set_ylabel("Pooled Brier Score")
+    ax3.grid(True, axis="y")
+    ax3.legend(loc="upper left", fontsize=6.7, framealpha=0.95)
+
+    fig.tight_layout(pad=1.15)
+    return save_dual(fig, out_dir, "fig16_grouped_cv_generalization", dpi=dpi)
+
+
+# ---------------------------------------------------------------------------
+# Figure 17: Detection-Delay Sweep (0–200 ms) & Pre-Event 1 s Baseline
+# ---------------------------------------------------------------------------
+def plot_fig17_detection_delay_sweep(
+    out_dir: Path,
+    tables_dir: Path,
+    dpi: int = 240,
+) -> Tuple[Path, Path]:
+    delay_path = tables_dir / "detection_delay_sweep.csv"
+    if not delay_path.exists():
+        raise FileNotFoundError(f"Missing {delay_path}; run scripts/evaluate_all.py first.")
+    df_d = pd.read_csv(delay_path)
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.2, 5.1))
+
+    # Panel (a): Clean (0 mHz) Nadir MAE vs Detection Delay — Nominal 50 Hz vs Pre-Event 1 s Baseline
+    specs_a = [
+        ("calibrated_ridge_platt", "nominal_50hz", 0.0, "Ridge — Nom. 50 Hz", PALETTE["blue"], "o", "-"),
+        ("calibrated_ridge_platt", "pre_event_1s", 0.0, "Ridge — Pre-Event 1s", PALETTE["sky"], "o", "--"),
+        ("calibrated_gb_platt", "nominal_50hz", 0.0, "GBDT — Nom. 50 Hz", PALETTE["emerald"], "s", "-"),
+        ("calibrated_gb_platt", "pre_event_1s", 0.0, "GBDT — Pre-Event 1s", PALETTE["orange"], "s", "--"),
+    ]
+    max_a = 1.0
+    for mk, bmode, n_mhz, lbl, col, mkr, ls in specs_a:
+        sub = df_d[
+            (df_d["model_key"] == mk)
+            & (df_d["baseline_mode"] == bmode)
+            & (np.isclose(df_d["noise_std_mhz"], n_mhz))
+        ].sort_values("delay_ms")
+        if sub.empty:
+            continue
+        xs = sub["delay_ms"].to_numpy(dtype=float)
+        id_m = sub["id_mae_hz"].to_numpy(dtype=float) * 1000.0
+        ood_m = sub["ood_mae_hz"].to_numpy(dtype=float) * 1000.0
+        max_a = max(max_a, float(np.max(id_m)), float(np.max(ood_m)))
+        ax1.plot(xs, id_m, marker=mkr, ls=ls, color=col, lw=2.1, markersize=5.4, label=f"{lbl} [ID]")
+        ax1.plot(xs, ood_m, marker=mkr, ls=":", color=col, lw=1.4, markersize=4.2, alpha=0.72, label=f"{lbl} [OOD]" if bmode == "nominal_50hz" else None)
+
+    ax1.set_ylim(0.0, max_a * 1.26)
+    ax1.set_title("(a) Clean MAE: Nom. 50 Hz vs. Pre-Event 1s (Solid=ID, Dot=OOD)", fontweight="bold", fontsize=9.6)
+    ax1.set_xlabel("Event Detection Delay After Trip (ms)")
+    ax1.set_ylabel("Nadir MAE (mHz)")
+    ax1.grid(True)
+    ax1.legend(loc="upper left", fontsize=6.4, framealpha=0.95)
+
+    # Panel (b): OOD-All Brier Score & Security F1 (%) vs Detection Delay under 5 mHz Noise
+    ax2_r = ax2.twinx()
+    max_b = 0.01
+    min_f1 = 100.0
+    lns_b = []
+    for mk, bmode, lbl, col, mkr, ls in (
+        ("calibrated_ridge_platt", "nominal_50hz", "Ridge Nom.", PALETTE["blue"], "o", "-"),
+        ("calibrated_ridge_platt", "pre_event_1s", "Ridge Pre-1s", PALETTE["sky"], "o", "--"),
+        ("calibrated_gb_platt", "nominal_50hz", "GBDT Nom.", PALETTE["emerald"], "s", "-"),
+        ("calibrated_gb_platt", "pre_event_1s", "GBDT Pre-1s", PALETTE["orange"], "s", "--"),
+    ):
+        sub = df_d[
+            (df_d["model_key"] == mk)
+            & (df_d["baseline_mode"] == bmode)
+            & (np.isclose(df_d["noise_std_mhz"], 5.0))
+        ].sort_values("delay_ms")
+        if sub.empty:
+            continue
+        xs = sub["delay_ms"].to_numpy(dtype=float)
+        br = sub["ood_brier"].to_numpy(dtype=float)
+        f1p = sub["ood_f1"].to_numpy(dtype=float) * 100.0
+        max_b = max(max_b, float(np.max(br)))
+        min_f1 = min(min_f1, float(np.min(f1p)))
+        l_b = ax2.plot(xs, br, marker=mkr, ls=ls, color=col, lw=2.0, markersize=5.2, label=f"{lbl} Brier [L]")
+        lns_b.extend(l_b)
+        if bmode == "pre_event_1s":
+            l_f = ax2_r.plot(xs, f1p, marker="^", ls=":", color=col, lw=1.6, markersize=4.8, label=f"{lbl.split(' ')[0]} Pre-1s F1 [R]")
+            lns_b.extend(l_f)
+
+    ax2.set_ylim(0.0, max_b * 1.50)
+    ax2_r.set_ylim(min(78.0, min_f1 - 3.0), 107.5)
+    ax2.set_title("(b) OOD-All Brier & F1 vs. Delay (C37.118 5 mHz, 5 Trials)", fontweight="bold", fontsize=9.6)
+    ax2.set_xlabel("Event Detection Delay After Trip (ms)")
+    ax2.set_ylabel("OOD-All Brier Score", color=PALETTE["navy"], fontweight="bold")
+    ax2_r.set_ylabel("OOD-All Security F1 (%)", color=PALETTE["teal"], fontweight="bold")
+    ax2.grid(True)
+    ax2.legend(lns_b, [ln.get_label() for ln in lns_b], loc="upper center", ncol=2, fontsize=6.1, framealpha=0.95)
+
+    # Panel (c): Remaining Pre-Nadir Warning Lead Time vs Detection Delay
+    sub_lt = df_d[
+        (df_d["model_key"] == "calibrated_ridge_platt")
+        & (df_d["baseline_mode"] == "nominal_50hz")
+        & (np.isclose(df_d["noise_std_mhz"], 0.0))
+    ].sort_values("delay_ms")
+    if not sub_lt.empty:
+        xs = sub_lt["delay_ms"].to_numpy(dtype=float)
+        id_min = sub_lt["id_lead_time_min_s"].to_numpy(dtype=float)
+        id_med = sub_lt["id_lead_time_median_s"].to_numpy(dtype=float)
+        id_mean = sub_lt["id_lead_time_mean_s"].to_numpy(dtype=float)
+        ood_min = sub_lt["ood_lead_time_min_s"].to_numpy(dtype=float)
+        ood_med = sub_lt["ood_lead_time_median_s"].to_numpy(dtype=float)
+        id_excl = int(sub_lt["id_causal_exclusions"].max())
+        ood_excl = int(sub_lt["ood_causal_exclusions"].max())
+
+        ax3.fill_between(xs, id_min, id_mean, color="#BBF7D0", alpha=0.55, label="ID [Min, Mean] Lead Time")
+        ax3.plot(xs, id_mean, "o-", color=PALETTE["green"], lw=2.2, markersize=5.6, label="ID Mean Lead Time (s)")
+        ax3.plot(xs, id_med, "s--", color="#047857", lw=1.7, markersize=5.0, label="ID Median Lead Time (s)")
+        ax3.plot(xs, id_min, "v:", color=PALETTE["blue"], lw=1.8, markersize=5.4, label="ID Min Lead Time (s)")
+        ax3.plot(xs, ood_min, "d-", color=PALETTE["red"], lw=1.8, markersize=5.2, label="OOD-All Min Lead Time (s)")
+        ax3.plot(xs, ood_med, "^--", color=PALETTE["orange"], lw=1.6, markersize=4.8, label="OOD-All Median Lead Time (s)")
+        ax3.axhline(0.0, color=PALETTE["crimson"], lw=1.2, ls="--")
+        ax3.text(
+            0.03, 0.05,
+            f"Max Exclusions @ 200 ms: ID={id_excl}, OOD={ood_excl}\nMin Lead @ 200 ms: ID={id_min[-1]:.2f}s, OOD={ood_min[-1]:.2f}s",
+            transform=ax3.transAxes, va="bottom", ha="left", fontsize=6.9, fontweight="bold",
+            color=PALETTE["navy"],
+            bbox=dict(boxstyle="round,pad=0.20", fc="#EFF6FF", ec=PALETTE["blue"], lw=0.75),
+        )
+        ax3.set_ylim(-0.08, max(float(np.max(id_mean)), float(np.max(ood_med))) + 0.35)
+    ax3.set_title("(c) Remaining Lead Time t_nadir − (t_0 + delay + 1.0 s)", fontweight="bold")
+    ax3.set_xlabel("Event Detection Delay After Trip (ms)")
+    ax3.set_ylabel("Remaining Warning Lead Time (s)")
+    ax3.grid(True)
+    ax3.legend(loc="upper right", fontsize=6.5, framealpha=0.95)
+
+    fig.tight_layout(pad=1.15)
+    return save_dual(fig, out_dir, "fig17_detection_delay_sweep", dpi=dpi)
+
+
 def parse_args(args=None):
-    parser = argparse.ArgumentParser(description="Generate all 14 publication figures (PNG + PDF)")
+    parser = argparse.ArgumentParser(description="Generate all 17 publication figures (PNG + PDF)")
     parser.add_argument("--output-dir", type=str, default="results/figures", help="Output directory for figures")
     parser.add_argument("--raw-dir", "--data-dir", dest="raw_dir", type=str, default="data/raw", help="Observable PMU .npz directory")
     parser.add_argument("--raw-sim-dir", type=str, default="data/raw_sim", help="Internal ODE simulator .npz directory")
@@ -2268,6 +2982,9 @@ def main(args=None) -> int:
         plot_fig12_feature_importance_and_ablation(out_dir, tables_dir, dpi=dpi),
         plot_fig13_latency_and_learning_curve(out_dir, tables_dir, dpi=dpi),
         plot_fig14_statistical_and_latency_distributions(out_dir, tables_dir, dpi=dpi),
+        plot_fig15_reserve_adequacy_sweep(out_dir, tables_dir, dpi=dpi),
+        plot_fig16_grouped_cv_generalization(out_dir, tables_dir, dpi=dpi),
+        plot_fig17_detection_delay_sweep(out_dir, tables_dir, dpi=dpi),
     ]
 
     print(f"Exported {len(exported)} PNG + {len(exported)} PDF figures ({2 * len(exported)} files) to {out_dir}")
