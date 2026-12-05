@@ -25,13 +25,6 @@ from sklearn.utils.class_weight import compute_sample_weight
 
 from pmu_fsa.models.regressors import LinearNadirRegressor
 
-try:
-    from lightgbm import LGBMClassifier as _LGBMClassifier
-    _HAS_LIGHTGBM = True
-except (ImportError, OSError):
-    _LGBMClassifier = None
-    _HAS_LIGHTGBM = False
-
 
 DEFAULT_THRESHOLD_SWEEP: List[float] = [0.3, 0.5, 0.6, 0.7, 0.8, 0.9]
 
@@ -409,7 +402,9 @@ class BinarySecurityClassifier(BaseSecurityClassifier):
                 "decision_tree": DecisionTreeSecurityClassifier(threshold=eff_thresh),
                 "random_forest": RandomForestSecurityClassifier(threshold=eff_thresh),
                 "gradient_boosting": GradientBoostingSecurityClassifier(threshold=eff_thresh),
-                "lightgbm": LightGBMSecurityClassifier(threshold=eff_thresh),
+                "hist_gbdt": HistGradientBoostingSecurityClassifier(threshold=eff_thresh),
+                "hgb": HistGradientBoostingSecurityClassifier(threshold=eff_thresh),
+                "lightgbm": HistGradientBoostingSecurityClassifier(threshold=eff_thresh),
             }
             if self.backend not in backend_map:
                 raise ValueError(f"Unknown backend: '{self.backend}'")
@@ -625,8 +620,13 @@ class GradientBoostingSecurityClassifier(BaseSecurityClassifier):
         self.model_.fit(X, y, sample_weight=sample_weight)
 
 
-class LightGBMSecurityClassifier(BaseSecurityClassifier):
-    """Leaf-wise histogram gradient boosting security classifier (LightGBM / HistGBDT)."""
+class HistGradientBoostingSecurityClassifier(BaseSecurityClassifier):
+    """Histogram-based gradient boosting security classifier backed deterministically by scikit-learn.
+
+    Uses ``sklearn.ensemble.HistGradientBoostingClassifier`` exclusively (avoiding the
+    broken/unportable ``lightgbm`` OpenMP shared-library dependency on macOS). Exported
+    also under the backward-compatible alias ``LightGBMSecurityClassifier``.
+    """
 
     def __init__(
         self,
@@ -653,8 +653,8 @@ class LightGBMSecurityClassifier(BaseSecurityClassifier):
         self.min_child_samples = int(min_child_samples)
         self.reg_lambda = float(reg_lambda)
         self.random_state = random_state
-        self.model_name = "lightgbm_security"
-        self.backend_: str = "lightgbm" if _HAS_LIGHTGBM else "sklearn_hist_gbdt"
+        self.model_name = "hist_gradient_boosting_security"
+        self.backend_: str = "sklearn_hist_gbdt"
 
     def _fit_underlying_model(
         self,
@@ -666,32 +666,21 @@ class LightGBMSecurityClassifier(BaseSecurityClassifier):
         if self.class_weight == "balanced" and sample_weight is None:
             sample_weight = compute_sample_weight("balanced", y)
 
-        if _HAS_LIGHTGBM and _LGBMClassifier is not None:
-            self.backend_ = "lightgbm"
-            self.model_ = _LGBMClassifier(
-                n_estimators=self.n_estimators,
-                learning_rate=self.learning_rate,
-                num_leaves=max(2, self.num_leaves),
-                max_depth=-1 if self.max_depth is None else int(self.max_depth),
-                min_child_samples=eff_min_samples,
-                reg_lambda=self.reg_lambda,
-                random_state=self.random_state,
-                n_jobs=1,
-                verbose=-1,
-            )
-            self.model_.fit(X, y, sample_weight=sample_weight)
-        else:
-            self.backend_ = "sklearn_hist_gbdt"
-            self.model_ = HistGradientBoostingClassifier(
-                max_iter=self.n_estimators,
-                learning_rate=self.learning_rate,
-                max_leaf_nodes=max(2, self.num_leaves),
-                max_depth=self.max_depth,
-                min_samples_leaf=eff_min_samples,
-                l2_regularization=self.reg_lambda,
-                random_state=self.random_state,
-            )
-            self.model_.fit(X, y, sample_weight=sample_weight)
+        self.backend_ = "sklearn_hist_gbdt"
+        self.model_ = HistGradientBoostingClassifier(
+            max_iter=self.n_estimators,
+            learning_rate=self.learning_rate,
+            max_leaf_nodes=max(2, self.num_leaves),
+            max_depth=self.max_depth,
+            min_samples_leaf=eff_min_samples,
+            l2_regularization=self.reg_lambda,
+            random_state=self.random_state,
+        )
+        self.model_.fit(X, y, sample_weight=sample_weight)
+
+
+# Backward-compatible class alias preserving existing imports and test references
+LightGBMSecurityClassifier = HistGradientBoostingSecurityClassifier
 
 
 CLASSIFIER_REGISTRY: Dict[str, Type[BaseSecurityClassifier]] = {
@@ -707,8 +696,12 @@ CLASSIFIER_REGISTRY: Dict[str, Type[BaseSecurityClassifier]] = {
     "gradient_boosting": GradientBoostingSecurityClassifier,
     "gbdt": GradientBoostingSecurityClassifier,
     "gbc": GradientBoostingSecurityClassifier,
-    "lightgbm": LightGBMSecurityClassifier,
-    "lgbm": LightGBMSecurityClassifier,
+    "hist_gbdt": HistGradientBoostingSecurityClassifier,
+    "hgb": HistGradientBoostingSecurityClassifier,
+    "hist_gradient_boosting": HistGradientBoostingSecurityClassifier,
+    "histgradientboosting": HistGradientBoostingSecurityClassifier,
+    "lightgbm": HistGradientBoostingSecurityClassifier,
+    "lgbm": HistGradientBoostingSecurityClassifier,
 }
 
 

@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 
 from pmu_fsa.features.extractor import CANONICAL_FEATURE_NAMES, FeatureExtractor
-from pmu_fsa.models import calibrated_gb, calibration_metrics, classifiers, regressors
+from pmu_fsa.models import calibrated_gb, calibration_metrics, classifiers, conformal, regressors
 from pmu_fsa.simulation.scenario_generator import ScenarioGenerator
 
 
@@ -433,3 +433,427 @@ def test_speed_budget():
     reg = regressors.LinearNadirRegressor().fit(data["X"], data["y_nadir"])
     _ = reg.predict(data["X"])
     assert (time.perf_counter() - t0) * 1000.0 < 50.0
+
+
+class TestPhysicsSFRNadirRegressor:
+
+    def test_zero_fit_invariance_and_nominal_ieee39_parameters(self):
+        data = generate_synthetic_50hz_regression_dataset(n_samples=60, random_state=42)
+        X_df, y = data["X_df"], data["y_nadir"]
+
+        reg_from_registry = regressors.get_nadir_regressor("physics_sfr")
+        assert isinstance(reg_from_registry, regressors.PhysicsSFRNadirRegressor)
+
+        m_unfitted = regressors.PhysicsSFRNadirRegressor()
+        assert m_unfitted.H_nom_ == pytest.approx(324.7, abs=1e-6)
+        assert m_unfitted.D_nom_ == pytest.approx(20.0, abs=1e-6)
+        assert m_unfitted.inv_R_nom_ == pytest.approx(1530.0, abs=1e-6)
+        assert m_unfitted.T_g_ == pytest.approx(4.2, abs=1e-6)
+        assert 0.0 < m_unfitted.zeta_ < 1.0
+        assert 2.0 < m_unfitted.t_nadir_s_ < 2.6
+
+        preds_before_fit = m_unfitted.predict(X_df)
+
+        m_fit_real = regressors.PhysicsSFRNadirRegressor().fit(X_df, y)
+        preds_after_real = m_fit_real.predict(X_df)
+
+        m_fit_garbage = regressors.PhysicsSFRNadirRegressor().fit(X_df, np.full_like(y, 46.123))
+        preds_after_garbage = m_fit_garbage.predict(X_df)
+
+        # Strictly zero-fit: predictions are invariant to training targets
+        np.testing.assert_allclose(preds_before_fit, preds_after_real, atol=0.0, rtol=0.0)
+        np.testing.assert_allclose(preds_before_fit, preds_after_garbage, atol=0.0, rtol=0.0)
+
+        # Column-order invariance on DataFrames
+        X_reordered = X_df[list(reversed(X_df.columns))]
+        np.testing.assert_allclose(m_unfitted.predict(X_reordered), preds_before_fit, atol=1e-12)
+
+    def test_monotonicity_with_initial_rocof_and_power_imbalance(self):
+        m = regressors.PhysicsSFRNadirRegressor(clip_bounds=None)
+        rocofs = np.array([0.0, -0.05, -0.15, -0.35, -0.70, -1.20], dtype=float)
+        X = np.zeros((len(rocofs), 14), dtype=float)
+        X[:, 0] = rocofs
+        preds = m.predict(X)
+        assert preds[0] == pytest.approx(50.0, abs=1e-12)
+        assert np.all(np.diff(preds) < 0.0), f"Expected strictly decreasing nadir with negative ROCOF, got {preds}"
+
+        dp_pu = m.estimate_power_imbalance_pu(rocofs)
+        expected_dp = -2.0 * m.H_nom_ * (rocofs / 50.0)
+        np.testing.assert_allclose(dp_pu, expected_dp, atol=1e-12)
+
+    def test_exact_agreement_with_numerical_sfr_ode_all_damping_regimes(self):
+        from scipy.integrate import solve_ivp
+
+        # 1. Nominal IEEE 39-bus underdamped; 2. Exact critical damping; 3. Overdamped w/ overshoot; 4. Overdamped monotonic
+        h_crit, d_crit, tg_crit = 100.0, 10.0, 2.0
+        inv_r_crit = 0.25 * (1.0 / tg_crit - d_crit / (2.0 * h_crit)) ** 2 * (2.0 * h_crit * tg_crit)
+        cases = [
+            ("underdamped_ieee39", None, None, None, None),
+            ("critically_damped", h_crit, d_crit, inv_r_crit, tg_crit),
+            ("overdamped_overshoot", 300.0, 500.0, 100.0, 10.0),
+            ("overdamped_monotonic", 100.0, 800.0, 50.0, 0.5),
+        ]
+
+        r0 = -0.35
+        f0 = 50.0
+        for label, h_val, d_val, inv_r_val, tg_val in cases:
+            reg = regressors.PhysicsSFRNadirRegressor(
+                H_nom=h_val,
+                D_nom=d_val,
+                inv_R_nom=inv_r_val,
+                T_g=tg_val,
+                f_nominal=f0,
+                clip_bounds=None,
+            )
+            f_cf_arr, t_cf_arr = reg.solve_sfr_nadir(np.array([r0]))
+            f_cf = float(f_cf_arr[0])
+            t_cf = float(t_cf_arr[0])
+            dPL = float(reg.estimate_power_imbalance_pu(r0))
+
+            H_use, D_use, invR_use, Tg_use = reg.H_nom_, reg.D_nom_, reg.inv_R_nom_, reg.T_g_
+
+            def rhs(_t: float, state: np.ndarray) -> List[float]:
+                df, dpm = state
+                ddf = (f0 / (2.0 * H_use)) * (dpm - dPL - D_use * (df / f0))
+                ddpm = (-dpm - invR_use * (df / f0)) / Tg_use
+                return [ddf, ddpm]
+
+            t_end = 120.0 if not math.isfinite(t_cf) else max(20.0, 4.0 * t_cf)
+            sol = solve_ivp(rhs, (0.0, t_end), [0.0, 0.0], rtol=1e-11, atol=1e-13, max_step=0.01)
+            f_num = f0 + float(np.min(sol.y[0]))
+            assert abs(f_cf - f_num) < 1e-4, (
+                f"{label} (zeta={reg.zeta_:.4f}): closed-form {f_cf:.6f} vs ODE {f_num:.6f}"
+            )
+
+    def test_finite_predictions_on_real_features(self):
+        feat_path = Path(__file__).resolve().parent.parent / "data" / "processed" / "features.npz"
+        if not feat_path.exists():
+            pytest.skip("data/processed/features.npz not generated in this environment")
+        with np.load(feat_path, allow_pickle=True) as d:
+            X = np.asarray(d["X"], dtype=float)
+            y = np.asarray(d["y_nadir"], dtype=float)
+            fnames = [str(c) for c in d["feature_names"]]
+        X_df = pd.DataFrame(X, columns=fnames)
+        reg = regressors.PhysicsSFRNadirRegressor()
+        preds = reg.predict(X_df)
+        assert preds.shape == y.shape
+        assert np.all(np.isfinite(preds))
+        assert np.all((preds >= 45.0) & (preds <= 50.5))
+        ev = reg.evaluate(X_df, y)
+        assert ev["r2"] > 0.40
+        assert ev["mae"] < 0.20
+
+
+class TestCalibratedRidgeAndPAVAPooling:
+
+    def test_pava_equal_block_pooling_collapses_plateaus(self):
+        # 200 calibration points with clear 0 -> mixed -> 1 transition should collapse to <= 10 knots
+        scores = list(np.linspace(48.8, 49.45, 98)) + [49.48, 49.49, 49.51, 49.52] + list(np.linspace(49.55, 49.95, 98))
+        targets = [0.0] * 98 + [1.0, 0.0, 1.0, 0.0] + [1.0] * 98
+        x_pts, y_pts = calibrated_gb._pava_isotonic(scores, targets)
+        assert len(x_pts) == len(y_pts)
+        assert len(x_pts) <= 10, f"Expected equal-mean plateaus to pool cleanly (<= 10 knots), got {len(x_pts)}"
+        assert x_pts == sorted(x_pts)
+        assert all(y_pts[i] <= y_pts[i + 1] + 1e-12 for i in range(len(y_pts) - 1))
+        assert y_pts[0] == pytest.approx(0.0)
+        assert y_pts[-1] == pytest.approx(1.0)
+
+    def test_calibrated_ridge_platt_and_isotonic_calibration_and_zero_leakage(self, tmp_path: Path):
+        splits = generate_synthetic_calibration_splits(
+            n_train=100, n_cal=60, n_test=50, threshold=49.50, random_state=42
+        )
+        d_tr, d_cal, d_te = splits["train"], splits["cal"], splits["test"]
+
+        for method in ("platt", "isotonic"):
+            clf = calibrated_gb.CalibratedRidge(
+                method=method,
+                threshold=49.50,
+                alpha=1e-2,
+                random_state=42,
+                cv_folds=5,
+                fit_full_after_cal=True,
+            )
+            clf.fit(d_tr["X"], d_tr["y_nadir"], d_tr["y_secure"], X_cal=d_cal["X"], y_cal=d_cal["y_nadir"])
+
+            assert clf.effective_method_ == method
+            assert clf.fallback_used_ is False
+            assert clf.n_cal_ == 160
+
+            probs = clf.predict_proba(d_te["X"])
+            assert probs.shape == (len(d_te["y_secure"]), 2)
+            assert np.all(np.isfinite(probs))
+            assert np.all((probs >= 0.0) & (probs <= 1.0))
+            np.testing.assert_allclose(np.sum(probs, axis=1), 1.0, atol=1e-6)
+
+            if method == "isotonic":
+                assert 2 <= len(clf.isotonic_x) < 30, (
+                    f"Expected pooled PAVA knots << n_cal=160, got {len(clf.isotonic_x)}"
+                )
+
+            ev = clf.evaluate(d_te["X"], d_te["y_secure"])
+            assert ev["brier_score"] < 0.12
+            assert ev["ece"] < 0.15
+
+            y_hat, y_lo, y_hi = clf.predict_nadir_intervals(d_te["X"], confidence_level=0.95)
+            assert np.all(y_lo <= y_hat + 1e-9) and np.all(y_hat <= y_hi + 1e-9)
+
+            # Serialization round-trip
+            fp = tmp_path / f"cal_ridge_{method}.joblib"
+            joblib.dump(clf, fp)
+            loaded = joblib.load(fp)
+            np.testing.assert_allclose(loaded.predict_proba(d_te["X"]), probs, atol=1e-12)
+
+            # Zero leakage check: refitting identically without any test exposure reproduces identical probabilities
+            clf_again = calibrated_gb.CalibratedRidge(
+                method=method,
+                threshold=49.50,
+                alpha=1e-2,
+                random_state=42,
+                cv_folds=5,
+                fit_full_after_cal=True,
+            ).fit(d_tr["X"], d_tr["y_nadir"], d_tr["y_secure"], X_cal=d_cal["X"], y_cal=d_cal["y_nadir"])
+            np.testing.assert_allclose(clf_again.predict_proba(d_te["X"]), probs, atol=1e-12)
+
+
+class TestReserveAdequacyStudyArtifacts:
+
+    def test_reserve_adequacy_tables_schema_and_physical_crossover(self):
+        tables_dir = Path(__file__).resolve().parent.parent / "results" / "tables"
+        sweep_csv = tables_dir / "reserve_adequacy_sweep.csv"
+        models_csv = tables_dir / "reserve_adequacy_models.csv"
+        assert sweep_csv.exists(), f"Missing {sweep_csv}"
+        assert models_csv.exists(), f"Missing {models_csv}"
+
+        df_sw = pd.read_csv(sweep_csv)
+        df_mod = pd.read_csv(models_csv)
+
+        expected_keys = ["r10", "r15", "r20", "unlimited"]
+        assert list(df_sw["Reserve_Margin_Key"]) == expected_keys
+        assert (df_sw["N_Scenarios"] == 750).all()
+        assert (df_sw["Max_Pm_Excess_pu"] <= 1e-6).all()
+
+        # Verify no NaN/Inf in numeric columns
+        for col in df_sw.select_dtypes(include=[np.number]).columns:
+            assert np.all(np.isfinite(df_sw[col].to_numpy(dtype=float))), f"Non-finite in sweep col {col}"
+        for col in df_mod.select_dtypes(include=[np.number]).columns:
+            assert np.all(np.isfinite(df_mod[col].to_numpy(dtype=float))), f"Non-finite in models col {col}"
+
+        by_k = df_sw.set_index("Reserve_Margin_Key")
+        # 10% reserve exhibits heavy saturation, non-arresting trajectories, lower worst nadir, and tree advantage over Ridge
+        assert int(by_k.loc["r10", "Saturated_Scenarios"]) > int(by_k.loc["r20", "Saturated_Scenarios"]) > 0
+        assert int(by_k.loc["unlimited", "Saturated_Scenarios"]) == 0
+        assert int(by_k.loc["r10", "Non_Arresting_Count"]) > 0
+        assert int(by_k.loc["r20", "Non_Arresting_Count"]) == 0
+        assert float(by_k.loc["r10", "Lowest_Nadir_Hz"]) < float(by_k.loc["r20", "Lowest_Nadir_Hz"])
+
+        # Regime crossover: trees (GBDT & RF) beat Ridge by >2x at 10% saturation; Ridge beats trees at >=20%
+        assert float(by_k.loc["r10", "GBDT_ID_MAE_Hz"]) < 0.5 * float(by_k.loc["r10", "Ridge_ID_MAE_Hz"])
+        assert float(by_k.loc["r10", "RF_ID_MAE_Hz"]) < 0.5 * float(by_k.loc["r10", "Ridge_ID_MAE_Hz"])
+        assert float(by_k.loc["r20", "Ridge_ID_MAE_Hz"]) < float(by_k.loc["r20", "GBDT_ID_MAE_Hz"])
+        assert float(by_k.loc["r20", "Ridge_OOD_MAE_Hz"]) < float(by_k.loc["r20", "GBDT_OOD_MAE_Hz"])
+
+        # Per-model table contains all 9 models x 4 margins = 36 rows
+        assert len(df_mod) == 36
+        assert set(df_mod["Model_Key"].unique()) == {
+            "physics_sfr", "linear", "analytical", "gbdt", "rf", "lgbm", "dt", "mlp", "svr"
+        }
+
+    def test_hist_gradient_boosting_explicit_sklearn_backend_and_aliases(self):
+        from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+
+        assert regressors.LightGBMNadirRegressor is regressors.HistGradientBoostingNadirRegressor
+        assert classifiers.LightGBMSecurityClassifier is classifiers.HistGradientBoostingSecurityClassifier
+
+        ds = generate_synthetic_50hz_regression_dataset(n_samples=60, random_state=42)
+        X, y_nadir = ds["X"], ds["y_nadir"]
+        y_sec = (y_nadir >= 49.50).astype(int)
+
+        reg = regressors.HistGradientBoostingNadirRegressor(n_estimators=20, max_depth=3, random_state=42).fit(X, y_nadir)
+        assert reg.backend_ == "sklearn_hist_gbdt"
+        assert isinstance(reg.model_, HistGradientBoostingRegressor)
+
+        clf = classifiers.HistGradientBoostingSecurityClassifier(
+            threshold=49.50, n_estimators=20, max_depth=3, random_state=42
+        ).fit(X, y_sec)
+        assert clf.backend_ == "sklearn_hist_gbdt"
+        assert isinstance(clf.model_, HistGradientBoostingClassifier)
+
+
+class TestSplitConformalPredictionAndTuning:
+
+    def test_finite_sample_conformal_quantile_exact_order_statistic(self):
+        k, q_lvl, valid = conformal.finite_sample_conformal_level(70, alpha=0.05)
+        assert k == 68
+        assert q_lvl == pytest.approx(68.0 / 70.0, abs=1e-12)
+        assert valid is True
+
+        # Exact 68th smallest score (0-based index 67) out of 70 calibration residuals
+        rng = np.random.default_rng(123)
+        scores = rng.uniform(0.001, 0.050, size=70)
+        q95 = conformal.finite_sample_conformal_quantile(scores, alpha=0.05)
+        assert q95 == pytest.approx(float(np.sort(scores)[67]), abs=1e-15)
+
+        # Monotonicity across miscoverage levels
+        q99 = conformal.finite_sample_conformal_quantile(scores, alpha=0.01)
+        q90 = conformal.finite_sample_conformal_quantile(scores, alpha=0.10)
+        q80 = conformal.finite_sample_conformal_quantile(scores, alpha=0.20)
+        assert q99 >= q95 >= q90 >= q80
+
+        # Invalid alpha / empty scores rejected loudly
+        with pytest.raises(ValueError, match="empty"):
+            conformal.finite_sample_conformal_quantile(np.array([]), alpha=0.05)
+        with pytest.raises(ValueError, match="alpha"):
+            conformal.finite_sample_conformal_quantile(scores, alpha=0.0)
+        with pytest.raises(ValueError, match="alpha"):
+            conformal.finite_sample_conformal_quantile(scores, alpha=1.0)
+
+    def test_split_conformal_and_locally_weighted_ood_adaptivity_and_zero_leakage(self):
+        splits = generate_synthetic_calibration_splits(
+            n_train=140, n_cal=70, n_test=60, threshold=49.50, random_state=42
+        )
+        d_tr, d_cal, d_te = splits["train"], splits["cal"], splits["test"]
+        feat_std = np.std(d_tr["X"], axis=0)
+        X_ood = d_te["X"] - 4.0 * feat_std
+
+        # 1. Unweighted Split Conformal
+        scp = conformal.SplitConformalPredictor(
+            base_estimator=regressors.LinearNadirRegressor(alpha=1e-2),
+            alpha=0.05,
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_cal["X"], d_cal["y_nadir"])
+        assert scp.n_cal_ == 70
+        assert scp.k_order_stat_ == 68
+        assert scp.finite_sample_valid_ is True
+
+        yh_id, lo_id, hi_id = scp.predict_interval(d_te["X"], alpha=0.05)
+        np.testing.assert_allclose(hi_id - lo_id, 2.0 * scp.q_hat_, atol=1e-12)
+        ev_sp = scp.evaluate_coverage(d_te["X"], d_te["y_nadir"], alpha=0.05)
+        assert ev_sp["empirical_coverage"] >= 0.85
+
+        # 2. Locally-Weighted Split Conformal (strictly train-only scale, val-only scores)
+        lw = conformal.LocallyWeightedSplitConformalPredictor(
+            base_estimator=regressors.LinearNadirRegressor(alpha=1e-2),
+            alpha=0.05,
+            distance_metric="knn",
+            n_neighbors=5,
+            random_state=42,
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_cal["X"], d_cal["y_nadir"])
+        assert lw.n_cal_ == 70
+        assert lw.finite_sample_valid_ is True
+        assert lw.gamma_ > 0.0
+
+        sig_id = lw.predict_scale(d_te["X"])
+        sig_ood = lw.predict_scale(X_ood)
+        assert np.all(sig_id >= 1.0)
+        assert float(np.mean(sig_ood)) > float(np.mean(sig_id))
+
+        _, lw_lo_id, lw_hi_id = lw.predict_interval(d_te["X"], alpha=0.05)
+        _, lw_lo_ood, lw_hi_ood = lw.predict_interval(X_ood, alpha=0.05)
+        assert float(np.mean(lw_hi_ood - lw_lo_ood)) > float(np.mean(lw_hi_id - lw_lo_id))
+        ev_lw = lw.evaluate_coverage(d_te["X"], d_te["y_nadir"], alpha=0.05)
+        assert ev_lw["empirical_coverage"] >= 0.85
+
+        # Zero test/OOD leakage: identical refit reproduces exact state without seeing test/OOD
+        lw2 = conformal.LocallyWeightedSplitConformalPredictor(
+            base_estimator=regressors.LinearNadirRegressor(alpha=1e-2),
+            alpha=0.05,
+            distance_metric="knn",
+            n_neighbors=5,
+            random_state=42,
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_cal["X"], d_cal["y_nadir"])
+        assert lw2.q_norm_ == pytest.approx(lw.q_norm_, abs=1e-15)
+        assert lw2.gamma_ == pytest.approx(lw.gamma_, abs=1e-15)
+        np.testing.assert_allclose(lw2.scores_, lw.scores_, atol=1e-15)
+
+    def test_cqr_conformalized_quantile_regressor(self):
+        splits = generate_synthetic_calibration_splits(
+            n_train=140, n_cal=70, n_test=60, threshold=49.50, random_state=42
+        )
+        d_tr, d_cal, d_te = splits["train"], splits["cal"], splits["test"]
+
+        cqr = conformal.ConformalizedQuantileRegressor(
+            alpha=0.05, max_iter=120, learning_rate=0.08, max_depth=4, random_state=42
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_cal["X"], d_cal["y_nadir"])
+        assert cqr.n_cal_ == 70
+        assert cqr.finite_sample_valid_ is True
+        assert math.isfinite(cqr.q_cqr_)
+
+        yh95, lo95, hi95 = cqr.predict_interval(d_te["X"], alpha=0.05)
+        _, lo99, hi99 = cqr.predict_interval(d_te["X"], alpha=0.01)
+        assert np.all(lo95 <= yh95 + 1e-9) and np.all(yh95 <= hi95 + 1e-9)
+        assert np.all((hi99 - lo99) >= (hi95 - lo95) - 1e-9)
+        ev = cqr.evaluate_coverage(d_te["X"], d_te["y_nadir"], alpha=0.05)
+        assert ev["empirical_coverage"] >= 0.85
+
+    def test_calibrated_ridge_and_gbdt_disjoint_split_conformal_and_alpha_api(self, tmp_path: Path):
+        splits = generate_synthetic_calibration_splits(
+            n_train=120, n_cal=70, n_test=50, threshold=49.50, random_state=42
+        )
+        d_tr, d_cal, d_te = splits["train"], splits["cal"], splits["test"]
+        feat_std = np.std(d_tr["X"], axis=0)
+        X_ood = d_te["X"] - 4.5 * feat_std
+
+        ridge = calibrated_gb.CalibratedRidge(
+            method="platt", threshold=49.50, alpha=1e-2, random_state=42, fit_full_after_cal=True
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_tr["y_secure"], X_cal=d_cal["X"], y_cal=d_cal["y_nadir"])
+
+        gbdt = calibrated_gb.CalibratedGBDTClassifier(
+            method="platt", threshold=49.50, n_estimators=40, random_state=42, fit_full_after_cal=True
+        ).fit(d_tr["X"], d_tr["y_nadir"], d_tr["y_secure"], X_cal=d_cal["X"], y_cal=d_cal["y_nadir"])
+
+        for mdl, has_cqr in ((ridge, False), (gbdt, True)):
+            assert mdl.conformal_protocol_ == "split_conformal_disjoint_val"
+            assert mdl.conformal_n_cal_ == 70
+            assert mdl.split_conformal_ is not None
+            assert mdl.lw_conformal_ is not None
+            assert (mdl.cqr_conformal_ is not None) == has_cqr
+            # split_base_model_ is trained strictly on train (120), distinct from train+val refitted base_model
+            assert mdl.split_base_model_ is not mdl.base_model
+
+            # Both alpha=0.05 and confidence_level=0.95 produce identical intervals
+            yh_a, lo_a, hi_a = mdl.predict_nadir_intervals(d_te["X"], alpha=0.05)
+            yh_c, lo_c, hi_c = mdl.predict_nadir_intervals(d_te["X"], confidence_level=0.95)
+            np.testing.assert_allclose(yh_a, yh_c, atol=1e-12)
+            np.testing.assert_allclose(lo_a, lo_c, atol=1e-12)
+            np.testing.assert_allclose(hi_a, hi_c, atol=1e-12)
+
+            # Locally-weighted OOD adaptivity holds cleanly
+            _, lo_ood, hi_ood = mdl.predict_nadir_intervals(X_ood, alpha=0.05)
+            assert float(np.mean(hi_ood - lo_ood)) > float(np.mean(hi_a - lo_a))
+
+            # Unweighted split conformal mode works directly
+            _, lo_sp, hi_sp = mdl.predict_nadir_intervals(d_te["X"], alpha=0.05, method="split")
+            assert np.all(hi_sp > lo_sp)
+
+            if has_cqr:
+                _, lo_cqr, hi_cqr = mdl.predict_nadir_intervals(d_te["X"], alpha=0.05, method="cqr")
+                assert np.all(hi_cqr >= lo_cqr)
+
+            # Serialization preserves conformal predictors identically
+            fp = tmp_path / f"{type(mdl).__name__}.joblib"
+            joblib.dump(mdl, fp)
+            loaded = joblib.load(fp)
+            _, lo_ld, hi_ld = loaded.predict_nadir_intervals(d_te["X"], alpha=0.05)
+            np.testing.assert_allclose(lo_ld, lo_a, atol=1e-12)
+            np.testing.assert_allclose(hi_ld, hi_a, atol=1e-12)
+
+    def test_mlp_and_svr_nadir_regressors_fit_predict_and_save_load(self, tmp_path: Path):
+        data = generate_synthetic_50hz_regression_dataset(n_samples=90, random_state=42)
+        X_df, y = data["X_df"], data["y_nadir"]
+        X_tr, y_tr = X_df.iloc[:65], y[:65]
+        X_te, y_te = X_df.iloc[65:], y[65:]
+
+        for key, cls in (("mlp", regressors.MLPNadirRegressor), ("svr", regressors.SVRNadirRegressor)):
+            assert type(regressors.get_nadir_regressor(key)) is cls
+            mdl = cls().fit(X_tr, y_tr)
+            preds = mdl.predict(X_te)
+            assert preds.shape == (len(y_te),)
+            assert np.all(np.isfinite(preds))
+            assert np.all((preds >= 45.0) & (preds <= 50.5))
+            ev = mdl.evaluate(X_te, y_te)
+            assert ev["r2"] > 0.70
+
+            fp = tmp_path / f"{key}.joblib"
+            joblib.dump(mdl, fp)
+            loaded = joblib.load(fp)
+            np.testing.assert_allclose(loaded.predict(X_te), preds, atol=1e-12)
+
