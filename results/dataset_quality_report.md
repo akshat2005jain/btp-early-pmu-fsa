@@ -1,13 +1,13 @@
 # IEEE 39-Bus PMU-FSA Dataset Quality & Causality Validation Report
 
-- **Generated (UTC)**: `2026-12-06T16:14:13.928713+00:00`
+- **Generated (UTC)**: `2026-12-06T20:01:24.217371+00:00`
 - **Overall Validation Status**: **PASS**
 - **Total Scenarios**: `750`
 - **Nominal Frequency / Threshold**: `50.0 Hz` / `49.5 Hz`
 - **Raw PMU Directory**: `data/raw`
 - **Raw Simulation Directory**: `data/raw_sim`
 - **Processed Feature Directory**: `data/processed`
-- **Aggregate Dataset SHA-256**: `dad710b5233e19831871bbb6812b6629589fbd200ace867e221a2f72421f7a1c`
+- **Aggregate Dataset SHA-256**: `641ab715328e4361301be7236c19c08f885aa4efaa0b61c1c77ca009e70255fc`
 
 ## 1. Scenario-Level Partition & Class Balance Summary
 
@@ -45,7 +45,7 @@
 | `12_canonical_14_feature_ordering` | **PASS** | 0 violations |
 | `13_physical_target_bounds` | **PASS** | 0 violations |
 | `14_pre_nadir_causality_audit` | **PASS** | PASS with 1 documented exclusion at T_obs=2.0s |
-| `15_turbine_limits_and_nadir_arrest` | **PASS** | 0 violations across 750 raw_sim: max(Pm - S_rated) = 0.00 MW vs. nameplate; max pre-clip governor overshoot = 7.94e-03 pu (tol 1e-02); all arrest < horizon |
+| `15_turbine_limits_and_nadir_arrest` | **PASS** | 0 violations across 750 raw_sim: max(Pm - S_rated) = 0.00 MW vs. nameplate; max(Pm - Pmax) = 0.00e+00 pu; max pre-clip governor overshoot = 7.94e-03 pu (tol 1e-02); all arrest < horizon |
 
 ## 3. Pre-Nadir Causality & Lead-Time Audit (`t_0 + T_obs < t_nadir`)
 
@@ -68,6 +68,6 @@
 ## 5. Scenario ID, Physics, Standards & Storage Provenance Notes
 
 - **Scenario ID `loss{MW}` Convention (D22)**: The loss{MW} token in scenario_id denotes nominal 1.0x-load generator loss (GEN_CAPACITIES_MW[bus] * loss_fraction); actual load-scaled tripped active power is stored in active_loss_mw (e.g., scen_gen38_loss830_ren10_ld110_000 has nominal loss830 and actual load-scaled active_loss_mw = 913.0 MW at 1.10x load).
-- **Generator & Governor Model (D13/D14)**: Classical 2nd-order synchronous machine (constant transient EMF `E'`) with 1st-order lag governor (`T_g = 4.20 s`, no reheat; 3 states per unit) and dispatch-relative spinning-reserve ceiling `P_max = (1 + reserve_margin) * P_m0`.
-- **49.50 Hz Threshold Basis (D17)**: `49.50 Hz` = CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS at `49.40 Hz` + `0.10 Hz` nadir margin (proposed in CERC's 2022 draft IEGC Explanatory Memorandum; the final code leaves the reference-contingency inertia requirement to NLDC under Reg. 30). Reg. 29(12) Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR.
+- **Generator & Governor Model (D13/D14)**: Classical 2nd-order synchronous machine (constant transient EMF `E'`) with 1st-order lag governor (`T_g = 4.20 s`, no reheat; 3 states per unit) and nameplate-capped spinning-reserve ceiling `P_max = min((1 + reserve_margin) * |P_m0|, S_rated)`.
+- **49.50 Hz Threshold Basis (D17)**: CERC (IEGC) Regulations, 2023 (No. `L-1/265/2022/CERC`, Gazette No. 488): Reg. 30(1)–(2) (`50.000 Hz` nominal, `49.900–50.050 Hz` band), Reg. 29(12) Table 2 Stage-1 UFLS at `49.40 Hz` (`49.20/49.00/48.80 Hz` Stages 2–4) with Note 2 mandating PSP pumping / ESS charging auto-disconnect before Stage-1 UFR, and Annexure-2 Clause 6(b) (incorporated by Reg. 30(10)(f): reference-contingency nadir `>= 49.50 Hz`, at least `0.10 Hz` above Stage-1 UFLS).
 - **Raw PMU Storage & Channel Isolation (D15)**: Top-level arrays in `data/raw/*.npz` contain strictly observable PMU waveform channels (zero rotor angle/speed/power arrays), while `metadata` intentionally retains scenario provenance and evaluation audit fields (`effective_H_pre`, `effective_H_post`, `effective_H_sum`, `active_loss_mw`, `nominal_loss_mw`, `ground_truth_nadir`, `ground_truth_t_nadir`) that `FeatureExtractor` never accesses when computing the 14 PMU features.

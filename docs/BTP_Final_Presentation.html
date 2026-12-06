@@ -254,7 +254,7 @@
   <div class="kpi-strip">
     <div class="kpi">
       <div class="v">750 Scenarios</div>
-      <div class="l">ID (148/70/52) + 480 OOD<br>15/15 Checks &amp; 304/304 Tests PASS</div>
+      <div class="l">ID (148/70/52) + 480 OOD<br>15/15 Checks &amp; 314/314 Tests PASS</div>
     </div>
     <div class="kpi">
       <div class="v">3.0 / 5.6 mHz</div>
@@ -265,13 +265,13 @@
       <div class="l">Locally-Weighted Split Conformal<br>0/52 ID &amp; 1/480 OOD Missed @ &tau;=0.66</div>
     </div>
     <div class="kpi">
-      <div class="v">4.0% / 4.5%</div>
-      <div class="l">Of 20 ms 50-fps PMU Frame<br>(Ridge 0.80 ms | GBDT 0.90 ms)</div>
+      <div class="v">10.0% / 17.6%</div>
+      <div class="l">Of 20 ms 50-fps PMU Frame<br>(Ridge Platt 2.00 ms | +Conf 4.24 ms | GBDT 3.52 ms)</div>
     </div>
   </div>
 
   <div style="display:flex;justify-content:space-between;font-size:8pt;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.18);padding-top:2.2mm;">
-    <span>Security Threshold 49.50 Hz = CERC IEGC 2023 Stage-1 UFR 49.40 Hz (Reg. 29(12)) + 0.10 Hz Margin &bull; IEEE C37.118 (50 &amp; 25 fps)</span>
+    <span>Security Threshold 49.50 Hz = CERC IEGC 2023 Annexure-2 Clause 6(b) (0.10 Hz above Reg. 29(12) Stage-1 UFR 49.40 Hz) &bull; IEEE C37.118-Inspired (50 &amp; 25 fps)</span>
     <span>Slide 1 / 20</span>
   </div>
 </section>
@@ -296,11 +296,11 @@
         </ul>
       </div>
       <div class="card-accent">
-        <h3>49.50 Hz Security Threshold (CERC IEGC 2023 Stage-1 + 0.10 Hz) &amp; Screening Bottleneck</h3>
+        <h3>49.50 Hz Security Threshold (CERC IEGC 2023 Annexure-2 Clause 6(b)) &amp; Screening Bottleneck</h3>
         <ul>
-          <li><strong>CERC IEGC 2023 Attribution [6]:</strong> Reg. 29(12) sets default Stage-1 UFR at <code>49.40 Hz</code> (Note 2 mandates PSP pumping / ESS charging disconnect before Stage-1 UFR). Our threshold <code>f<sub>nadir</sub> &ge; 49.50 Hz</code> adds the <code>0.10 Hz</code> nadir margin above Stage-1 that CERC proposed in its 2022 draft Explanatory Memorandum; the final code leaves the reference-contingency inertia requirement to NLDC (Reg. 30).</li>
+          <li><strong>CERC IEGC 2023 Attribution [6]:</strong> Reg. 30(1)&ndash;(2) defines normal band <code>49.900&ndash;50.050 Hz</code>; Reg. 29(12) Table 2 sets Stage-1 UFR at <code>49.40 Hz</code> (Note 2 mandates PSP pumping / ESS charging disconnect before Stage-1 UFR); and <strong>Annexure-2, Clause 6(b)</strong> (via Reg. 30(10)(f)) specifies reference-contingency nadir <code>&ge; 49.50 Hz</code> (<code>0.10 Hz</code> above Stage-1).</li>
           <li><strong>SCADA Is Too Slow:</strong> Polling every <code>2&ndash;4 s</code> misses the primary arrest trajectory.</li>
-          <li><strong>Time-Domain ODE Integration Is Heavy:</strong> Integrating 30 coupled ODEs takes <code>52.31 ms</code> median per <code>10 s</code> run (<code>261.6%</code> of one <code>20 ms</code> PMU frame).</li>
+          <li><strong>Time-Domain ODE Integration Is Heavy:</strong> Integrating 30 coupled ODEs takes <code>212.62 ms</code> median per <code>10 s</code> run (<code>1063.1%</code> of one <code>20 ms</code> PMU frame).</li>
         </ul>
       </div>
     </div>
@@ -316,7 +316,7 @@
 <section class="slide">
   <div class="top-bar">
     <div>
-      <div class="sec">2. State-of-the-Art &amp; Validated Research Gap (32 DOI-Verified Citations)</div>
+      <div class="sec">2. State-of-the-Art &amp; Validated Research Gap (34 Verified Citations: 28 DOI + 6 ISBN/URL/Regulatory)</div>
       <h2>Positioning Beyond Black-Box &ldquo;PMU + ML&rdquo; Toward Calibrated Regime-Aware FSA</h2>
     </div>
     <div class="slide-num">3 / 20</div>
@@ -332,19 +332,19 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><strong>Analytical SFR</strong></td><td>Anderson &amp; Mirheydar [24]; Liu et al. [26]; Zhang et al. 2022 [7]</td><td>Closed-form nadir with single-area SFR &amp; limiters</td><td>Requires known online <code>H<sub>eff</sub></code> / <code>&Delta;P</code>; single-area bias (<code>124.5 mHz</code> zero-fit MAE)</td></tr>
-        <tr><td><strong>Online Low-Inertia ML</strong></td><td>Li et al. 2022 [8]; Liu et al. 2022 [28]; Lekshmi et al. 2024 [27]; Jim&eacute;nez-Navarro et al. 2025 [10]</td><td>Fast ML nadir prediction under renewable displacement</td><td>Rarely tests grouped CV (LOGO/LOLO), matched PMU noise, or why linear beats trees</td></tr>
+        <tr><td><strong>Analytical SFR</strong></td><td>Anderson &amp; Mirheydar [24]; Liu et al. [26]; Zhang et al. 2022 [7]</td><td>Single-area SFR, iterative polynomial &amp; limiter models</td><td>Requires known online <code>H<sub>eff</sub></code> / <code>&Delta;P</code>; single-area bias (<code>124.5 mHz</code> zero-fit MAE)</td></tr>
+        <tr><td><strong>Online Low-Inertia ML</strong></td><td>Li et al. 2022 [8]; Liu et al. 2022 [28]; Lekshmi et al. 2024 [27]; Jim&eacute;nez-Navarro et al. 2025 [10]</td><td>ML &amp; two-stage hybrid analytical+NN nadir predictors</td><td>Rarely tests nested grouped CV (LOGO/LOLO), matched PMU noise, or why linear beats trees</td></tr>
         <tr><td><strong>Deep Spatiotemporal</strong></td><td>Wang et al. 2021 [9]; Wu et al. 2026 [15]; He et al. 2026 [13]</td><td>Multi-bus waveform &amp; partial-observability learning</td><td>Opaque complexity without reserve-adequacy regime boundary or detection-delay bounds</td></tr>
-        <tr><td><strong>Safety &amp; XAI DSA</strong></td><td>Kilembe et al. 2025 [17]; Boronuosi et al. 2025 [11]; Aygul et al. 2026 [14]; Shamseldein 2026 [16]</td><td>SHAP explainability &amp; safety-aware false-secure audits</td><td>Lacks validation-only locked <code>&tau;</code> + distribution-free split conformal PIs</td></tr>
-        <tr><td><strong>Calibration &amp; Conformal</strong></td><td>Platt [20]; Zadrozny &amp; Elkan 2002 [21]; Lei et al. [29]; Romano et al. [30]; Holm 1979 [31]</td><td>Calibrated probabilities &amp; finite-sample conformal PIs</td><td>First unified integration with strictly causal pre-nadir 50 Hz PMU screening</td></tr>
+        <tr><td><strong>Safety &amp; XAI DSA</strong></td><td>Kilembe et al. 2025 [17]; Boronuosi et al. 2025 [11]; Aygul et al. 2026 [14]; Shamseldein 2026 [16]</td><td>SHAP explainability &amp; safety-aware threshold audits [16]</td><td>Unifies OOF-locked <code>&tau;</code> [16] + Clopper-Pearson bounds [33] + distribution-free split conformal PIs [29]</td></tr>
+        <tr><td><strong>Calibration &amp; Conformal</strong></td><td>Platt [20]; Zadrozny &amp; Elkan 2002 [21]; Lei et al. [29]; Romano et al. [30]; Holm 1979 [31]; Clopper &amp; Pearson [33]</td><td>Calibrated probabilities &amp; finite-sample conformal PIs</td><td>First unified integration with strictly causal pre-nadir 50 Hz PMU screening</td></tr>
       </tbody>
     </table>
     <div class="card-accent">
       <h3>Key Methodological Contributions</h3>
-      <p style="margin:0;"><strong>(1)</strong> Physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal</strong> screening achieving <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD MAE and <code>0.0208 Hz</code> PI width; <strong>(2)</strong> <strong>Reserve-Adequacy Regime Crossover</strong> (<code>10%</code> to nameplate-only) explaining when linear vs. tree models dominate; <strong>(3)</strong> Primary <strong>LOGO/LOLO/LORO</strong> grouped CV exposing MLP collapse; <strong>(4)</strong> Validation-only <code>&tau;</code> selection (<code>0</code> test tuning), <code>0&ndash;200 ms</code> detection-delay sweep, and unconfounded matched-noise PMU audit.</p>
+      <p style="margin:0;"><strong>(1)</strong> Physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal</strong> screening achieving <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD MAE and <code>0.0208 Hz</code> PI width; <strong>(2)</strong> <strong>Reserve-Adequacy Regime Crossover</strong> (<code>10%</code> to nameplate-only) explaining when linear vs. tree models dominate; <strong>(3)</strong> Primary nested <strong>LOGO/LOLO/LORO</strong> grouped CV confirming Ridge superiority over trees &amp; neural nets; <strong>(4)</strong> Validation-only <code>&tau;</code> selection (<code>0</code> test tuning), <code>0&ndash;200 ms</code> detection-delay sweep, and unconfounded matched-noise PMU audit.</p>
     </div>
   </div>
-  <div class="footer"><span>32 DOI-Verified References (docs/references_verified.md; zero unverified authors)</span><span>Research Gap</span></div>
+  <div class="footer"><span>34 Verified References (28 DOI + 6 ISBN/URL/Regulatory; docs/references_verified.md)</span><span>Research Gap</span></div>
 </section>
 
 <!-- SLIDE 4: SYSTEM ARCHITECTURE -->
@@ -377,16 +377,16 @@
   <div class="content">
     <div class="eq-banner">
       d&delta;<sub>i</sub>/dt = (2&pi;&middot;50)&Delta;&omega;<sub>i</sub> &nbsp;|&nbsp;
-      2H<sub>i</sub>(d&Delta;&omega;<sub>i</sub>/dt) = P<sub>m,i</sub> &minus; P<sub>e,i</sub>(&delta;) &minus; D<sub>i</sub>&Delta;&omega;<sub>i</sub> &nbsp;|&nbsp;
-      T<sub>g,i</sub>(dP<sub>m,i</sub>/dt) = clip(P<sub>m0,i</sub> &minus; &Delta;&omega;<sub>i</sub>/R<sub>sys,i</sub>, 0, P<sub>max,i</sub>) &minus; P<sub>m,i</sub>
+      2H<sub>i</sub>(d&Delta;&omega;<sub>i</sub>/dt) = P<sub>m,eff,i</sub> &minus; P<sub>e,i</sub>(&delta;) &minus; D<sub>i</sub>&Delta;&omega;<sub>i</sub> &nbsp;|&nbsp;
+      T<sub>g,i</sub>(dP<sub>m,i</sub>/dt) = P<sub>m0,i</sub> &minus; &Delta;&omega;<sub>i</sub>/R<sub>sys,i</sub> &minus; P<sub>m,i</sub> (frozen at [0, P<sub>max,i</sub>]; P<sub>m,eff,i</sub> = clip(P<sub>m,i</sub>, 0, P<sub>max,i</sub>))
     </div>
     <div class="grid-40-60">
       <div class="card">
         <h3>Validated Physical Modelling</h3>
         <ul>
           <li><strong>Classical 2nd-Order Machine + 1st-Order Lag Governor:</strong> <code>3</code> states/unit, <code>T<sub>g</sub> = 4.20 s</code>, machine-base <code>5%</code> droop <code>R<sub>sys,i</sub> = 0.05&middot;(100/S<sub>mva,i</sub>)</code>.</li>
-          <li><strong>Spinning-Reserve Ceiling + Anti-Windup, Capped at Nameplate:</strong> <code>P<sub>max</sub> = min((1 + 0.20)|P<sub>m0</sub>|, S<sub>rated</sub>)</code>. Largest unit <code>1,000 MW</code> = <code>16.1%</code> of nominal generation; rated headroom falls from <code>1,230 MW</code> (1.00&times;) to <code>813 MW</code> (1.10&times;), and 1.20&times; load is infeasible within ratings, so it is excluded. <code>272/750</code> saturate; <code>0</code> non-arresting; Check 15: <code>0</code> nameplate violations.</li>
-          <li><strong>Exact NR Power Flow:</strong> Converges <code>&lt; 10<sup>&minus;11</sup> pu</code> across <code>0.70&ndash;1.10&times;</code> load (<code>0.0000 Hz</code> pre-fault drift).</li>
+          <li><strong>Spinning-Reserve Ceiling + Anti-Windup, Capped at Nameplate:</strong> <code>P<sub>max</sub> = min((1 + 0.20)|P<sub>m0</sub>|, S<sub>rated</sub>)</code> (MVA as unity-PF MW cap). Largest unit <code>1,000 MW</code> = <code>16.1%</code> of nominal generation; rated headroom falls from <code>1,230 MW</code> (1.00&times;) to <code>813 MW</code> (1.10&times;), and 1.20&times; load is infeasible within ratings, so it is excluded. <code>272/750</code> saturate; <code>0</code> non-arresting; Check 15: <code>0</code> nameplate violations.</li>
+          <li><strong>Exact NR Power Flow &amp; Post-Fault Kron Network:</strong> Converges <code>&lt; 10<sup>&minus;11</sup> pu</code> across <code>0.70&ndash;1.10&times;</code> load (<code>0.0000 Hz</code> pre-fault drift); 6-iter <code>t<sub>0</sub><sup>+</sup></code> constant-P load conductance update (<code>|V|<sup>2</sup> &ge; 0.65</code>, floor <code>0.8062 pu</code>), then fixed <code>Y<sub>red,post</sub></code> for <code>t &gt; t<sub>0</sub></code>.</li>
           <li><strong>Kron Disconnection &amp; Approach B RES:</strong> <code>&eta; = 1.0</code> removes unit from <code>Y<sub>red,post</sub></code> &amp; <code>H<sub>post</sub></code>; 9-bus RES gives <code>p<sub>ren,realized</sub> = 9.93%&ndash;49.66%</code>.</li>
         </ul>
       </div>
@@ -416,12 +416,12 @@
           <ul>
             <li><strong>Channel Firewall:</strong> Internal rotor states stay in <code>data/raw_sim/</code>; <code>FeatureExtractor</code> reads strictly observable PMU waveforms in <code>data/raw/</code>.</li>
             <li><strong>Area-Weighted <code>f<sub>sys,pmu</sub></code> vs. True COI:</strong> <code>(9&mu;<sub>A1</sub> + 15&mu;<sub>A2</sub> + 15&mu;<sub>A3</sub>)/39</code> tracks true COI within <code>3.17 mHz</code> mean window RMSE (<code>2.00 mHz</code> ID nadir diff; dense vs. 50-fps delta <code>0.0056 mHz</code>).</li>
-            <li><strong>Wrap-Safe C37.118 Stream:</strong> Unwrapped radian interpolation at <code>50 fps</code> / <code>25 fps</code> + binary <code>CRC-CCITT</code> framing [4], [5], [32].</li>
+            <li><strong>Wrap-Safe C37.118-Inspired Stream:</strong> Unwrapped radian interpolation at <code>50 fps</code> / <code>25 fps</code> + binary <code>CRC-CCITT</code> emulation framing [4], [5], [32].</li>
           </ul>
         </div>
         <div class="card-accent">
-          <h3>Causal 5-Pt Backward OLS ROCOF</h3>
-          <p style="margin:0;"><code>0.1&middot;fps&middot;[2(f<sub>n</sub>&minus;f<sub>n-4</sub>) + f<sub>n-1</sub>&minus;f<sub>n-3</sub>]</code> cuts noise variance from <code>4.6421</code> (2-pt) to <code>0.001616</code> (<strong>99.97% reduction</strong>, ratio <code>0.0003</code>).</p>
+          <h3>Causal 5-Pt &amp; Window OLS ROCOF</h3>
+          <p style="margin:0;">5-pt backward OLS <code>0.1&middot;fps&middot;[2(f<sub>n</sub>&minus;f<sub>n-4</sub>) + f<sub>n-1</sub>&minus;f<sub>n-3</sub>]</code> cuts noise variance by <strong>95.00% analytically (20&times;; 94.99% MC, var 0.2327 vs. 4.6421)</strong>; full 26-pt (0.50 s) window OLS cuts slope variance by <strong>99.97%</strong> (<code>0.001616</code>).</p>
         </div>
       </div>
       <div class="img-wrap">
@@ -500,8 +500,8 @@
     </table>
     <div class="grid-2">
       <div class="card">
-        <h3>15/15 Data Checks &amp; 304/304 Automated Tests PASS</h3>
-        <p style="margin:0;">Includes Check 15 against nameplate ratings from the network data (<code>0.0 MW</code> max excess, <code>0</code> violations; pre-clip governor overshoot <code>0.0079 pu</code>), Check 14 causality (<code>1</code> documented exclusions at <code>T<sub>obs</sub>=2.0 s</code>), SHA-256 manifest, and <code>155</code> unit + <code>149</code> E2E tests.</p>
+        <h3>15/15 Data Checks &amp; 314/314 Automated Tests PASS</h3>
+        <p style="margin:0;">Includes Check 15 against both <code>P<sub>max</sub></code> and nameplate ratings from the network data (<code>0.0 MW</code> max excess, <code>0</code> violations; pre-clip governor overshoot <code>0.0079 pu</code>), Check 14 causality (<code>1</code> documented exclusion at <code>T<sub>obs</sub>=2.0 s</code>), SHA-256 manifest, and <code>165</code> unit + <code>149</code> E2E tests.</p>
       </div>
       <div class="card-green">
         <h3>Strict Anti-Leakage &amp; Hyperparameter Protocol</h3>
@@ -536,8 +536,8 @@
       <div class="card">
         <h3>9 Baseline Regressors &amp; 7 Baseline Classifiers (Train &rarr; Val Tuned)</h3>
         <ul>
-          <li><strong>Zero-Fit &amp; Surrogate Physics:</strong> Constant Mean, <strong>Zero-Fit Closed-Form Physics SFR</strong> (Anderson &amp; Mirheydar [24] / Liu et al. [26]), and <strong>Poly Swing Surrogate</strong> (quadratic + parabolic vertex).</li>
-          <li><strong>Tree Ensembles &amp; CART:</strong> Decision Tree (CART), Random Forest (<code>200</code> trees), GBDT (<code>200</code> trees, <code>lr=0.05</code>, <code>depth=4</code>), and <strong>HistGradientBoosting (sklearn)</strong>.</li>
+          <li><strong>Zero-Fit &amp; Surrogate Physics:</strong> Constant Mean, <strong>Zero-Fit Closed-Form Physics SFR</strong> (Anderson &amp; Mirheydar [24] non-reheat specialization), and <strong>Poly Swing Surrogate</strong> (quadratic + parabolic vertex).</li>
+          <li><strong>Tree Ensembles &amp; CART:</strong> Decision Tree (CART), Random Forest (<code>200</code> trees), GBDT (<code>200</code> trees, <code>lr=0.08</code>, <code>depth=4</code>), and <strong>HistGradientBoosting (sklearn)</strong>.</li>
           <li><strong>Neural &amp; Kernel Models:</strong> <strong>MLP Regressor</strong> (<code>[64, 64]</code>, <code>&alpha;=0.01</code>), <strong>SVR (RBF)</strong> (<code>C=10</code>), plus Logistic Regression &amp; Calibrated GBDT (Platt / Isotonic) classifiers.</li>
           <li><strong>Conformal Baselines:</strong> Unweighted Split Conformal (Ridge / GBDT), Locally-Weighted Split GBDT, and <strong>Conformalized Quantile Regression (GBDT CQR, Romano et al. [30])</strong>.</li>
         </ul>
@@ -573,7 +573,7 @@
       </div>
     </div>
     <div class="card-amber">
-      <p style="margin:0;"><strong>Core Negative Result (Holm-Adjusted Sign-Flip Tests):</strong> At the <code>20%</code> nameplate-capped reserve point, <strong>Ridge Linear (<code>3.0 mHz</code> ID, <code>5.6 mHz</code> OOD)</strong> significantly beats GBDT (<code>7.9 / 17.2 mHz</code>), HistGradientBoosting (<code>9.0 / 24.5 mHz</code>), RF (<code>8.7 / 20.1 mHz</code>), DT (<code>13.0 mHz</code>), and Zero-Fit Physics SFR (<code>124.5 mHz</code>) — all <strong>Holm <code>p = 0.0018</code></strong>! MLP (<code>3.2 mHz</code> ID) stays close to Ridge — ID difference not statistically significant (Holm <code>p = 0.6239</code>), OOD difference not statistically significant (Holm <code>p = 0.4933</code>, practically negligible at <code>-0.1 mHz</code>) — but collapses under LOGO (Slide 12).</p>
+      <p style="margin:0;"><strong>Core Negative Result (Holm-Adjusted Sign-Flip Tests):</strong> At the <code>20%</code> nameplate-capped reserve point, <strong>Ridge Linear (<code>3.0 mHz</code> ID, <code>5.6 mHz</code> OOD)</strong> significantly beats GBDT (<code>7.9 / 17.2 mHz</code>), HistGradientBoosting (<code>9.0 / 24.5 mHz</code>), RF (<code>8.7 / 20.7 mHz</code>), DT (<code>13.0 mHz</code>), and Zero-Fit Physics SFR (<code>124.5 mHz</code>) — all <strong>Holm <code>p = 0.0018</code></strong>! Target-scaled MLP (<code>2.7 mHz</code> ID / <code>7.0 mHz</code> OOD) stays close on ID (difference not statistically significant, Holm <code>p = 0.5243</code>; OOD statistically significant, <code>p = 0.0018</code>), while Ridge still leads nested LOGO/LOLO transfer and avoids cross-OS L-BFGS drift (Slide 12).</p>
     </div>
   </div>
   <div class="footer"><span>Tables: nadir_regression.md, statistical_tests_regression_ridge.md &amp; ood_model_comparison.md</span><span>Regression &amp; Negative Result</span></div>
@@ -608,10 +608,10 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><strong>10% (Deficit)</strong></td><td>564</td><td><strong>95</strong></td><td>45.31 Hz</td><td>108.6 / 167.8 mHz</td><td><strong>43.2</strong> / 147.0 mHz</td><td><strong>38.9</strong> / 154.4 mHz</td><td>152.8 / 192.1 mHz</td><td><strong>2.51&times; (Trees win!)</strong></td></tr>
-        <tr><td>15% (Borderline)</td><td>404</td><td>8</td><td>47.43 Hz</td><td><strong>3.3 / 17.8 mHz</strong></td><td>8.0 / 28.5 mHz</td><td>8.5 / 31.7 mHz</td><td>124.3 / 118.9 mHz</td><td>0.41&times; (Linear wins)</td></tr>
-        <tr class="highlight-row"><td>20% (Design Pt.)</td><td>272</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.6 mHz</td><td>7.9 / 17.2 mHz</td><td>8.3 / 20.1 mHz</td><td>124.5 / 116.7 mHz</td><td>0.38&times; (Linear wins)</td></tr>
-        <tr><td>Nameplate only</td><td>92</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.0 mHz</td><td>7.7 / 16.6 mHz</td><td>8.4 / 19.5 mHz</td><td>124.5 / 117.4 mHz</td><td>0.39&times; (Linear wins)</td></tr>
+        <tr><td><strong>10% (Deficit)</strong></td><td>564</td><td><strong>95</strong></td><td>45.31 Hz</td><td>108.6 / 167.8 mHz</td><td><strong>43.2</strong> / 147.0 mHz</td><td><strong>36.4</strong> / 158.7 mHz</td><td>152.8 / 192.1 mHz</td><td><strong>2.51&times; (Trees win!)</strong></td></tr>
+        <tr><td>15% (Borderline)</td><td>404</td><td>8</td><td>47.43 Hz</td><td><strong>3.3 / 17.8 mHz</strong></td><td>8.0 / 28.5 mHz</td><td>8.6 / 31.8 mHz</td><td>124.3 / 118.9 mHz</td><td>0.41&times; (Linear wins)</td></tr>
+        <tr class="highlight-row"><td>20% (Design Pt.)</td><td>272</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.6 mHz</td><td>7.9 / 17.2 mHz</td><td>8.7 / 20.7 mHz</td><td>124.5 / 116.7 mHz</td><td>0.38&times; (Linear wins)</td></tr>
+        <tr><td>Nameplate only</td><td>92</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.0 mHz</td><td>7.7 / 16.6 mHz</td><td>8.7 / 19.9 mHz</td><td>124.5 / 117.4 mHz</td><td>0.39&times; (Linear wins)</td></tr>
       </tbody>
     </table>
     <div class="card-green">
@@ -625,15 +625,15 @@
 <section class="slide compact">
   <div class="top-bar">
     <div>
-      <div class="sec">11. Primary Structural Generalization &mdash; Grouped Cross-Validation (N = 270)</div>
-      <h2>LOGO, LOLO &amp; LORO Expose MLP Collapse While Ridge Holds 3.1&ndash;4.1 mHz</h2>
+      <div class="sec">11. Primary Structural Generalization &mdash; Nested Grouped Cross-Validation (N = 270)</div>
+      <h2>Ridge Leads LOGO, LOLO &amp; LORO at 3.3&ndash;4.4 mHz Ahead of Trees &amp; Target-Scaled MLP</h2>
     </div>
     <div class="slide-num">12 / 20</div>
   </div>
   <div class="content">
     <div class="img-wrap">
       <img src="../results/figures/fig16_grouped_cv_generalization.png" alt="Grouped CV LOGO LOLO LORO" style="max-height:50mm;">
-      <div class="img-cap">Leave-One-Generator-Out (<code>10</code> folds), Leave-One-Loss-Out (<code>3</code> folds), and Leave-One-RES-Out (<code>3</code> folds) across all <code>270</code> ID scenarios.</div>
+      <div class="img-cap">Leave-One-Generator-Out (<code>10</code> folds), Leave-One-Loss-Out (<code>3</code> folds), and Leave-One-RES-Out (<code>3</code> folds) with nested inner-group tuning across all <code>270</code> ID scenarios.</div>
     </div>
     <table>
       <thead>
@@ -647,16 +647,16 @@
         </tr>
       </thead>
       <tbody>
-        <tr class="highlight-row"><td>Ridge Linear (Proposed)</td><td>4.3 mHz (14.4, G38)</td><td>4.4 mHz (6.2)</td><td>3.3 mHz (4.2)</td><td>0.9993</td><td>#1 across all 3 grouped CV axes</td></tr>
-        <tr><td>Poly Swing Surrogate</td><td>4.7 mHz (10.9, G38)</td><td>5.8 mHz (8.8)</td><td>3.7 mHz (4.3)</td><td>0.9993</td><td>Strong smooth physics basis</td></tr>
-        <tr><td>Gradient Boosting (GBDT)</td><td>11.6 mHz (42.6, G30)</td><td>22.0 mHz (42.3)</td><td>8.8 mHz (11.9)</td><td>0.9907</td><td>Degrades on unseen loss / G30</td></tr>
-        <tr><td>HistGradientBoosting / RF</td><td>14.3 / 13.0 mHz</td><td>30.3 / 26.4 mHz</td><td>12.1 / 10.0 mHz</td><td>0.9836</td><td>Tree step-floor on unseen units</td></tr>
-        <tr><td><strong>MLP Regressor</strong></td><td><strong>52.5 mHz (245.5, G39!)</strong></td><td><strong>32.8 mHz (48.3)</strong></td><td>9.0 mHz (12.2)</td><td><strong>0.5806</strong></td><td>Overfits unit signatures; collapses!</td></tr>
-        <tr><td>Physics SFR (Zero-Fit)</td><td>109.5 mHz (257.4, G39)</td><td>109.5 mHz (144.0)</td><td>109.5 mHz (127.7)</td><td>0.7080</td><td>Zero-fit analytical anchor</td></tr>
+        <tr class="highlight-row"><td>Ridge Linear (Proposed)</td><td>4.3 mHz (14.4, gen_38)</td><td>4.4 mHz (6.2)</td><td>3.3 mHz (4.2)</td><td>0.9993</td><td>#1 across all 3 grouped CV axes</td></tr>
+        <tr><td>Poly Swing Surrogate</td><td>5.0 mHz (10.8, gen_38)</td><td>5.6 mHz (8.2)</td><td>3.7 mHz (4.3)</td><td>0.9992</td><td>Strong smooth physics basis</td></tr>
+        <tr><td>MLP Regressor (Scaled)</td><td>6.8 mHz (15.7, gen_38)</td><td>11.9 mHz (19.0)</td><td>3.3 mHz (3.9)</td><td>0.9986</td><td>Beats trees; trails Ridge &amp; OS-sensitive</td></tr>
+        <tr><td>Gradient Boosting (GBDT)</td><td>11.6 mHz (42.8, gen_30)</td><td>22.4 mHz (43.2)</td><td>8.5 mHz (11.9)</td><td>0.9909</td><td>Degrades on unseen loss / gen_30</td></tr>
+        <tr><td>HistGradientBoosting / RF</td><td>14.4 / 13.0 mHz</td><td>30.2 / 26.9 mHz</td><td>12.2 / 10.0 mHz</td><td>0.9834</td><td>Tree step-floor on unseen units</td></tr>
+        <tr><td>Physics SFR (Zero-Fit)</td><td>109.5 mHz (257.4, gen_39)</td><td>109.5 mHz (144.0)</td><td>109.5 mHz (127.7)</td><td>0.7080</td><td>Zero-fit analytical anchor</td></tr>
       </tbody>
     </table>
     <div class="card-accent">
-      <p style="margin:0;"><strong>Classification LOGO (N=270):</strong> Calibrated Ridge (Isotonic) leads with <code>F<sub>1</sub> = 0.9921</code>, <code>Brier = 0.0090</code>, <code>ECE = 0.0116</code>, and only <code>1</code> missed insecure out of <code>270</code> (Platt: <code>Brier = 0.0091</code>, <code>F<sub>1</sub> = 0.9843</code>; Logistic Regression drops to <code>Brier = 0.0311</code>).</p>
+      <p style="margin:0;"><strong>Classification LOGO (N=270):</strong> Calibrated Ridge (Isotonic) leads with <code>F<sub>1</sub> = 0.9921</code>, <code>Brier = 0.0090</code>, <code>ECE = 0.0116</code>, and only <code>1</code> missed insecure out of <code>270</code> (Platt: <code>Brier = 0.0091</code>, <code>F<sub>1</sub> = 0.9843</code>; Logistic Regression drops to <code>Brier = 0.0248</code>).</p>
     </div>
   </div>
   <div class="footer"><span>Tables: grouped_cv_summary.md &amp; grouped_cv_folds.md</span><span>Grouped CV (LOGO/LOLO/LORO)</span></div>
@@ -667,7 +667,7 @@
   <div class="top-bar">
     <div>
       <div class="sec">12. Security Classification &amp; Validation-Selected Safety Thresholding</div>
-      <h2>Zero Missed Emergencies on ID &amp; OOD via Leakage-Free OOF Threshold Selection</h2>
+      <h2>Leakage-Free OOF Safety Threshold Selection (Zero Test Tuning; 0/52 ID &amp; 1/480 OOD Missed)</h2>
     </div>
     <div class="slide-num">13 / 20</div>
   </div>
@@ -720,7 +720,7 @@
         <div class="card-accent" style="margin-top:3mm;">
           <h3>Calibration &amp; Bin-Count Audit</h3>
           <ul>
-            <li><strong>Per-Bin Sample Counts:</strong> On <code>N=532</code> held-out runs, extreme probability bins hold up to <code>284</code> samples while intermediate transition bins contain only <code>1&ndash;9</code> boundary events — hence we report exact bin counts and weighted ECE/Brier rather than noisy unweighted max-bin gaps.</li>
+            <li><strong>Per-Bin Sample Counts:</strong> On <code>N=532</code> held-out runs, extreme probability bins hold up to <code>284</code> samples while intermediate transition bins contain only <code>0&ndash;11</code> boundary events (GBDT Platt counts annotated on Panel b) — hence we report exact bin counts and weighted ECE/Brier rather than noisy unweighted max-bin gaps.</li>
             <li><strong>Holm Sign-Flip Tests (ID Brier):</strong> Cal. Ridge (Isotonic) significantly beats Platt GBDT (Holm <code>p = 0.0016</code>); Cal. Ridge (Platt) vs. Platt GBDT is not significant on <code>N=52</code> (Holm <code>p = 0.9922</code>).</li>
           </ul>
         </div>
@@ -747,7 +747,7 @@
     <div class="grid-2" style="align-items:center;">
       <div class="img-wrap">
         <img src="../results/figures/fig09_window_sensitivity.png" alt="Window Sensitivity" style="max-height:73mm;">
-        <div class="img-cap">Ridge ID/OOD MAE reaches <code>3.0 / 5.6 mHz</code> at <code>T<sub>obs</sub>=1.0 s</code> (<code>1.30 s</code> mean lead time, <code>100%</code> causal).</div>
+        <div class="img-cap">Ridge ID/OOD MAE reaches <code>3.0 / 5.6 mHz</code> at <code>T<sub>obs</sub>=1.0 s</code> (<code>1.30 s</code> ID mean / <code>1.29 s</code> all-scenario lead time, <code>100%</code> causal).</div>
       </div>
       <div class="img-wrap">
         <img src="../results/figures/fig10_ood_generalization.png" alt="OOD Generalization and Conformal Widths" style="max-height:73mm;">
@@ -816,22 +816,22 @@
         <table>
           <thead><tr><th>PMU Condition (5 Trials)</th><th>ID MAE</th><th>ID F<sub>1</sub></th><th>OOD MAE</th><th>OOD F<sub>1</sub></th></tr></thead>
           <tbody>
-            <tr class="highlight-row"><td>Matched Ridge @ <code>5 mHz</code> (C37.118)</td><td>3.5 mHz</td><td>1.0000</td><td>5.2 mHz</td><td>0.9826</td></tr>
-            <tr class="highlight-row"><td>Matched Ridge @ <code>20 mHz</code> (Stress)</td><td>4.6 mHz</td><td>1.0000</td><td>5.0 mHz</td><td>0.9840</td></tr>
-            <tr><td>Clean-Mismatched Ridge @ <code>20 mHz</code></td><td>20.9 mHz</td><td>0.9705</td><td>19.8 mHz</td><td>0.9711</td></tr>
+            <tr class="highlight-row"><td>Matched Ridge @ <code>5 mHz</code> (1&sigma;=C37.118 FE)</td><td>3.5 mHz</td><td>1.0000</td><td>5.2 mHz</td><td>0.9826</td></tr>
+            <tr class="highlight-row"><td>Matched Ridge @ <code>20 mHz</code> (Stress)</td><td>4.6 mHz</td><td>1.0000</td><td>5.0 mHz</td><td>0.9845</td></tr>
+            <tr><td>Clean-Mismatched Ridge @ <code>20 mHz</code></td><td>262.0 mHz</td><td>0.4197</td><td>259.2 mHz</td><td>0.4651</td></tr>
             <tr><td>Matched GBDT @ <code>5 mHz</code></td><td>7.6 mHz</td><td>0.9767</td><td>17.0 mHz</td><td>0.9783</td></tr>
             <tr><td>Matched GBDT @ <code>20 mHz</code></td><td>6.5 mHz</td><td>1.0000</td><td>15.7 mHz</td><td>0.9831</td></tr>
-            <tr><td><strong>Sparse 13/39 PMUs (33.3%)</strong></td><td>10.2 mHz</td><td>1.0000</td><td>22.1 mHz</td><td>0.9854</td></tr>
-            <tr><td><strong>Reduced 25 fps Stream</strong></td><td>8.0 mHz</td><td>0.9767</td><td>19.8 mHz</td><td>0.9831</td></tr>
+            <tr><td><strong>Sparse 13/39 PMUs (GBDT)</strong></td><td>10.2 mHz</td><td>1.0000</td><td>22.1 mHz</td><td>0.9854</td></tr>
+            <tr><td><strong>Reduced 25 fps Stream (GBDT)</strong></td><td>8.0 mHz</td><td>0.9767</td><td>19.8 mHz</td><td>0.9831</td></tr>
           </tbody>
         </table>
         <div class="card-green">
-          <p style="margin:0;"><strong>Resolving the Noise Confound:</strong> Unmatched clean-trained Ridge degrades under <code>20 mHz</code> noise (<code>20.9 mHz</code> tuned; <code>262.0 mHz</code> weakly regularized), whereas <strong>matched-noise Ridge</strong> beats matched-noise GBDT at every noise level (<code>0&ndash;20 mHz</code>) on both ID and OOD! Sparse <code>13/39</code> PMUs and <code>25 fps</code> preserve <code>&ge; 98.5%</code> F<sub>1</sub>.</p>
+          <p style="margin:0;"><strong>Resolving the Noise Confound:</strong> Unmatched clean-trained Ridge degrades under <code>20 mHz</code> noise (<code>262.0 mHz</code>; <code>262.0 mHz</code> weakly regularized), whereas <strong>matched-noise Ridge</strong> beats matched-noise GBDT at every noise level (<code>0&ndash;20 mHz</code>) on both ID and OOD! Sparse <code>13/39</code> PMUs &amp; <code>25 fps</code> (GBDT) preserve <code>&ge; 97.7%</code> F<sub>1</sub>.</p>
         </div>
       </div>
       <div class="img-wrap">
         <img src="../results/figures/fig11_pmu_noise_robustness.png" alt="Unconfounded Matched-Noise PMU Study" style="max-height:99mm;">
-        <div class="img-cap">Unconfounded matched-noise vs. clean-mismatched curves across <code>0&ndash;20 mHz</code> (5 trials, mean &plusmn; 1&sigma;) with IEEE C37.118 <code>5 mHz</code> benchmark.</div>
+        <div class="img-cap">Unconfounded matched-noise vs. clean-mismatched curves across <code>0&ndash;20 mHz</code> (5 trials, mean &plusmn; 1&sigma;) with <code>1&sigma; = 5 mHz</code> C37.118 max-FE stress line.</div>
       </div>
     </div>
   </div>
@@ -843,7 +843,7 @@
   <div class="top-bar">
     <div>
       <div class="sec">17. Physical Interpretability &amp; Online PMU Frame-Budget Timing</div>
-      <h2>Feature Importance &amp; 4.0%&ndash;4.5% of a 20 ms 50-fps PMU Frame</h2>
+      <h2>Feature Importance &amp; 10.0%&ndash;17.6% of a 20 ms 50-fps PMU Frame</h2>
     </div>
     <div class="slide-num">18 / 20</div>
   </div>
@@ -855,11 +855,11 @@
       </div>
       <div class="img-wrap">
         <img src="../results/figures/fig13_latency_and_learning_curve.png" alt="6-Stage Latency vs 20 ms PMU Frame and Learning Curve" style="max-height:76mm;">
-        <div class="img-cap">Desktop CPU 6-stage latency (<code>0.90 ms</code> = <code>4.5%</code> median, <code>1.79 ms</code> = <code>9.0%</code> P99 of <code>20 ms</code> frame) &amp; learning curve.</div>
+        <div class="img-cap">Desktop CPU 6-stage GBDT latency (<code>3.52 ms</code> = <code>17.6%</code>) + Ridge Platt (<code>2.00 ms</code>) / +Conformal (<code>4.24 ms</code>) &amp; learning curve.</div>
       </div>
     </div>
     <div class="card-accent">
-      <p style="margin:0;"><strong>Desktop Python <code>perf_counter_ns</code> Breakdown (100 Reps, unknown):</strong> For the <strong>GBDT + Calibrated GBDT</strong> pipeline, window slicing (<code>0.053 ms</code>, <code>0.27%</code>) + 14-feature extraction (<code>0.327 ms</code>, <code>1.63%</code>) + model inference &amp; calibration (<code>0.538 ms</code>, <code>2.7%</code>) yields <strong>0.90 ms median (4.5%</strong> of one <code>20 ms</code> 50-fps frame; P99 <code>1.79 ms</code> = <code>9.0%</code>). Using the faster <strong>Ridge regressor stage (<code>0.18 ms</code> vs. <code>0.28 ms</code> GBDT)</strong> lowers total median latency to <strong>0.80 ms (4.0%)</strong> — well within the <code>10 ms</code> (<code>50%</code>) sub-frame target.</p>
+      <p style="margin:0;"><strong>Desktop Python <code>perf_counter_ns</code> Breakdown (100 Reps, Intel Core i7-9750H CPU @ 2.60GHz):</strong> Pure <strong>Calibrated Ridge (Platt)</strong> runs in <strong>2.00 ms median (10.0%</strong> of one <code>20 ms</code> frame; P99 <code>3.33 ms</code>); adding <strong>LW-Split Conformal</strong> takes <strong>4.24 ms (21.2%)</strong>. For <strong>GBDT + Calibrated GBDT (Platt)</strong>, slicing (<code>0.197 ms</code>) + 14-feature extraction (<code>1.037 ms</code>) + inference &amp; calibration (<code>2.208 ms</code>) yields <strong>3.52 ms median (17.6%</strong>; P99 <code>5.21 ms</code> = <code>26.1%</code>) — well within the <code>10 ms</code> sub-frame target.</p>
     </div>
   </div>
   <div class="footer"><span>Tables: feature_importance.md, latency_stages.md &amp; latency_model_comparison.md</span><span>Interpretability &amp; Frame Budget</span></div>
@@ -879,7 +879,7 @@
       <div class="card-accent">
         <h3>Declared Modelling Scope (Intentional Benchmark Design)</h3>
         <ul>
-          <li><strong>Electromechanical Grid Physics:</strong> Classical 2nd-order synchronous machine (constant transient EMF <code>E'</code>) + 1st-order lag governor (<code>R=5%</code>, <code>T<sub>g</sub>=4.20 s</code>, no reheat; <code>3</code> states/unit) with spinning-reserve ceiling <code>P<sub>max</sub>=min((1+0.20)|P<sub>m0</sub>|, S<sub>rated</sub>)</code> and Kron-reduced constant-impedance post-fault loads.</li>
+          <li><strong>Electromechanical Grid Physics:</strong> Classical 2nd-order synchronous machine (constant transient EMF <code>E'</code>) + 1st-order lag governor (<code>R=5%</code>, <code>T<sub>g</sub>=4.20 s</code>, no reheat; <code>3</code> states/unit) with spinning-reserve ceiling <code>P<sub>max</sub>=min((1+0.20)|P<sub>m0</sub>|, S<sub>rated</sub>)</code> (MVA as unity-PF MW cap; capability sensitivity in Paper &sect;VIII-A) and 6-iter <code>t<sub>0</sub><sup>+</sup></code> constant-P load conductance update (<code>|V|<sup>2</sup>&ge;0.65</code>) followed by fixed <code>Y<sub>red,post</sub></code>.</li>
           <li><strong>Approach B Renewable Representation:</strong> Co-located constant-power GFL effective inertia, damping, and droop derating across all 9 non-slack buses at fixed bus power setpoints, isolating inertia loss cleanly from topology redispatch.</li>
           <li><strong>Research Decision-Support Prototype:</strong> Designed for advisory EMS pre-nadir screening, not certified autonomous protection relay tripping.</li>
         </ul>
@@ -889,7 +889,7 @@
         <ul>
           <li><strong>Online Trigger Time (<code>t<sub>0</sub></code>):</strong> Training uses known simulator trip time metadata; real control rooms face event-detection jitter (bounded here via our <code>0&ndash;200 ms</code> delay sweep &amp; pre-event <code>1 s</code> baseline).</li>
           <li><strong>Synthetic PMU Front-End:</strong> Additive Gaussian bus noise + causal 5-pt OLS omits real PDC packet jitter, GPS phase jumps, CT/PT transients, and field utility recordings.</li>
-          <li><strong>Single Topology &amp; Held-Out ID Size:</strong> <code>750</code> contingencies on one 39-bus benchmark (<code>N=52</code> ID test limits statistical power for sub-<code>5 mHz</code> differences; mitigated via <code>N=270</code> grouped CV &amp; <code>N=480</code> OOD).</li>
+          <li><strong>Single Topology, ID Size &amp; MLP OS Drift:</strong> <code>750</code> contingencies on one 39-bus benchmark (<code>N=52</code> ID test limits sub-<code>5 mHz</code> power; mitigated via <code>N=270</code> nested grouped CV &amp; <code>N=480</code> OOD); non-convex L-BFGS MLP drifts across OS/BLAS unlike deterministic convex Ridge.</li>
           <li><strong>Desktop User-Space Timing:</strong> Measured via Python <code>perf_counter_ns</code> on a desktop CPU, not an RTOS or HIL relay platform.</li>
         </ul>
       </div>
@@ -917,19 +917,19 @@
   <div class="content">
     <div class="card-accent">
       <h3>Summary of Verified Contributions</h3>
-      <p style="margin:0;">Across <code>750</code> strictly verified 50.0 Hz contingencies (<code>15/15</code> data checks, <code>304/304</code> tests, <code>17</code> figures), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> achieves <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD / <code>4.3 mHz</code> LOGO MAE, <code>0.0208 Hz</code> ID PI width, <code>0/52</code> ID &amp; <code>1/480</code> OOD missed emergencies at OOF-locked <code>&tau;=0.66</code>, and <code>0.80 ms</code> (<code>4.0%</code> of one <code>20 ms</code> frame) online execution — while our 4-margin reserve sweep explains precisely when nonlinear trees overtake linear models (<code>10%</code> deficit vs. <code>&ge; 20%</code> nameplate-capped reserve).</p>
+      <p style="margin:0;">Across <code>750</code> strictly verified 50.0 Hz contingencies (<code>15/15</code> data checks, <code>314/314</code> tests, <code>17</code> figures), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> achieves <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD / <code>4.3 mHz</code> LOGO MAE, <code>0.0208 Hz</code> ID PI width, <code>0/52</code> ID &amp; <code>1/480</code> OOD missed emergencies at OOF-locked <code>&tau;=0.66</code>, and <code>2.00 ms</code> pure / <code>4.24 ms</code> +Conformal (<code>10.0%</code> / <code>21.2%</code> of one <code>20 ms</code> frame) online execution — while our 4-margin reserve sweep explains precisely when nonlinear trees overtake linear models (<code>10%</code> deficit vs. <code>&ge; 20%</code> nameplate-capped reserve).</p>
     </div>
     <table>
       <thead><tr><th style="width:18%">Team Member</th><th style="width:32%">Primary Codebase Ownership</th><th style="width:50%">Core Viva Deliverable</th></tr></thead>
       <tbody>
         <tr><td><strong>Aditya Jha</strong><br>(Member 1)</td><td>50-Hz Grid, Reserve &amp; Outage Physics<br>(<code>ieee39_data</code>, <code>dynamic_engine</code>, <code>renewables</code>)</td><td>NR power flow (<code>&lt;10<sup>&minus;11</sup> pu</code>), <code>H<sub>39</sub>=42 s</code>, machine droop, <code>20%</code> reserve ceiling capped at nameplate + anti-windup (Check 15: <code>0</code> nameplate violations), complete/partial Kron disconnection, 4-margin reserve sweep</td></tr>
-        <tr><td><strong>Akshat Jain</strong><br>(Member 2)</td><td>PMU Emulation &amp; 14 Causal Features<br>(<code>pmu_recorder</code>, <code>window_slicer</code>, <code>extractor</code>)</td><td><code>raw_sim</code>/<code>raw</code> channel firewall, area-weighted <code>f<sub>sys,pmu</sub></code> vs. COI gap (<code>3.17 mHz</code>), causal 5-pt OLS ROCOF (<code>99.97%</code> var cut), 15-check SHA-256 audit</td></tr>
-        <tr><td><strong>Arshdeep Singh</strong><br>(Member 3)</td><td>ML Suite, Calibration &amp; Conformal PIs<br>(<code>regressors</code>, <code>classifiers</code>, <code>calibrated_gb</code>, <code>conformal</code>)</td><td>10 regressors &amp; 9 classifiers (<code>train&rarr;val</code> tuned), Calibrated Ridge Platt/6-knot PAVA Isotonic, Lei et al. LW Split Conformal (<code>0.0208 Hz</code> ID), OOF-locked <code>&tau;=0.66</code></td></tr>
-        <tr><td><strong>Raj Bathla</strong><br>(Member 4)</td><td>Grouped CV, Noise, Delay &amp; Timing<br>(<code>grouped_cv</code>, <code>noise_stress</code>, <code>detection_delay</code>, <code>latency</code>)</td><td>LOGO/LOLO/LORO (exposing MLP collapse), <code>0&ndash;200 ms</code> delay + pre-event 1 s baseline sweep, unconfounded matched-noise study (<code>0&ndash;20 mHz</code>), sparse <code>13/39</code> PMUs &amp; <code>25 fps</code>, <code>20 ms</code> frame-budget profiling</td></tr>
+        <tr><td><strong>Akshat Jain</strong><br>(Member 2)</td><td>Pipeline, ML Calibration &amp; Reproducibility<br>(<code>regressors</code>, <code>classifiers</code>, <code>calibrated_gb</code>, <code>conformal</code>)</td><td>Package architecture, 10 regressors &amp; 9 classifiers, Calibrated Ridge Platt/6-knot PAVA Isotonic, Lei et al. LW Split Conformal (<code>0.0208 Hz</code> ID), OOF-locked <code>&tau;=0.66</code>, SSOT doc/test suite</td></tr>
+        <tr><td><strong>Arshdeep Singh</strong><br>(Member 3)</td><td>PMU Emulation &amp; 14 Causal Features<br>(<code>pmu_recorder</code>, <code>window_slicer</code>, <code>extractor</code>)</td><td><code>raw_sim</code>/<code>raw</code> channel firewall, area-weighted <code>f<sub>sys,pmu</sub></code> vs. COI gap (<code>3.17 mHz</code>), causal 5-pt (<code>95.00%</code>) &amp; 26-pt (<code>99.97%</code>) OLS ROCOF, 15-check SHA-256 audit</td></tr>
+        <tr><td><strong>Raj Bathla</strong><br>(Member 4)</td><td>Grouped CV, Noise, Delay &amp; Timing<br>(<code>grouped_cv</code>, <code>noise_stress</code>, <code>detection_delay</code>, <code>latency</code>)</td><td>Nested LOGO/LOLO/LORO grouped CV, <code>0&ndash;200 ms</code> delay + pre-event 1 s baseline sweep, unconfounded matched-noise study (<code>0&ndash;20 mHz</code>), sparse <code>13/39</code> PMUs &amp; <code>25 fps</code>, <code>20 ms</code> frame-budget profiling</td></tr>
       </tbody>
     </table>
     <div class="eq-banner">
-      Reproduce Everything: .venv/bin/python3 scripts/run_all.py --config configs/default_50hz.yaml --with-figures &nbsp;&amp;&amp;&nbsp; .venv/bin/pytest tests/ -q
+      Reproduce Everything: PYTHONPATH=src .venv/bin/python3 scripts/run_all.py --config configs/default_50hz.yaml --with-figures &nbsp;&amp;&amp;&nbsp; PYTHONPATH=src .venv/bin/pytest tests/ -q
     </div>
   </div>
   <div class="footer"><span>Mentor: Dr. Deepak Kumar Gupta &bull; Final-Year B.Tech Electrical Engineering Project</span><span>Conclusion &amp; Viva Ownership</span></div>
