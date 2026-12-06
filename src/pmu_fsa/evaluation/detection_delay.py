@@ -1,4 +1,4 @@
-"""Detection-delay sensitivity sweep & pre-event 1 s baseline evaluation (Task 5.6c/d).
+"""Detection-delay sensitivity sweep & pre-event 1 s baseline evaluation.
 
 Re-extracts strictly causal ``T_obs = 1.0 s`` PMU windows starting at ``t_start = t_event + delay``
 across ``delay_ms in [0, 40, 80, 120, 160, 200] ms``, comparing:

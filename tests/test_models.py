@@ -819,7 +819,7 @@ class TestSplitConformalPredictionAndTuning:
             np.testing.assert_allclose(lo_a, lo_c, atol=1e-12)
             np.testing.assert_allclose(hi_a, hi_c, atol=1e-12)
 
-            # Locally-weighted OOD adaptivity holds cleanly
+            # Locally-weighted OOD adaptivity holds
             _, lo_ood, hi_ood = mdl.predict_nadir_intervals(X_ood, alpha=0.05)
             assert float(np.mean(hi_ood - lo_ood)) > float(np.mean(hi_a - lo_a))
 

@@ -1867,7 +1867,7 @@ def build_summary(
         },
     }
 
-    # --- 14B. Validation-Selected Safety Thresholds (Task 5.3) ---
+    # --- 14B. Validation-Selected Safety Thresholds ---
     df_tsel = tables["threshold_selection_validation.csv"]
     thr_val_models: Dict[str, Dict[str, Any]] = {}
     for _, trow in df_tsel.iterrows():
@@ -1902,7 +1902,7 @@ def build_summary(
         "models": thr_val_models,
     }
 
-    # --- 14C. Grouped Cross-Validation (LOGO, LOLO, LORO; Tasks 5.5 & 7.2) ---
+    # --- 14C. Grouped Cross-Validation (LOGO, LOLO, LORO) ---
     df_gcv = tables["grouped_cv_summary.csv"]
     grouped_cv: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for _, grow in df_gcv.iterrows():
@@ -1966,7 +1966,7 @@ def build_summary(
             "max": round(max(ridge_gcv_maes), 1),
         }
 
-    # --- 14D. Reliability Bins Summary (Task 7.2) ---
+    # --- 14D. Reliability Bins Summary ---
     df_rb = tables["reliability_bins.csv"]
     reliability_bins: Dict[str, Any] = {}
     for (sp_name, mk), sub_rb in df_rb.groupby(["split", "model_key"]):
@@ -1985,7 +1985,7 @@ def build_summary(
             "interior_max_count": int(max(int_counts)) if int_counts else 0,
         }
 
-    # --- 14E. COI vs. PMU Frequency Gap & Dense Nadir Delta (Task 5.6a/b) ---
+    # --- 14E. COI vs. PMU Frequency Gap & Dense Nadir Delta ---
     df_coi = tables["coi_vs_pmu_gap.csv"]
     coi_gap: Dict[str, Dict[str, Any]] = {}
     for _, crow in df_coi.iterrows():
@@ -2007,7 +2007,7 @@ def build_summary(
             "dense_vs_50fps_time_delta_max_ms": _check_finite(crow["Dense_vs_50fps_TimeDelta_Max_ms"], f"coi_gap.{rk}.t_max"),
         }
 
-    # --- 14F. Detection-Delay Sweep & Pre-Event Baseline (Task 5.6c/d) ---
+    # --- 14F. Detection-Delay Sweep & Pre-Event Baseline ---
     df_del = tables["detection_delay_sweep.csv"]
     detection_delay: Dict[str, Any] = {}
     for _, drow in df_del.iterrows():
@@ -2041,7 +2041,7 @@ def build_summary(
             "ood_missed_insecure_mean": _check_finite(drow["ood_missed_insecure_mean"], f"delay.{dk}.ood_miss"),
         }
 
-    # --- 14G. Matched Hyperparameter Tuning Summary (Task 5.4) ---
+    # --- 14G. Matched Hyperparameter Tuning Summary ---
     df_hp = tables["hyperparameter_tuning.csv"]
     hyperparameter_tuning: Dict[str, Dict[str, Any]] = {}
     for _, hrow in df_hp.iterrows():

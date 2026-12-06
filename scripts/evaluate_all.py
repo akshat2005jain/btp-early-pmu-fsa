@@ -327,7 +327,7 @@ def _export_limitations_table(tables_dir: Path) -> None:
 
 
 def _export_reference_tables(tables_dir: Path, scenarios: List[Dict[str, Any]], threshold: float) -> None:
-    """Export Phase 13 reference specification tables as machine-readable CSV & Markdown."""
+    """Export reference specification tables as machine-readable CSV & Markdown."""
     from pmu_fsa.simulation.dynamic_engine import solve_power_flow
 
     total_gen_nominal_mw = sum(float(g["P_mw"]) for g in GENERATOR_DATA)
@@ -1197,7 +1197,7 @@ def main(args=None) -> int:
         report_sections.append("### 6A. Permutation & Impurity Feature Importance (Held-Out ID Test)\n" + md_imp + "\n")
         report_sections.append("### 6B. Feature-Group, Single-Family Drop, Partial 13-Bus PMU & 25-fps Ablations\n" + md_ab + "\n")
 
-    # 7. Validation-Selected Safety Threshold tau & Cost-Sensitive Bayes Framing (Task 5.3)
+    # 7. Validation-Selected Safety Threshold tau & Cost-Sensitive Bayes Framing
     if "threshold_validation" in benchmarks_to_run and len(test_scens) >= 1:
         logger.info("Running Validation-Selected Safety Threshold & Cost-Sensitive Bayes Framing (OOF train+val)...")
         thr_selector = ValidationThresholdSelector(
@@ -1236,7 +1236,7 @@ def main(args=None) -> int:
         report_sections.append("### 7A. Locked Validation Thresholds Evaluated Once on Held-Out ID Test & OOD-All\n" + md_thr_sel + "\n")
         report_sections.append(f"### 7B. OOF Validation Threshold Sweep (N={thr_res['n_oof']}, N_insecure={thr_res['n_oof_insecure']})\n" + md_oof_sweep + "\n")
 
-    # 8. Grouped Cross-Validation (LOGO, LOLO, LORO) & Reliability Curve Bin Counts (Tasks 5.5 & 7.2)
+    # 8. Grouped Cross-Validation (LOGO, LOLO, LORO) & Reliability Curve Bin Counts
     logo_pooled_probs: Dict[str, Any] = {}
     logo_y_sec_id: Optional[np.ndarray] = None
     if "grouped_cv" in benchmarks_to_run and len(train_scens) >= 4:
@@ -1264,7 +1264,7 @@ def main(args=None) -> int:
         logo_pooled_probs = gcv_res.get("pooled_clf_probs", {}).get("LOGO", {})
         logo_y_sec_id = gcv_res.get("y_sec_id")
 
-        # Export reliability curve bin tables with per-bin sample counts (Task 7.2)
+        # Export reliability curve bin tables with per-bin sample counts
         rel_tables: List[pd.DataFrame] = []
         cal_display_order = (
             ("gbdt_clf", "Uncalibrated GBDT"),
@@ -1307,7 +1307,7 @@ def main(args=None) -> int:
             df_rel_bins = pd.concat(rel_tables, axis=0, ignore_index=True)
             _save_table(df_rel_bins, tables_dir, "reliability_bins")
 
-        # Omit noisy MCE from headline classification markdown & CSV tables (Task 7.2)
+        # Omit noisy MCE from headline classification markdown & CSV tables
         for tbl_stem, mce_col in (
             ("security_classification", "MCE"),
             ("calibration_comparison", "Test_MCE"),
@@ -1322,7 +1322,7 @@ def main(args=None) -> int:
                 except Exception as exc:
                     logger.warning("Could not drop %s from %s: %s", mce_col, tbl_stem, exc)
 
-    # 9. COI vs. PMU Frequency Gap & 50-fps vs. Dense-Integrator Nadir Delta (Task 5.6a/b)
+    # 9. COI vs. PMU Frequency Gap & 50-fps vs. Dense-Integrator Nadir Delta
     if "coi_gap" in benchmarks_to_run:
         raw_sim_dir = Path(parsed.raw_sim_dir)
         if raw_sim_dir.exists() and data_dir.exists() and not used_synthetic_fallback:
@@ -1334,7 +1334,7 @@ def main(args=None) -> int:
                 report_sections.append(f"## 9. Bus-Count PMU vs. Inertia-Weighted COI Gap & Dense Nadir Delta (N={coi_res['n_matched']})\n")
                 report_sections.append(md_coi + "\n")
 
-    # 10. Detection-Delay Sweep & Pre-Event 1 s Baseline Evaluation (Task 5.6c/d)
+    # 10. Detection-Delay Sweep & Pre-Event 1 s Baseline Evaluation
     if "detection_delay" in benchmarks_to_run and not used_synthetic_fallback:
         logger.info("Running Detection-Delay Sweep (0-200 ms) & Pre-Event 1 s Baseline Benchmark...")
         delay_bench = DetectionDelayBenchmark(
@@ -1367,7 +1367,7 @@ def main(args=None) -> int:
             report_sections.append("## 10. Event Detection-Delay Sweep (0–200 ms) & Pre-Event 1 s Baseline\n")
             report_sections.append(md_delay + "\n")
 
-    # 11. Matched Hyperparameter Tuning Summary Table (Task 5.4)
+    # 11. Matched Hyperparameter Tuning Summary Table
     hp_container = tmeta.get("hyperparameter_tuning", {})
     hp_models_dict = hp_container.get("models", hp_container) if isinstance(hp_container, dict) else {}
     if isinstance(hp_models_dict, dict) and hp_models_dict:
@@ -1408,7 +1408,7 @@ def main(args=None) -> int:
             report_sections.append("## 11. Matched Validation Hyperparameter Tuning (Strict train -> val Selection)\n")
             report_sections.append(md_hp + "\n")
 
-    # 12. Genuine Finite-Sample Split Conformal & CQR Uncertainty Coverage Table (Task 5.1)
+    # 12. Genuine Finite-Sample Split Conformal & CQR Uncertainty Coverage Table
     if "conformal" in benchmarks_to_run:
         conf_diag_path = models_dir / "conformal_diagnostics.json"
         if conf_diag_path.exists():

@@ -409,7 +409,7 @@ class AnalyticalSwingNadirRegressor(BaseNadirRegressor):
 
     Fits an L2-regularized degree-2 polynomial basis plus rational parabolic vertex proxy
     (-r_0^2 / (2 * max(|curvature|, eps))) on training data. Displayed in benchmark tables
-    as "Poly Swing Surrogate" to distinguish it cleanly from the zero-fit closed-form
+    as "Poly Swing Surrogate" to distinguish it from the zero-fit closed-form
     ``PhysicsSFRNadirRegressor`` baseline.
     """
 

@@ -1,4 +1,4 @@
-"""Validation-selected probability decision thresholds & cost-sensitive Bayes framing (Task 5.3).
+"""Validation-selected probability decision thresholds & cost-sensitive Bayes framing.
 
 Strictly forbids test-set or OOD-set threshold tuning:
 1. Generates 5-fold strictly out-of-fold (OOF) calibrated probabilities on ``train+val`` (N=218).

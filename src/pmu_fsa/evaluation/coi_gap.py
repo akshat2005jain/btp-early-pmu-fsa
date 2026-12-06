@@ -1,12 +1,11 @@
-"""Quantify PMU bus-count system frequency vs. inertia-weighted COI frequency gap & dense nadir delta (Task 5.6a/b).
+"""Quantify PMU bus-count system frequency vs. inertia-weighted COI frequency gap & dense nadir delta.
 
 Across paired ``data/raw_sim/*.npz`` (true inertia-weighted COI) and ``data/raw/*.npz``
 (observable bus-count PMU system frequency), computes:
 1. Causal observation-window ``[t_0, t_0 + T_obs]`` RMSE, MAE, max absolute error, and bias
    between ``f_sys_pmu(t)`` and ``f_coi(t)``.
 2. Post-disturbance nadir difference between ``min f_sys_pmu`` and ``min f_coi``.
-3. Discretization delta between 50-fps sampled COI nadir and dense continuous ODE nadir
-   (Task 5.6a).
+3. Discretization delta between 50-fps sampled COI nadir and dense continuous ODE nadir.
 """
 
 from __future__ import annotations
@@ -197,5 +196,4 @@ class COIPMugapAnalyzer:
         return self.evaluate_pairs(pairs)
 
 
-# Clean ergonomic alias
 COIPMuGapAnalyzer = COIPMugapAnalyzer

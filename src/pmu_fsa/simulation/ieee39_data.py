@@ -14,7 +14,7 @@ SECURITY_THRESHOLD_HZ: float = 49.50
 PHYSICAL_FREQ_BOUNDS: Tuple[float, float] = (45.0, 50.5)
 # Default N-1 primary spinning-reserve margin on committed pre-fault dispatch:
 # largest single unit (Bus 39, 1,000 MW) is 16.1% of 6,192.8 MW base synchronous
-# dispatch, rounded up to 20% headroom so every N-1 contingency arrests cleanly.
+# dispatch, rounded up to 20% headroom so every N-1 contingency arrests.
 DEFAULT_RESERVE_MARGIN: float = 0.20
 N_BUSES: int = 39
 N_GENERATORS: int = 10

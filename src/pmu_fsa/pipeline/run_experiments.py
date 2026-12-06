@@ -42,7 +42,7 @@ from pmu_fsa.models.regressors import (
     AnalyticalSwingNadirRegressor,
     DecisionTreeNadirRegressor,
     GradientBoostingNadirRegressor,
-    LightGBMNadirRegressor,
+    HistGradientBoostingNadirRegressor,
     LinearNadirRegressor,
     MeanNadirRegressor,
     RandomForestNadirRegressor,
@@ -387,7 +387,7 @@ class ExperimentPipeline:
                 ("dt", lambda: DecisionTreeNadirRegressor(max_depth=5, random_state=self.config.seed)),
                 ("rf", lambda: RandomForestNadirRegressor(n_estimators=100, random_state=self.config.seed)),
                 ("gbdt", lambda: GradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed)),
-                ("lgbm", lambda: LightGBMNadirRegressor(n_estimators=100, random_state=self.config.seed)),
+                ("lgbm", lambda: HistGradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed)),
             ):
                 m_val = builder().fit(X_tr, yn_tr)
                 val_reg_maes[rk] = float(m_val.evaluate(X_va, yn_va)["mae"])
@@ -398,7 +398,7 @@ class ExperimentPipeline:
         self.trained_models["dt"] = DecisionTreeNadirRegressor(max_depth=5, random_state=self.config.seed).fit(X_fit, yn_fit)
         self.trained_models["rf"] = RandomForestNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
         self.trained_models["gbdt"] = GradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
-        self.trained_models["lgbm"] = LightGBMNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
+        self.trained_models["lgbm"] = HistGradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
 
         best_rk = min(val_reg_maes, key=val_reg_maes.get) if val_reg_maes else "gbdt"
         self.trained_models["best_regressor"] = self.trained_models[best_rk]

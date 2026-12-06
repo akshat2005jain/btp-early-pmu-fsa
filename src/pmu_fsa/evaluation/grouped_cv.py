@@ -1,4 +1,4 @@
-"""Strict zero-group-leakage Grouped Cross-Validation (LOGO, LOLO, LORO) & Reliability Bins (Tasks 5.5, 7.2).
+"""Strict zero-group-leakage Grouped Cross-Validation (LOGO, LOLO, LORO) & Reliability Bins.
 
 Evaluates all core regressors and security classifiers across all 270 ID scenarios under three
 physically structured hold-out schemes:
@@ -198,7 +198,7 @@ def build_reliability_bins_table(
     n_bins: int = 10,
     threshold_hz: float = 49.50,
 ) -> pd.DataFrame:
-    """Build reliability curve bin table with explicit per-bin sample counts (Task 7.2)."""
+    """Build reliability curve bin table with explicit per-bin sample counts."""
     y_arr = np.asarray(y_true, dtype=float).ravel()
     y_bin = (y_arr >= threshold_hz).astype(int) if np.any(y_arr > 1.5) else (y_arr >= 0.5).astype(int)
     n_total = max(1, len(y_bin))

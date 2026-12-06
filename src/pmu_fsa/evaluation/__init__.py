@@ -1,4 +1,4 @@
-"""Evaluation benchmarks for window sensitivity, OOD, noise, latency, statistics, interpretability, and Task 5/7 fixes."""
+"""Evaluation benchmarks for window sensitivity, OOD, noise, latency, statistics, interpretability, threshold validation, grouped CV, COI gap, and detection delay."""
 
 from pmu_fsa.evaluation.sensitivity import WindowSensitivityBenchmark, split_scenarios_by_partition
 from pmu_fsa.evaluation.ood_generalization import OODGeneralizationBenchmark

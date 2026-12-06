@@ -196,7 +196,7 @@ def create_scenario_id(
 ) -> str:
     """Format deterministic scenario ID independent of observation window T_obs.
 
-    Convention (D22): the ``loss{MW}`` token encodes the nominal 1.0x-load loss
+    Convention: the ``loss{MW}`` token encodes the nominal 1.0x-load loss
     ``GEN_CAPACITIES_MW[gen_bus] * loss_fraction`` (so scenario IDs remain stable
     across load scales). Actual load-scaled tripped active power is stored in
     ``metadata["active_loss_mw"]`` (e.g., ``scen_gen38_loss830_ren10_ld110_000``

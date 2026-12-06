@@ -1,4 +1,4 @@
-"""Single-source-of-truth & documentation consistency tests (Task 2)."""
+"""Single-source-of-truth & documentation consistency tests."""
 
 from __future__ import annotations
 
@@ -280,7 +280,7 @@ def test_render_docs_check_passes_for_all_four_documents():
     )
     assert res.returncode == 0, f"render_docs.py --check failed:\n{res.stdout}\n{res.stderr}"
 
-    # Verify rendered generate_project_guide.py compiles cleanly
+    # Verify rendered generate_project_guide.py compiles
     py_compile.compile(str(PROJECT_ROOT / "scripts" / "generate_project_guide.py"), doraise=True)
 
 
@@ -482,16 +482,16 @@ def test_build_summary_fails_loudly_on_missing_or_nan_table(tmp_path: Path):
 
 
 def test_task4_discrepancy_and_reference_registry_hygiene():
-    """Verify Task 4 hygiene: no stale final_audit, accurate tables/dependencies, and verified bibliography."""
-    # D19: Stale contradicting final_audit directory must be gone
+    """Verify repository hygiene: no stale final_audit, accurate tables/dependencies, and verified bibliography."""
+    # Stale contradicting final_audit directory must be gone
     assert not (PROJECT_ROOT / "reports" / "final_audit").exists()
 
-    # D21: Unused pandapower must not be listed in pyproject.toml or requirements.txt
+    # Unused pandapower must not be listed in pyproject.toml or requirements.txt
     for dep_file in ("pyproject.toml", "requirements.txt"):
         dep_txt = (PROJECT_ROOT / dep_file).read_text(encoding="utf-8").lower()
         assert "pandapower" not in dep_txt, f"Unused pandapower found in {dep_file}"
 
-    # Bonus bugs: canonical_features has real units; limitations_and_assumptions has zero Butterworth/steam-reheat/3rd-order
+    # canonical_features has real units; limitations_and_assumptions has zero Butterworth/steam-reheat/3rd-order
     import pandas as pd
     df_feat = pd.read_csv(PROJECT_ROOT / "results" / "tables" / "canonical_features.csv")
     assert len(df_feat) == 14
@@ -502,7 +502,7 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
     for forbidden in ("Butterworth", "steam-reheat", "3rd-order", "4.6 mHz ID MAE", "10.6 mHz OOD MAE"):
         assert forbidden not in lim_txt, f"Stale/false claim '{forbidden}' remained in limitations_and_assumptions.md"
 
-    # D22: scenario_id_loss_convention recorded in manifest.json and dataset_quality_report.md
+    # scenario_id_loss_convention recorded in manifest.json and dataset_quality_report.md
     manifest = json.loads((PROJECT_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
     assert "scenario_id_loss_convention" in manifest
     assert "913" in manifest["scenario_id_loss_convention"]
@@ -511,7 +511,7 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
     assert f"PASS with {n_excl} documented exclusion" in dq_txt
     assert "loss830" in dq_txt and "913" in dq_txt
 
-    # D20 + Verified Reference Registry
+    # Verified Reference Registry
     ref_json_path = PROJECT_ROOT / "docs" / "references_verified.json"
     ref_md_path = PROJECT_ROOT / "docs" / "references_verified.md"
     assert ref_json_path.exists() and ref_md_path.exists()
@@ -568,7 +568,7 @@ def test_sig_word_spec_follows_the_flag():
 
 
 def test_objective1_doc_and_summary_invariants():
-    """Verify Objective 1 scientific, provenance, latency, and cross-doc invariants."""
+    """Verify scientific, provenance, latency, and cross-doc invariants."""
     import hashlib
 
     summary = load_summary(SUMMARY_PATH)

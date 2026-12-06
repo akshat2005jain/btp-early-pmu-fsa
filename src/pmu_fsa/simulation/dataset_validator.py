@@ -1,4 +1,4 @@
-"""Phase 5 dataset quality validation, causality audit, and SHA-256 manifest generation."""
+"""Dataset quality validation, causality audit, and SHA-256 manifest generation."""
 
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ def validate_dataset(
     raw_sim_dir: Optional[Union[str, Path]] = None,
     expected_n_scenarios: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Run all 15 Phase-5 dataset quality, leakage, unit, causality, and physics-limit checks."""
+    """Run all 15 dataset quality, leakage, unit, causality, and physics-limit checks."""
     pmu_dir = Path(raw_pmu_dir)
     proc_dir = Path(processed_dir) if processed_dir is not None else None
     sim_dir = Path(raw_sim_dir) if raw_sim_dir is not None else None

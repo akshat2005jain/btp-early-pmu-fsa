@@ -244,9 +244,7 @@ def _parse_ci_string(val: Any) -> Tuple[float, float]:
     return float("nan"), float("nan")
 
 
-# ---------------------------------------------------------------------------
 # Figure 1: IEEE 39-Bus 3-Area Topology + Causal PMU-to-Decision Architecture
-# ---------------------------------------------------------------------------
 def plot_fig01_system_and_architecture(
     out_dir: Path,
     feat_path: Path,
@@ -528,9 +526,7 @@ def plot_fig01_system_and_architecture(
     return save_dual(fig, out_dir, "fig01_system_and_architecture", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 2: Post-Outage Trajectories (Loss Fraction, RES Sweep, 3-Area Swings)
-# ---------------------------------------------------------------------------
 def plot_fig02_generation_loss_response(
     out_dir: Path,
     raw_dir: Path,
@@ -714,9 +710,7 @@ def plot_fig02_generation_loss_response(
     return save_dual(fig, out_dir, "fig02_generation_loss_response", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 3: Causal Observation Window Illustration & Lead-Time Mechanics
-# ---------------------------------------------------------------------------
 def plot_fig03_causal_window_illustration(
     out_dir: Path,
     raw_dir: Path,
@@ -896,9 +890,7 @@ def plot_fig03_causal_window_illustration(
     return save_dual(fig, out_dir, "fig03_causal_window_illustration", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 4: Empirical Feature Distributions & 14x14 Spearman Correlations
-# ---------------------------------------------------------------------------
 def plot_fig04_pmu_and_feature_distributions(
     out_dir: Path,
     proc_dir: Path,
@@ -987,9 +979,7 @@ def plot_fig04_pmu_and_feature_distributions(
     return save_dual(fig, out_dir, "fig04_pmu_and_feature_distributions", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 5: Continuous Nadir Parity Scatter, Intervals & Residual Errors
-# ---------------------------------------------------------------------------
 def plot_fig05_nadir_parity_and_residuals(
     out_dir: Path,
     feat_path: Path,
@@ -1144,9 +1134,7 @@ def plot_fig05_nadir_parity_and_residuals(
     return save_dual(fig, out_dir, "fig05_nadir_parity_and_residuals", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 6: All 10 Regressors Comparison with 95% Paired Bootstrap CIs
-# ---------------------------------------------------------------------------
 def plot_fig06_regression_model_comparison(
     out_dir: Path,
     tables_dir: Path,
@@ -1254,9 +1242,7 @@ def plot_fig06_regression_model_comparison(
     return save_dual(fig, out_dir, "fig06_regression_model_comparison", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 7: Classification Confusion Matrix, Model Comparison & Safety Sweep
-# ---------------------------------------------------------------------------
 def plot_fig07_classification_and_safety(
     out_dir: Path,
     tables_dir: Path,
@@ -1440,9 +1426,7 @@ def plot_fig07_classification_and_safety(
     return save_dual(fig, out_dir, "fig07_classification_and_safety", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
-# Figure 8: 100% Real Empirical Calibration Curves & Reliability Diagram
-# ---------------------------------------------------------------------------
+# Figure 8: Empirical Calibration Curves & Reliability Diagram
 def plot_fig08_calibration_reliability(
     out_dir: Path,
     feat_path: Path,
@@ -1633,9 +1617,7 @@ def plot_fig08_calibration_reliability(
     return save_dual(fig, out_dir, "fig08_calibration_reliability", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 9: Unsmoothed Observation Window Sensitivity (0.5 s – 2.0 s)
-# ---------------------------------------------------------------------------
 def plot_fig09_window_sensitivity(
     out_dir: Path,
     tables_dir: Path,
@@ -1762,9 +1744,7 @@ def plot_fig09_window_sensitivity(
     return save_dual(fig, out_dir, "fig09_window_sensitivity", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 10: Out-of-Distribution Generalization Across Regimes
-# ---------------------------------------------------------------------------
 def plot_fig10_ood_generalization(
     out_dir: Path,
     tables_dir: Path,
@@ -1953,9 +1933,7 @@ def plot_fig10_ood_generalization(
     return save_dual(fig, out_dir, "fig10_ood_generalization", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 11: Matched-Noise vs. Clean-Trained Mismatch PMU Noise Study (0–20 mHz)
-# ---------------------------------------------------------------------------
 def plot_fig11_pmu_noise_robustness(
     out_dir: Path,
     tables_dir: Path,
@@ -2082,9 +2060,7 @@ def plot_fig11_pmu_noise_robustness(
     return save_dual(fig, out_dir, "fig11_pmu_noise_robustness", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 12: Deduplicated 14-Feature Permutation Importance & Ablations
-# ---------------------------------------------------------------------------
 def plot_fig12_feature_importance_and_ablation(
     out_dir: Path,
     tables_dir: Path,
@@ -2193,9 +2169,7 @@ def plot_fig12_feature_importance_and_ablation(
     return save_dual(fig, out_dir, "fig12_feature_importance_and_ablation", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 13: 6-Stage Online Latency (% of 20 ms Frame Budget) & Learning Curve
-# ---------------------------------------------------------------------------
 def plot_fig13_latency_and_learning_curve(
     out_dir: Path,
     tables_dir: Path,
@@ -2317,9 +2291,7 @@ def plot_fig13_latency_and_learning_curve(
     return save_dual(fig, out_dir, "fig13_latency_and_learning_curve", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 14: Paired Statistical Effect Sizes (Holm) & Empirical Latency CDF
-# ---------------------------------------------------------------------------
 def plot_fig14_statistical_and_latency_distributions(
     out_dir: Path,
     tables_dir: Path,
@@ -2486,9 +2458,7 @@ def plot_fig14_statistical_and_latency_distributions(
     return save_dual(fig, out_dir, "fig14_statistical_and_latency_distributions", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 15: Reserve-Adequacy Sweep (Regime Crossover & Saturation Stress)
-# ---------------------------------------------------------------------------
 def plot_fig15_reserve_adequacy_sweep(
     out_dir: Path,
     tables_dir: Path,
@@ -2551,7 +2521,7 @@ def plot_fig15_reserve_adequacy_sweep(
             label=f"{name} (OOD-All)", zorder=3,
         )
 
-    # Annotate key 10% vs 20% crossover values cleanly
+    # Annotate key 10% vs 20% crossover values
     if len(df_sw) >= 3:
         r10_id = float(df_sw["Ridge_ID_MAE_Hz"].iloc[0])
         g10_id = float(df_sw["GBDT_ID_MAE_Hz"].iloc[0])
@@ -2677,9 +2647,7 @@ def plot_fig15_reserve_adequacy_sweep(
     return save_dual(fig, out_dir, "fig15_reserve_adequacy_sweep", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 16: Grouped Cross-Validation Generalization (LOGO, LOLO, LORO)
-# ---------------------------------------------------------------------------
 def plot_fig16_grouped_cv_generalization(
     out_dir: Path,
     tables_dir: Path,
@@ -2837,9 +2805,7 @@ def plot_fig16_grouped_cv_generalization(
     return save_dual(fig, out_dir, "fig16_grouped_cv_generalization", dpi=dpi)
 
 
-# ---------------------------------------------------------------------------
 # Figure 17: Detection-Delay Sweep (0–200 ms) & Pre-Event 1 s Baseline
-# ---------------------------------------------------------------------------
 def plot_fig17_detection_delay_sweep(
     out_dir: Path,
     tables_dir: Path,

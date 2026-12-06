@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Train leak-free nadir regressors and calibrated security classifiers (50.0 Hz standard).
 
-Implements Task 5.4 matched validation hyperparameter tuning strictly on ``train -> val``
+Implements matched validation hyperparameter tuning strictly on ``train -> val``
 (never inspecting ``test`` or ``ood_test``), refits final point/probability models on
 ``train+val``, and calibrates finite-sample Split Conformal predictors strictly on the
 disjoint ``train -> val`` split (``N_cal = 70``).
@@ -744,7 +744,7 @@ def _export_conformal_diagnostics(
             ev = cp.evaluate_coverage(
                 X[mask], y_nadir[mask], alpha=alpha, threshold_hz=threshold_hz, boundary_margins=(0.10, 0.15)
             )
-            # Round floats cleanly for deterministic JSON
+            # Round floats for deterministic JSON
             b_clean: Dict[str, Any] = {}
             for bk, bv in ev["boundary"].items():
                 b_clean[bk] = {

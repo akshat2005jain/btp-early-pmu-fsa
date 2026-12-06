@@ -1,4 +1,4 @@
-"""Regression tests for Stage B7 / Objective 1 scientific & methodology fixes."""
+"""Regression tests for scientific, evaluation, provenance, and configuration invariants."""
 
 from __future__ import annotations
 
