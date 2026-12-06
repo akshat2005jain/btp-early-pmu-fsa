@@ -737,6 +737,7 @@ def test_dense_integrator_nadir_refinement_and_fine_rk45_agreement():
         assert m50["ground_truth_nadir"] <= m1k["sampled_50fps_nadir"] + 1e-8
         assert 1.0 < m50["ground_truth_t_nadir"] < 10.0
         assert m50["max_pm_excess_pu"] == 0.0
+        assert m50["governor_pmax_total_mw"] == pytest.approx(sum(m50["Pmax_post_pu"]) * 100.0, rel=1e-9)
 
     # Verify ScenarioGenerator propagates dense nadir audit fields to both raw and PMU metadata
     gen = ScenarioGenerator(fps=50, t_span=(0.0, 10.0), seed=42, reserve_margin=0.20)

@@ -1222,6 +1222,9 @@ class DynamicSimulator:
             "load_scale": float(self.load_scaling),
             "macro_intertie": bool(self.macro_intertie),
             "reserve_margin": None if self.reserve_margin is None else float(self.reserve_margin),
+            "governor_pmax_total_mw": (
+                float(np.sum(Pmax_post) * BASE_MVA) if np.all(np.isfinite(Pmax_post)) else None
+            ),
             "Pmax_pre_pu": [float(x) for x in self.Pmax],
             "Pmax_post_pu": [float(x) for x in Pmax_post],
             "max_pm_excess_pu": max_pm_excess_pu,

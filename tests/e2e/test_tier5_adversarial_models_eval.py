@@ -255,10 +255,43 @@ def test_t5_benchmarks_edge_cases():
 
 
 def test_t5_pipe_corrupted_config_and_isolated_cli_exit_codes(tmp_path: Path):
+    import sys
+    import types
+
     bad_yaml = tmp_path / "broken.yaml"
     bad_yaml.write_text("invalid: [broken yaml", encoding="utf-8")
     cfg = ExperimentConfig.from_file(bad_yaml)
     assert cfg.seed == 42
+
+    # Verify graceful fallback when PyYAML raises yaml.YAMLError (e.g. Python 3.13 envs with PyYAML)
+    fake_yaml = types.ModuleType("yaml")
+
+    class _FakeYAMLError(Exception):
+        pass
+
+    def _raise_yaml_err(_f):
+        raise _FakeYAMLError("simulated malformed yaml")
+
+    fake_yaml.YAMLError = _FakeYAMLError
+    fake_yaml.safe_load = _raise_yaml_err
+    orig_yaml = sys.modules.get("yaml")
+    sys.modules["yaml"] = fake_yaml
+    try:
+        cfg_yaml_err = ExperimentConfig.from_file(bad_yaml)
+        assert cfg_yaml_err.seed == 42
+    finally:
+        if orig_yaml is None:
+            sys.modules.pop("yaml", None)
+        else:
+            sys.modules["yaml"] = orig_yaml
+
+    # Verify graceful fallback on malformed JSON and non-dict root JSON
+    bad_json = tmp_path / "broken.json"
+    bad_json.write_text("{not valid json", encoding="utf-8")
+    assert ExperimentConfig.from_file(bad_json).seed == 42
+    list_json = tmp_path / "list_root.json"
+    list_json.write_text("[1, 2, 3]", encoding="utf-8")
+    assert ExperimentConfig.from_file(list_json).seed == 42
 
     py_exe = _resolve_py_exe()
     res_train = subprocess.run(

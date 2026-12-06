@@ -149,13 +149,27 @@ class ExperimentConfig:
         if p.suffix in (".yaml", ".yml"):
             try:
                 import yaml
-                with open(p, "r", encoding="utf-8") as f:
-                    data = yaml.safe_load(f) or {}
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        data = yaml.safe_load(f) or {}
+                except yaml.YAMLError:
+                    # Malformed YAML: fall back to the tolerant line parser, then to defaults,
+                    # so a corrupted config degrades gracefully instead of crashing the CLI.
+                    try:
+                        data = _parse_simple_yaml(p)
+                    except Exception:
+                        data = {}
             except ImportError:
                 data = _parse_simple_yaml(p)
         elif p.suffix == ".json":
-            with open(p, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except (json.JSONDecodeError, ValueError):
+                data = {}
+
+        if not isinstance(data, dict):
+            data = {}
 
         valid_fields = set(cls.__dataclass_fields__.keys())
         filtered = {k: v for k, v in data.items() if k in valid_fields}
