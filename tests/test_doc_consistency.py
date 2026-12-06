@@ -50,13 +50,14 @@ DOMAIN_AND_CONFIG_ALLOWLIST: Set[str] = {
     "0.05", "4.20", "2.0", "1.0", "1.00", "0.5", "0.50", "1.5", "1.50", "2.00", "3.00", "10.0",
     "0.0", "0", "0.0000", "0.0005", "0.01", "0.1", "0.10", "0.20", "0.30", "0.40", "0.60", "0.70",
     "0.80", "0.90", "0.95", "1.10", "1.20", "0.08", "0.025", "0.975",
+    "0.65", "0.8062", "0.3", "31.8",  # post-fault |V|^2>=0.65 floor, Approach B slack bound, 1-sigma Gaussian tail
     "49.20", "49.60", "49.70", "49.80", "49.8",
     # PMU / window / protocol / statistical config constants
     "25", "40", "51", "76", "101", "33.3", "55", "95", "2000", "2,000", "5000", "240", "256",
     "3.9",  # Python 3.9+
     # Document section/slide/citation numbers & literature publication years
     "5.1", "5.2", "5.3", "14.1", "14.2", "14.3", "17.1", "17.2", "17.3",
-    "1950", "1979", "1989", "1990", "1994", "1999", "2000", "2001", "2002", "2005", "2011", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026",
+    "1934", "1950", "1973", "1979", "1989", "1990", "1994", "1999", "2000", "2001", "2002", "2005", "2011", "2014", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026",
 }
 
 
@@ -522,6 +523,7 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
         "romano2019cqr", "holm1979stepdown", "cerc_iegc_2023",
         "jimenez2025neurocomputing", "boronuosi2025rineng",
         "shamseldein2026dsasafetybench", "kilembe2025shap",
+        "clopper1934biometrika", "ieee_committee1973turbines",
     }
     assert required_ids.issubset(ref_ids), f"Missing required verified refs: {required_ids - ref_ids}"
     assert "A. Brown" not in (PROJECT_ROOT / "docs" / "IEEE_BTP_Research_Paper.md").read_text(encoding="utf-8")
@@ -563,3 +565,59 @@ def test_sig_word_spec_follows_the_flag():
     assert text == "statistically significant / not statistically significant"
     with pytest.raises(ValueError):
         render_docs.render_template_text("{{a.num:sig}}", summary)
+
+
+def test_objective1_doc_and_summary_invariants():
+    """Verify Objective 1 scientific, provenance, latency, and cross-doc invariants."""
+    import hashlib
+
+    summary = load_summary(SUMMARY_PATH)
+    cpu_brand = str(summary["environment"]["cpu_brand"]).strip()
+    assert cpu_brand and cpu_brand.lower() != "unknown", f"Invalid cpu_brand: {cpu_brand!r}"
+
+    # All 3 explicit online latency variants must be measured and exposed
+    variants = summary["latency"]["variants"]
+    for vk in ("calibrated_ridge_platt", "calibrated_ridge_platt_lw_conformal", "gbdt_plus_cal_gbdt"):
+        assert vk in variants, f"Missing latency variant '{vk}' in summary.json"
+        assert variants[vk]["median_total_ms"] > 0.0
+
+    # Both 5-pt instantaneous and 26-pt window OLS ROCOF variance metrics must be exposed
+    rocof = summary["noise"]["rocof_ols_vs_2pt"]
+    assert rocof["analytical_reduction_5pt_pct"] == pytest.approx(95.0, abs=0.05)
+    assert rocof["analytical_reduction_26pt_pct"] == pytest.approx(99.97, abs=0.02)
+
+    # LF-written processed CSV checksums must match data/manifest.json on disk
+    manifest = json.loads((PROJECT_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+    csv_hashes = manifest.get("checksums_sha256", {}).get("processed", {})
+    assert "features.csv" in csv_hashes
+    disk_bytes = (PROJECT_ROOT / "data" / "processed" / "features.csv").read_bytes()
+    assert b"\r\n" not in disk_bytes, "features.csv must use LF line endings for cross-OS SHA-256 parity"
+    assert hashlib.sha256(disk_bytes).hexdigest() == csv_hashes["features.csv"]
+
+    # Check 15 must record saturated_scenario_count and 0 nameplate/Pmax violations
+    chk15 = manifest["checks"]["15_turbine_limits_and_nadir_arrest"]
+    assert chk15["passed"] is True
+    assert chk15["saturated_scenario_count"] == summary["dataset"]["saturated_scenario_count"]
+    assert chk15["max_applied_pm_over_pmax_pu"] <= 1e-9
+
+    # Forbidden stale/contradictory strings across all 4 rendered documents
+    forbidden = (
+        "on unknown",
+        "on an unknown",
+        "100 Reps, unknown",
+        "1 documented non-causal exclusions",
+        "1 documented heavy-load exclusions",
+        "1 OOD exclusions",
+        "zero valve clipping",
+        "WRPC",
+        "MLP collapses",
+        "Collapses on LOGO!",
+        "32 DOI-Verified",
+        "32 verified references",
+    )
+    for _, out_rel in DOC_TARGETS:
+        txt = (PROJECT_ROOT / out_rel).read_text(encoding="utf-8")
+        for phrase in forbidden:
+            assert phrase not in txt, f"Forbidden stale phrase {phrase!r} found in {out_rel}"
+        # Guard against stray double closing parenthesis typo around practical_significance
+        assert "negligible (<5 mHz)))" not in txt and "(<5 mHz)))" not in txt, f"Stray '))' typo in {out_rel}"

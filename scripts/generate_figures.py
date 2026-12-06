@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate all 15 publication figures (PNG + PDF) from real experimental outputs."""
+"""Generate all 17 publication figures (PNG + PDF) from real experimental outputs."""
 
 from __future__ import annotations
 
@@ -1059,7 +1059,7 @@ def plot_fig05_nadir_parity_and_residuals(
     )
     ax1.set_xlim(lo_a, hi_a)
     ax1.set_ylim(lo_a, hi_a)
-    ax1.set_title("(a) Held-Out ID Test Nadir Parity & 95% Split Conformal PI", fontweight="bold")
+    ax1.set_title("(a) GBDT Held-Out ID Nadir Parity & 95% LW-Split PI", fontweight="bold")
     ax1.set_xlabel("Ground-Truth COI Nadir (Hz)")
     ax1.set_ylabel(r"Predicted Nadir $\hat{f}_{\mathrm{nadir}}$ (Hz)")
     ax1.grid(True)
@@ -1105,7 +1105,7 @@ def plot_fig05_nadir_parity_and_residuals(
     )
     ax2.set_xlim(lo_b, hi_b)
     ax2.set_ylim(lo_b, hi_b)
-    ax2.set_title("(b) Unseen OOD Test Nadir Parity by Regime", fontweight="bold")
+    ax2.set_title("(b) GBDT Unseen OOD Nadir Parity by Regime", fontweight="bold")
     ax2.set_xlabel("Ground-Truth COI Nadir (Hz)")
     ax2.set_ylabel(r"Predicted Nadir $\hat{f}_{\mathrm{nadir}}$ (Hz)")
     ax2.grid(True)
@@ -1130,7 +1130,7 @@ def plot_fig05_nadir_parity_and_residuals(
 
     q95_conf_mhz = float(getattr(cal_platt, "conformal_q95_", 0.03)) * 1000.0
     ax3.axvline(0.0, color=PALETTE["navy"], lw=1.4, ls="--", label="Zero Bias")
-    ax3.axvline(-q95_conf_mhz, color=PALETTE["green"], lw=1.2, ls=":", label=f"±OOF q95 ({q95_conf_mhz:.1f} mHz)")
+    ax3.axvline(-q95_conf_mhz, color=PALETTE["green"], lw=1.2, ls=":", label=f"±Unweighted Split q95 ({q95_conf_mhz:.1f} mHz)")
     ax3.axvline(q95_conf_mhz, color=PALETTE["green"], lw=1.2, ls=":")
     ax3.set_xlim(lo_r, hi_r)
     ax3.set_ylim(0.0, max_dens * 1.28)
@@ -1145,7 +1145,7 @@ def plot_fig05_nadir_parity_and_residuals(
 
 
 # ---------------------------------------------------------------------------
-# Figure 6: All 7 Regressors Comparison with 95% Paired Bootstrap CIs
+# Figure 6: All 10 Regressors Comparison with 95% Paired Bootstrap CIs
 # ---------------------------------------------------------------------------
 def plot_fig06_regression_model_comparison(
     out_dir: Path,
@@ -1493,14 +1493,22 @@ def plot_fig08_calibration_reliability(
         nadir_scores_test, y_test_sec, s=36, alpha=0.85, facecolors="none", edgecolors=PALETTE["navy"], lw=1.0,
         label=f"ID Test Outcomes (N={len(y_test_sec)})",
     )
+    ridge_platt_p = models_dir / "calibrated_ridge_platt.joblib"
+    cal_r_platt = joblib.load(ridge_platt_p) if ridge_platt_p.exists() else None
     ax_map.plot(
         score_grid, p_grid_platt, color=PALETTE["blue"], lw=2.3,
-        label=f"Platt Sigmoid (A={cal_platt.platt_a:.1f}, N_cal={cal_platt.n_cal_})",
+        label=f"GBDT Platt (A={cal_platt.platt_a:.1f}, N_cal={cal_platt.n_cal_})",
     )
     ax_map.plot(
         score_grid, p_grid_iso, color=PALETTE["emerald"], lw=2.1,
-        label=f"PAVA Isotonic ({len(cal_iso.isotonic_x)} knots, {cal_iso.effective_method_})",
+        label=f"GBDT Isotonic ({len(cal_iso.isotonic_x)} knots)",
     )
+    if cal_r_platt is not None:
+        p_grid_r_platt = cal_r_platt.calibrate_scores(score_grid)[:, 1]
+        ax_map.plot(
+            score_grid, p_grid_r_platt, color=PALETTE["violet"], lw=2.0, ls="-.",
+            label=f"Ridge Platt (A={cal_r_platt.platt_a:.1f}, N_cal={cal_r_platt.n_cal_})",
+        )
     ax_map.axvline(SECURITY_THRESHOLD_HZ, color=PALETTE["amber"], lw=1.4, ls="--", label="49.50 Hz Threshold")
     ax_map.axhline(0.50, color=PALETTE["muted"], lw=0.9, ls=":")
     ax_map.set_xlim(max(s_lo, 48.85), min(s_hi, 50.00))
@@ -1509,16 +1517,14 @@ def plot_fig08_calibration_reliability(
     ax_map.set_xlabel(r"Predicted Continuous Nadir Score $\hat{f}_{\mathrm{nadir}}$ (Hz)")
     ax_map.set_ylabel(r"Calibrated Probability $\hat{P}(\mathrm{Secure})$")
     ax_map.grid(True)
-    ax_map.legend(loc="upper left", fontsize=7.0, framealpha=0.95)
+    ax_map.legend(loc="upper left", fontsize=6.8, framealpha=0.95)
 
     model_specs = [
         ("Uncalibrated GBDT", uncal_clf, PALETTE["red"], "o", "--"),
         ("Calibrated GBDT (Platt)", cal_platt, PALETTE["blue"], "s", "-"),
         ("Calibrated GBDT (Isotonic)", cal_iso, PALETTE["emerald"], "^", "-"),
     ]
-    ridge_platt_p = models_dir / "calibrated_ridge_platt.joblib"
-    if ridge_platt_p.exists():
-        cal_r_platt = joblib.load(ridge_platt_p)
+    if cal_r_platt is not None:
         model_specs.append(("Calibrated Ridge (Platt)", cal_r_platt, PALETTE["violet"], "D", "-."))
     ax_rel.plot([0.0, 1.0], [0.0, 1.0], color=PALETTE["navy"], lw=1.3, ls=":", label="Ideal 1:1 Calibration")
 
@@ -1990,7 +1996,7 @@ def plot_fig11_pmu_noise_robustness(
 
     def _draw_c37_band(ax: plt.Axes) -> None:
         ax.axvspan(0.0, 5.0, color="#DCFCE7", alpha=0.52, zorder=0)
-        ax.axvline(5.0, color=PALETTE["green"], lw=1.5, ls=":", zorder=2, label="IEEE C37.118 Limit (5 mHz)")
+        ax.axvline(5.0, color=PALETTE["green"], lw=1.5, ls=":", zorder=2, label="σ_f = 5 mHz (C37.118 Max-FE Stress)")
 
     # Panel (a): ID Test MAE (mHz, Mean ± 1σ)
     _draw_c37_band(ax1)
@@ -2139,6 +2145,9 @@ def plot_fig12_feature_importance_and_ablation(
         "all_14": "All 14\n(39b, 50fps)",
         "freq_only": "Freq Only\n(3 feat)",
         "freq_plus_rocof": "Freq+ROCOF\n(7 feat)",
+        "no_rocof": "No ROCOF\n(10 feat)",
+        "no_freq_level": "No Freq.\n(11 feat)",
+        "no_curvature": "No Curv.\n(12 feat)",
         "no_spatial_angle": "No Spatial\n(9 feat)",
         "spatial_angle_only": "Spatial\n(5 feat)",
         "partial_13bus_pmu": "13/39 PMU\n(33% buses)",
@@ -2159,7 +2168,7 @@ def plot_fig12_feature_importance_and_ablation(
     ax_ab_mae.set_xticks(xa)
     ax_ab_mae.set_xticklabels(ab_labels, fontsize=7.2, fontweight="bold")
     ax_ab_mae.set_ylim(0.0, float(np.nanmax(np.concatenate([id_mae_ab, ood_mae_ab]))) * 1.22)
-    ax_ab_mae.set_title("(b) Feature-Group, 13-Bus PMU & 25-fps Ablations: Nadir MAE", fontweight="bold")
+    ax_ab_mae.set_title("(b) Feature-Group, 13-Bus PMU & 25-fps Ablations (GBDT): Nadir MAE", fontweight="bold")
     ax_ab_mae.set_ylabel("MAE (mHz)")
     ax_ab_mae.grid(True, axis="y")
     ax_ab_mae.legend(loc="upper left", fontsize=7.2, framealpha=0.95)
@@ -2254,12 +2263,26 @@ def plot_fig13_latency_and_learning_curve(
     ax1_r.set_ylim(0.0, 100.0 * y_hi / max(1e-6, frame_budget_ms))
     ax1_r.set_ylabel("% of 20 ms (50 fps) PMU Frame Budget", color=PALETTE["slate"], fontweight="bold")
     ax1.set_title(
-        f"(a) 6-Stage Online Compute Latency ({tot_med_ms:.2f} ms = {tot_frame_pct:.1f}% of 20 ms Frame)",
+        f"(a) 6-Stage Online Latency: GBDT+Cal.GBDT Platt ({tot_med_ms:.2f} ms = {tot_frame_pct:.1f}%)",
         fontweight="bold",
     )
     ax1.set_ylabel("Execution Time per Scenario (ms)")
     ax1.grid(True, axis="y")
     ax1.legend(loc="upper left", fontsize=6.9, framealpha=0.95, ncol=2)
+
+    lat_cmp_p = tables_dir / "latency_model_comparison.csv"
+    if lat_cmp_p.exists():
+        df_lc_v = pd.read_csv(lat_cmp_p)
+        cmp_lines = ["Pipeline Medians (vs 20 ms):"]
+        for _, rv in df_lc_v.iterrows():
+            v_nm = str(rv["Pipeline_Variant"]).replace("Calibrated Ridge (Platt)", "Cal.Ridge").replace("GBDT + Calibrated GBDT (Platt)", "GBDT+Cal.GBDT")
+            cmp_lines.append(f"• {v_nm}: {float(rv['Median_Total_ms']):.2f} ms ({float(rv['Pct_of_20ms_Frame_Median']):.1f}%)")
+        ax1.text(
+            0.02, 0.72, "\n".join(cmp_lines),
+            transform=ax1.transAxes, va="top", ha="left", fontsize=6.5, fontweight="bold",
+            color=PALETTE["navy"],
+            bbox=dict(boxstyle="round,pad=0.25", fc="#F8FAFC", ec=PALETTE["slate"], lw=0.75, alpha=0.94),
+        )
 
     frac_pct = df_lc["train_fraction"].to_numpy(dtype=float) * 100.0
     n_tr_arr = df_lc["n_train_samples"].to_numpy(dtype=int)
@@ -2282,7 +2305,7 @@ def plot_fig13_latency_and_learning_curve(
     ax2.set_xticklabels([f"{int(round(f))}%\n(N={n})" for f, n in zip(frac_pct, n_tr_arr)], fontsize=8.0, fontweight="bold")
     ax2.set_ylim(max(0.0, float(np.min(mae_m - mae_s)) - 3.5), float(np.max(mae_m + mae_s)) * 1.20)
     ax2_r.set_ylim(max(80.0, float(np.min(f1_m - f1_s)) - 3.0), 101.2)
-    ax2.set_title("(b) Scenario-Level Learning Curve (20%–100% Train)", fontweight="bold")
+    ax2.set_title("(b) Scenario-Level Learning Curve (GBDT, 20%–100% Train)", fontweight="bold")
     ax2.set_xlabel("Training Partition Fraction (Disjoint ID Scenarios)")
     ax2.set_ylabel("Nadir MAE (mHz)", color=PALETTE["blue"], fontweight="bold")
     ax2_r.set_ylabel("Security F1-Score (%)", color=PALETTE["emerald"], fontweight="bold")
@@ -2868,6 +2891,7 @@ def plot_fig17_detection_delay_sweep(
     for mk, bmode, lbl, col, mkr, ls in (
         ("calibrated_ridge_platt", "nominal_50hz", "Ridge Nom.", PALETTE["blue"], "o", "-"),
         ("calibrated_ridge_platt", "pre_event_1s", "Ridge Pre-1s", PALETTE["sky"], "o", "--"),
+        ("calibrated_ridge_platt_aug", "nominal_50hz", "Ridge Delay-Aug.", PALETTE["violet"], "D", "-"),
         ("calibrated_gb_platt", "nominal_50hz", "GBDT Nom.", PALETTE["emerald"], "s", "-"),
         ("calibrated_gb_platt", "pre_event_1s", "GBDT Pre-1s", PALETTE["orange"], "s", "--"),
     ):

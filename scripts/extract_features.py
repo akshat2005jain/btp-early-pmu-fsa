@@ -327,7 +327,7 @@ def extract_for_window(
     if save_csv:
         csv_path = output_path.with_suffix(".csv")
         df_combined = pd.concat([X_df.reset_index(drop=True), meta_df.reset_index(drop=True)], axis=1)
-        df_combined.to_csv(csv_path, index=False)
+        df_combined.to_csv(csv_path, index=False, lineterminator="\n")
         logger.info("Saved tabular CSV (%d rows, %d cols) to %s", len(df_combined), df_combined.shape[1], csv_path)
 
     return {

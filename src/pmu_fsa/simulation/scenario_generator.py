@@ -200,7 +200,7 @@ def create_scenario_id(
     ``GEN_CAPACITIES_MW[gen_bus] * loss_fraction`` (so scenario IDs remain stable
     across load scales). Actual load-scaled tripped active power is stored in
     ``metadata["active_loss_mw"]`` (e.g., ``scen_gen38_loss830_ren10_ld110_000``
-    has nominal 1.0x-load loss 830 MW and actual load-scaled loss 996.0 MW).
+    has nominal 1.0x-load loss 830 MW and actual load-scaled loss 913.0 MW).
     """
     return (
         f"scen_gen{int(gen_bus)}"

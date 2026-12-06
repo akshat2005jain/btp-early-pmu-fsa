@@ -122,7 +122,7 @@ def export_dataset_and_calibration_tables(
             },
         ]
         df_comp = pd.DataFrame(comp_rows)
-        df_comp.to_csv(tables_dir / "dataset_composition.csv", index=False)
+        df_comp.to_csv(tables_dir / "dataset_composition.csv", index=False, lineterminator="\n")
         (tables_dir / "dataset_composition.md").write_text(_df_to_markdown(df_comp), encoding="utf-8")
 
         # Partition & OOD breakdown table
@@ -160,7 +160,7 @@ def export_dataset_and_calibration_tables(
 
         df_part = pd.DataFrame(part_rows)
         for alias in ("partition_summary", "scenario_partitioning"):
-            df_part.to_csv(tables_dir / f"{alias}.csv", index=False)
+            df_part.to_csv(tables_dir / f"{alias}.csv", index=False, lineterminator="\n")
             (tables_dir / f"{alias}.md").write_text(_df_to_markdown(df_part), encoding="utf-8")
 
     cal_csv = tables_dir / "calibration_comparison.csv"
@@ -198,7 +198,7 @@ def export_dataset_and_calibration_tables(
             })
         if cal_rows:
             df_cal = pd.DataFrame(cal_rows)
-            df_cal.to_csv(cal_csv, index=False)
+            df_cal.to_csv(cal_csv, index=False, lineterminator="\n")
             cal_md.write_text(_df_to_markdown(df_cal), encoding="utf-8")
 
 
@@ -258,8 +258,8 @@ def main(args=None) -> int:
     models_dir = PROJECT_ROOT / cfg.models_dir
     tables_dir = PROJECT_ROOT / cfg.tables_dir
     report_file = PROJECT_ROOT / cfg.report_file
-    manifest_path = PROJECT_ROOT / "data" / "manifest.json"
-    quality_md_path = PROJECT_ROOT / "results" / "dataset_quality_report.md"
+    manifest_path = PROJECT_ROOT / cfg.manifest_file
+    quality_md_path = PROJECT_ROOT / cfg.dataset_report_file
 
     q_flag = ["--quiet"] if parsed.quiet else []
 
@@ -281,6 +281,8 @@ def main(args=None) -> int:
             "--penetrations", *[str(x) for x in cfg.penetrations],
             "--load-scales", *[str(x) for x in cfg.load_scales],
             "--reserve-margin", "unlimited" if cfg.reserve_margin is None else str(cfg.reserve_margin),
+            "--manifest-path", str(manifest_path),
+            "--report-path", str(quality_md_path),
             "--validate",
             *q_flag,
         ]
@@ -326,8 +328,8 @@ def main(args=None) -> int:
         train_cmd = [
             py, str(PROJECT_ROOT / "scripts" / "train_models.py"),
             "--features", str(proc_dir / "features.npz"),
-            "--model-type", "all",
-            "--calibration", "platt",
+            "--model-type", str(cfg.model_type),
+            "--calibration", str(cfg.calibration),
             "--threshold", str(cfg.security_threshold_hz),
             "--output-dir", str(models_dir),
             "--tables-dir", str(tables_dir),

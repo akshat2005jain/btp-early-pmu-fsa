@@ -16,7 +16,7 @@ import sklearn
 
 from pmu_fsa.features.extractor import FeatureExtractor, extract_features
 from pmu_fsa.features.window_slicer import extract_causal_window
-from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier
+from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier, CalibratedRidgeClassifier
 from pmu_fsa.models.regressors import GradientBoostingNadirRegressor
 
 
@@ -43,21 +43,57 @@ def _summarize_timings_ms(samples_ms: List[float]) -> Dict[str, float]:
     }
 
 
-def collect_hardware_software_info() -> Dict[str, Any]:
-    """Collect CPU, OS, and scientific Python library versions for benchmark provenance."""
-    cpu_brand = platform.processor() or platform.machine()
+def detect_cpu_brand() -> str:
+    """Detect a non-empty human-readable CPU brand string across macOS, Windows, and Linux."""
     if sys.platform == "darwin":
         try:
             out = subprocess.check_output(
                 ["sysctl", "-n", "machdep.cpu.brand_string"],
                 stderr=subprocess.DEVNULL,
                 text=True,
-                timeout=1.0,
+                timeout=2.0,
             ).strip()
             if out:
-                cpu_brand = out
-        except Exception:
+                return out
+        except (OSError, subprocess.SubprocessError):
             pass
+    elif sys.platform.startswith("win"):
+        try:
+            import winreg  # type: ignore[import-not-found]
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                val, _ = winreg.QueryValueEx(key, "ProcessorNameString")
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+        except OSError:
+            pass
+    elif sys.platform.startswith("linux"):
+        try:
+            with open("/proc/cpuinfo", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.lower().startswith("model name") and ":" in line:
+                        val = line.split(":", 1)[1].strip()
+                        if val:
+                            return val
+        except OSError:
+            pass
+
+    proc = (platform.processor() or "").strip()
+    if proc and proc.lower() != "unknown":
+        return proc
+    mach = (platform.machine() or "").strip()
+    sys_name = (platform.system() or "CPU").strip()
+    cores = os.cpu_count() or 1
+    if mach and mach.lower() != "unknown":
+        return f"{sys_name} {mach} ({cores}-core CPU)"
+    return f"{sys_name} ({cores}-core CPU)"
+
+
+def collect_hardware_software_info() -> Dict[str, Any]:
+    """Collect CPU, OS, and scientific Python library versions for benchmark provenance."""
+    cpu_brand = detect_cpu_brand()
 
     return {
         "platform": platform.platform(),
@@ -223,6 +259,8 @@ class LatencyBenchmark:
         sim_time_ms: Optional[float] = None,
         measure_simulation: Optional[bool] = None,
         n_sim_runs: int = 6,
+        single_model_pipeline: bool = False,
+        include_conformal: bool = False,
     ) -> Dict[str, Any]:
         """Profile all 6 online assessment stages (>=100 reps, 10 warmups) and ODE simulation."""
         eff_reps = max(100, int(n_iter)) if (scenarios is not None and n_iter is not None) else (
@@ -271,19 +309,27 @@ class LatencyBenchmark:
             model if (model is not None and hasattr(model, "predict_proba")) else None
         )
 
-        if reg_model is None or getattr(reg_model, "n_features_in_", n_feat) != n_feat:
-            rng = np.random.RandomState(42)
-            X_syn = rng.randn(60, n_feat)
-            y_syn = 49.55 - 0.35 * X_syn[:, 0] + 0.05 * rng.randn(60)
-            reg_model = GradientBoostingNadirRegressor(n_estimators=100, max_depth=4, random_state=42)
-            reg_model.fit(X_syn, y_syn)
+        if not single_model_pipeline:
+            if reg_model is None or getattr(reg_model, "n_features_in_", n_feat) != n_feat:
+                rng = np.random.RandomState(42)
+                X_syn = rng.randn(60, n_feat)
+                y_syn = 49.55 - 0.35 * X_syn[:, 0] + 0.05 * rng.randn(60)
+                reg_model = GradientBoostingNadirRegressor(n_estimators=100, max_depth=4, random_state=42)
+                reg_model.fit(X_syn, y_syn)
 
         if clf_model is None or getattr(clf_model, "n_features_in_", n_feat) != n_feat:
             rng = np.random.RandomState(42)
             X_syn = rng.randn(60, n_feat)
             y_syn = 49.55 - 0.35 * X_syn[:, 0] + 0.05 * rng.randn(60)
-            clf_model = CalibratedGBDTClassifier(method="platt", threshold=49.50, n_estimators=100, random_state=42)
-            clf_model.fit(X_syn, y_syn)
+            if single_model_pipeline:
+                clf_model = CalibratedRidgeClassifier(method="platt", threshold=49.50, random_state=42)
+                clf_model.fit(X_syn[:45], y_syn[:45], X_cal=X_syn[45:], y_cal=y_syn[45:])
+            else:
+                clf_model = CalibratedGBDTClassifier(method="platt", threshold=49.50, n_estimators=100, random_state=42)
+                clf_model.fit(X_syn, y_syn)
+
+        has_split_cal = hasattr(clf_model, "predict_nadir") and hasattr(clf_model, "calibrate_scores")
+        can_conformal = bool(include_conformal and hasattr(clf_model, "predict_nadir_intervals"))
 
         def _run_single_stage_sequence(scen: Dict[str, Any]) -> Tuple[float, float, float, float, float, float]:
             # Stage 1: Window slicing
@@ -308,23 +354,38 @@ class LatencyBenchmark:
             if is_raw_feature_vector:
                 x_vec = infer_probe
 
-            # Stage 3: Regression inference
-            _ = reg_model.predict(x_vec)
-            t3 = time.perf_counter_ns()
-
-            # Stage 4: Classification raw score inference
-            if isinstance(clf_model, CalibratedGBDTClassifier):
+            if single_model_pipeline and has_split_cal:
+                # Stage 3: Single-pass nadir regression inference
                 raw_s = clf_model.predict_nadir(x_vec)
+                t3 = time.perf_counter_ns()
+                # Stage 4: Optional conformal prediction interval (0 ms when omitted)
+                if can_conformal:
+                    _ = clf_model.predict_nadir_intervals(x_vec, method="locally_weighted")
                 t4 = time.perf_counter_ns()
                 # Stage 5: Probability calibration + decision
                 probs = clf_model.calibrate_scores(raw_s)
                 _ = int(probs[0, 1] >= 0.5)
                 t5 = time.perf_counter_ns()
             else:
-                probs = clf_model.predict_proba(x_vec)
-                t4 = time.perf_counter_ns()
-                _ = int(probs[0, 1] >= 0.5)
-                t5 = time.perf_counter_ns()
+                # Stage 3: Regression inference
+                _ = reg_model.predict(x_vec)
+                t3 = time.perf_counter_ns()
+
+                # Stage 4: Classification raw score inference
+                if has_split_cal:
+                    raw_s = clf_model.predict_nadir(x_vec)
+                    t4 = time.perf_counter_ns()
+                    # Stage 5: Probability calibration + decision
+                    probs = clf_model.calibrate_scores(raw_s)
+                    if can_conformal:
+                        _ = clf_model.predict_nadir_intervals(x_vec, method="locally_weighted")
+                    _ = int(probs[0, 1] >= 0.5)
+                    t5 = time.perf_counter_ns()
+                else:
+                    probs = clf_model.predict_proba(x_vec)
+                    t4 = time.perf_counter_ns()
+                    _ = int(probs[0, 1] >= 0.5)
+                    t5 = time.perf_counter_ns()
 
             # Stage 6: Total end-to-end online execution in one uninterrupted pass
             te0 = time.perf_counter_ns()
@@ -343,9 +404,18 @@ class LatencyBenchmark:
                 x_e2e = np.fromiter(fd_e2e.values(), dtype=np.float64, count=len(fd_e2e)).reshape(1, -1)
             else:
                 x_e2e = infer_probe
-            _ = reg_model.predict(x_e2e)
-            p_e2e = clf_model.predict_proba(x_e2e)
-            _ = int(p_e2e[0, 1] >= 0.5)
+            if single_model_pipeline and has_split_cal:
+                s_e2e = clf_model.predict_nadir(x_e2e)
+                p_e2e = clf_model.calibrate_scores(s_e2e)
+                if can_conformal:
+                    _ = clf_model.predict_nadir_intervals(x_e2e, method="locally_weighted")
+                _ = int(p_e2e[0, 1] >= 0.5)
+            else:
+                _ = reg_model.predict(x_e2e)
+                p_e2e = clf_model.predict_proba(x_e2e)
+                if can_conformal:
+                    _ = clf_model.predict_nadir_intervals(x_e2e, method="locally_weighted")
+                _ = int(p_e2e[0, 1] >= 0.5)
             te1 = time.perf_counter_ns()
 
             return (

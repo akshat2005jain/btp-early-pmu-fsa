@@ -293,7 +293,9 @@ class DynamicSimulator:
 
     Models each generator as a classical 2nd-order synchronous machine (constant
     transient EMF E') with a 1st-order lag governor (T_g = 4.20 s, no reheat;
-    3 states per unit) and dispatch-relative spinning-reserve ceiling P_max.
+    3 states per unit) and nameplate-capped spinning-reserve ceiling
+    P_max = min((1 + m)|P_m0|, P_rating) (P_rating = S_rated for rating_basis='mva',
+    or sqrt(S^2 - Q_0^2) for rating_basis='capability').
     """
 
     def __init__(
@@ -457,7 +459,12 @@ class DynamicSimulator:
         trip_gen_idx: int,
         rem: float,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Precompute post-contingency (Y_red_post, K_post) with voltage-compensated active load."""
+        """Precompute post-contingency (Y_red_post, K_post) with t0+ voltage-compensated active load.
+
+        Runs 6 fixed-point updates of active load conductance g_load = P_load / max(|V_post0|^2, 0.65)
+        at t0+ (voltage floor sqrt(0.65) ~= 0.8062 pu, keeping susceptance b_load at pre-fault |V_0|^2),
+        then freezes the resulting Y_red_post and K_post as constant-impedance for t > t0.
+        """
         y_g_post = self.y_g.copy()
         if rem <= 1e-6:
             y_g_post[trip_gen_idx] = 0.0 + 0.0j
@@ -472,8 +479,9 @@ class DynamicSimulator:
         if rem <= 1e-6:
             E_act[trip_gen_idx] = 0.0 + 0.0j
 
-        # Calibrate post-contingency shunt conductance at t0+ so constant-power active loads
-        # above 0.80 pu do not artificially disappear under reactive voltage sag.
+        # Calibrate post-contingency shunt conductance at t0+ over 6 iterations so constant-power
+        # active loads above sqrt(0.65) ~= 0.8062 pu do not artificially disappear under reactive sag;
+        # the resulting Y_red_post is then held fixed as constant-impedance for t > t0.
         if self.pf_diagnostics.get("converged", False) and np.any(self._p_load_pu > 0.0):
             for _ in range(6):
                 Y_NN_iter = self.Y_bus + np.diag(g_load + 1j * b_load)

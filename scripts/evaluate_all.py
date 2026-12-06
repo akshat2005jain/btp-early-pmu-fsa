@@ -88,7 +88,7 @@ def _df_to_markdown(df: pd.DataFrame) -> str:
 
 
 def _save_table(df: pd.DataFrame, tables_dir: Path, stem: str) -> str:
-    df.to_csv(tables_dir / f"{stem}.csv", index=False)
+    df.to_csv(tables_dir / f"{stem}.csv", index=False, lineterminator="\n")
     md = _df_to_markdown(df)
     (tables_dir / f"{stem}.md").write_text(md, encoding="utf-8")
     return md
@@ -268,8 +268,10 @@ def _export_limitations_table(tables_dir: Path) -> None:
             "Category": "Simulation Physics",
             "Limitation": (
                 "Classical 2nd-order synchronous machine (constant transient EMF E') with 1st-order lag governor "
-                "(R=5%, T_g=4.20 s, no reheat; 3 states per unit) and spinning-reserve ceiling P_max=(1+m)P_m0 "
-                "+ Kron-reduced constant-impedance post-disturbance loads; omits AVR/PSS flux decay, boiler limits, "
+                "(R=5%, T_g=4.20 s, no reheat; 3 states per unit) and nameplate-capped spinning-reserve ceiling "
+                "P_max=min((1+m)|P_m0|, S_rated); post-disturbance Kron reduction applies a 6-iteration t0+ "
+                "active-load conductance recalibration (|V|^2 >= 0.65, floor sqrt(0.65) ~= 0.8062 pu) followed by "
+                "fixed constant-impedance Y_red_post for t > t0; omits AVR/PSS flux decay, boiler limits, "
                 "and dynamic motor loads."
             ),
         },
@@ -326,19 +328,23 @@ def _export_limitations_table(tables_dir: Path) -> None:
 
 def _export_reference_tables(tables_dir: Path, scenarios: List[Dict[str, Any]], threshold: float) -> None:
     """Export Phase 13 reference specification tables as machine-readable CSV & Markdown."""
-    total_gen_mw = sum(float(g["P_mw"]) for g in GENERATOR_DATA)
+    from pmu_fsa.simulation.dynamic_engine import solve_power_flow
+
+    total_gen_nominal_mw = sum(float(g["P_mw"]) for g in GENERATOR_DATA)
     total_load_mw = sum(float(p) for p, _ in LOAD_DATA.values())
+    _, _, _, pf_diag = solve_power_flow(load_scaling=1.0)
+    total_gen_solved_mw = float(pf_diag["total_gen_mw"])
     sys_df = pd.DataFrame([
-        {"Parameter": "Nominal System Frequency (f0)", "Value": f"{NOMINAL_FREQ:.1f} Hz", "Source": "CERC IEGC 2023 Reg. 30(1) / ieee39_data.py"},
+        {"Parameter": "Nominal System Frequency (f0)", "Value": f"{NOMINAL_FREQ:.1f} Hz (allowable band 49.900-50.050 Hz)", "Source": "CERC IEGC 2023 Reg. 30(1)-(2) / ieee39_data.py"},
         {"Parameter": "Benchmark Network", "Value": "IEEE 39-Bus, 10-Machine (New England)", "Source": "Athay et al. (1979)"},
         {"Parameter": "System MVA Base", "Value": "100.0 MVA", "Source": "ieee39_data.py"},
-        {"Parameter": "Base Generation / Load (load_scale=1.0)", "Value": f"{total_gen_mw:.2f} MW / {total_load_mw:.2f} MW", "Source": "solve_power_flow()"},
+        {"Parameter": "Base Generation / Load (load_scale=1.0)", "Value": f"{total_gen_solved_mw:.2f} MW solved ({total_gen_nominal_mw:.2f} MW nominal table) / {total_load_mw:.2f} MW load", "Source": "solve_power_flow() / GENERATOR_DATA"},
         {"Parameter": "Slack Bus", "Value": "Bus 31 (Gen 2, V=0.982 pu, theta=0 deg)", "Source": "GENERATOR_DATA"},
         {"Parameter": "Bus 39 Equivalent (macro_intertie=False)", "Value": "Regional plant H_39=42.0 s on 100 MVA base (H_tot=324.7 s)", "Source": "configs/default_50hz.yaml / ieee39_data.py"},
         {"Parameter": "Renewable Representation", "Value": "Approach B: Co-located GFL inertia/damping/droop derating", "Source": "renewables.py"},
-        {"Parameter": "Generator & Governor Model", "Value": "Classical 2nd-order sync machine + 1st-order lag governor (5% droop, T_g=4.20 s, no reheat; 3 states/unit); GFL droop disabled", "Source": "dynamic_engine.py / renewables.py"},
+        {"Parameter": "Generator & Governor Model", "Value": "Classical 2nd-order sync machine + 1st-order lag governor (5% droop, T_g=4.20 s, no reheat; 3 states/unit, P_max=min((1+m)|P_m0|, S_rated)); GFL droop disabled", "Source": "dynamic_engine.py / renewables.py"},
         {"Parameter": "PMU Reporting Rate & ROCOF", "Value": "50 fps (dt=20 ms), area-weighted f_sys_pmu & causal 5-point backward OLS ROCOF", "Source": "pmu_recorder.py"},
-        {"Parameter": "Contingency Security Floor", "Value": f">= {threshold:.2f} Hz (0.10 Hz above 49.40 Hz Stage-1 UFLS; PSP/ESS disconnect prior to Stage-1 UFR)", "Source": "CERC IEGC 2023 Reg. 29(12) & Note 2; 0.10 Hz margin from CERC 2022 draft IEGC Explanatory Memorandum"},
+        {"Parameter": "Contingency Security Floor", "Value": f">= {threshold:.2f} Hz (0.10 Hz above 49.40 Hz Stage-1 UFLS; PSP/ESS disconnect prior to Stage-1 UFR)", "Source": "CERC IEGC 2023 Reg. 29(12) Table 2 & Note 2; Reg. 30(10)(f) / Annexure-2 Clause 6(b)"},
     ])
     _save_table(sys_df, tables_dir, "system_configuration")
 
@@ -589,15 +595,17 @@ def main(args=None) -> int:
         "# PMU-Based Early Frequency-Security Assessment: Verified Benchmark Evaluation Report\n",
         f"- **System Standard**: `50.0 Hz` nominal, `{parsed.threshold:.2f} Hz` contingency security threshold",
         f"- **Loaded Scenarios**: `{len(scenarios)}` (`synthetic_fallback={used_synthetic_fallback}`)",
-        f"- **Validation-Selected Best Regressor**: `{val_best_reg_key}` (`best_regressor.joblib`)",
+        f"- **Validation-Selected Best Regressor (N=70 val)**: `{val_best_reg_key}` (`best_regressor.joblib`)",
+        "- **Recommended Structural-CV Linear Regressor**: `linear` (`linear.joblib`)",
         "- **Proposed Nonlinear Regressor**: `gbdt` (`gbdt.joblib`)",
-        f"- **Validation-Selected Best Classifier**: `{val_best_clf_key}` (`calibrated_gb.joblib`)",
+        f"- **Validation-Selected Best Classifier (N=70 val)**: `{val_best_clf_key}` (`best_classifier.joblib`)",
+        "- **Recommended Calibrated Classifier**: `calibrated_ridge_platt` (`calibrated_ridge_platt.joblib`)",
         f"- **Loaded Model Artifacts**: `{sorted(list(saved_models.keys())) if saved_models else 'trained_per_split'}`\n",
     ]
 
-    # 1. Window Sensitivity Benchmark (strict pre-nadir causal filtering)
+    # 1. Window Sensitivity Benchmark (strict pre-nadir causal filtering; uniform train+val protocol across all windows)
     if "sensitivity" in benchmarks_to_run:
-        logger.info("Running Window Sensitivity Benchmark (strict pre-nadir causal filtering)...")
+        logger.info("Running Window Sensitivity Benchmark (uniform train+val protocol across all windows)...")
         sens_bench = WindowSensitivityBenchmark(
             regressor_type="gbdt",
             classifier_type="calibrated_gb",
@@ -605,17 +613,15 @@ def main(args=None) -> int:
             random_state=parsed.seed,
             models_dir=models_dir,
             strict_nadir=True,
+            calibration_method="platt",
+            regressor_params=tuned_gbdt_params or None,
+            use_train_val_pool=True,
         )
-        default_win_tuple = (
-            (parsed.t_obs, proposed_gbdt_reg, primary_clf)
-            if (proposed_gbdt_reg is not None and primary_clf is not None)
-            else None
-        )
-        sens_results = sens_bench.run(scenarios, default_window_models=default_win_tuple)
+        sens_results = sens_bench.run(scenarios, default_window_models=None)
 
         df_sens = sens_bench.to_dataframe(sens_results, split="id_test")
         md_sens = _save_table(df_sens, tables_dir, "window_sensitivity")
-        report_sections.append(r"## 1. Observation Window Sensitivity ($T_{\text{obs}} \in [0.5, 2.0]$ s — Proposed GBDT + Calibrated GBDT)" + "\n")
+        report_sections.append(r"## 1. Observation Window Sensitivity ($T_{\text{obs}} \in [0.5, 2.0]$ s — Proposed GBDT + Calibrated GBDT Platt)" + "\n")
         report_sections.append("### 1A. Held-Out ID Test (`N = 52`, 100% Strictly Pre-Nadir)\n" + md_sens + "\n")
 
         df_sens_ood = sens_bench.to_dataframe(sens_results, split="ood_test")
@@ -628,23 +634,20 @@ def main(args=None) -> int:
             md_sens_common = _save_table(df_sens_ood_common, tables_dir, "window_sensitivity_ood_common")
             report_sections.append("### 1C. Held-Out OOD Test (`common_causal_intersection` across all 4 windows)\n" + md_sens_common + "\n")
 
-        # Also evaluate linear Ridge regressor across all windows
+        # Also evaluate linear Ridge regressor + Calibrated Ridge (Platt) consistently across all windows
         sens_ridge = WindowSensitivityBenchmark(
             regressor_type="linear",
-            classifier_type="calibrated_gb",
+            classifier_type="calibrated_ridge",
             threshold=parsed.threshold,
             random_state=parsed.seed,
             models_dir=models_dir,
             strict_nadir=True,
+            calibration_method="platt",
+            use_train_val_pool=True,
         )
-        ridge_win_tuple = (
-            (parsed.t_obs, ridge_reg, primary_clf)
-            if (ridge_reg is not None and primary_clf is not None)
-            else None
-        )
-        sens_ridge_res = sens_ridge.run(scenarios, default_window_models=ridge_win_tuple)
+        sens_ridge_res = sens_ridge.run(scenarios, default_window_models=None)
         md_sens_ridge = _save_table(sens_ridge.to_dataframe(sens_ridge_res, split="id_test"), tables_dir, "window_sensitivity_ridge")
-        report_sections.append("### 1D. Ridge Linear Regressor Window Sensitivity (ID Test)\n" + md_sens_ridge + "\n")
+        report_sections.append("### 1D. Ridge + Calibrated Ridge (Platt) Window Sensitivity (ID Test)\n" + md_sens_ridge + "\n")
         df_sr_ood = sens_ridge.to_dataframe(sens_ridge_res, split="ood_test")
         if not df_sr_ood.empty:
             _save_table(df_sr_ood, tables_dir, "window_sensitivity_ridge_ood")
@@ -665,7 +668,7 @@ def main(args=None) -> int:
             classifier=proposed_gbdt_clf,
         )
         df_ood = ood_bench.to_dataframe(ood_results)
-        df_ood.to_csv(tables_dir / "ood_generalization.csv", index=False)
+        df_ood.to_csv(tables_dir / "ood_generalization.csv", index=False, lineterminator="\n")
         df_ood_regimes = ood_bench.to_regime_dataframe(ood_results)
 
         ood_sfr_res = ood_bench.run(
@@ -764,7 +767,7 @@ def main(args=None) -> int:
                 comp_rows.append(row_cmp)
             md_ood_cmp = _save_table(pd.DataFrame(comp_rows), tables_dir, "ood_model_comparison")
             report_sections.append(
-                f"### 2B. Validation-Selected `{val_best_reg_key}`, `physics_sfr`, `gbdt`, and Calibrated Ridge vs. Calibrated GBDT Across OOD Regimes\n"
+                "### 2B. Ridge (`linear`), `physics_sfr`, `gbdt`, and Calibrated Ridge vs. Calibrated GBDT Across OOD Regimes\n"
                 + md_ood_cmp
                 + "\n"
             )
@@ -822,21 +825,27 @@ def main(args=None) -> int:
         rocof_cmp = MeasurementNoiseBenchmark.compare_ols_vs_endpoint_rocof(noise_std=0.03, n_trials=100, seed=parsed.seed)
         report_sections.append("## 3. PMU Measurement Noise Study (IEEE C37.118 0–5 mHz, 10 mHz, 20 mHz; Multi-Trial MC)\n")
         report_sections.append("### 3A. Proposed GBDT + Calibrated GBDT (Clean-Trained Multi-Trial Stress)\n" + md_noise + "\n")
-        report_sections.append(f"### 3B. Validation-Selected `{val_best_reg_key}` + Calibrated Ridge (Clean-Trained Multi-Trial Stress)\n" + md_noise_ridge + "\n")
+        report_sections.append("### 3B. Ridge (`linear`) + Calibrated Ridge (Platt) (Clean-Trained Multi-Trial Stress)\n" + md_noise_ridge + "\n")
         if md_noise_matched:
             report_sections.append("### 3C. Unconfounded Matched-Noise vs. Clean-Trained Mismatch (ID Test & OOD-All)\n" + md_noise_matched + "\n")
         report_sections.append(
-            f"- **Causal Windowed OLS vs 2-Point ROCOF Variance Ratio**: `{rocof_cmp['variance_ratio']}` "
-            f"(`var_ols={rocof_cmp['var_ols']}`, `var_2pt={rocof_cmp['var_endpoint']}`)\n"
+            f"- **Causal 5-Point Backward OLS vs 2-Point ROCOF Variance Ratio**: `{rocof_cmp['variance_ratio_5pt']}` "
+            f"(`var_ols_5pt={rocof_cmp['var_ols_5pt']}`, `var_2pt={rocof_cmp['var_endpoint']}`; "
+            f"analytical reduction `95.00%` / `20x`)\n"
+            f"- **26-Point (0.50 s) Window OLS vs 2-Point ROCOF Variance Ratio**: `{rocof_cmp['variance_ratio']}` "
+            f"(`var_ols_26pt={rocof_cmp['var_ols']}`, `var_2pt={rocof_cmp['var_endpoint']}`; "
+            f"analytical reduction `99.97%`)\n"
         )
 
     # 4. Computational Latency Relative to 20 ms (50 fps) PMU Frame Budget (No Speed-Up Multiple)
     if "latency" in benchmarks_to_run:
         logger.info("Running 6-Stage Computational Latency Benchmark (ms and % of 20 ms 50-fps frame budget)...")
         lat_bench = LatencyBenchmark()
+        lat_gb_platt_clf = saved_models.get("calibrated_gb_platt") or primary_clf
+        lat_ridge_platt_clf = saved_models.get("calibrated_ridge_platt") or cal_ridge_clf
         lat_results = lat_bench.profile(
             regressor=proposed_gbdt_reg,
-            classifier=primary_clf,
+            classifier=lat_gb_platt_clf,
             scenarios=scenarios,
             t_obs=parsed.t_obs,
             n_reps=100,
@@ -853,43 +862,66 @@ def main(args=None) -> int:
         flat_lat["frame_budget_pct_median"] = round(100.0 * float(lat_results["t_total_ms"]) / frame_budget_ms, 2)
         flat_lat["frame_budget_pct_p95"] = round(100.0 * float(lat_results["t_total_p95_ms"]) / frame_budget_ms, 2)
         flat_lat["frame_budget_pct_p99"] = round(100.0 * float(lat_results["t_total_p99_ms"]) / frame_budget_ms, 2)
-        pd.DataFrame([flat_lat]).to_csv(tables_dir / "latency_profile.csv", index=False)
+        pd.DataFrame([flat_lat]).to_csv(tables_dir / "latency_profile.csv", index=False, lineterminator="\n")
 
         trials_dict = lat_results.get("trials", {})
         if trials_dict and "e2e_times_ms" in trials_dict:
             df_trials = pd.DataFrame(trials_dict)
             df_trials.insert(0, "trial", np.arange(1, len(df_trials) + 1))
-            df_trials.to_csv(tables_dir / "latency_trials.csv", index=False)
+            df_trials.to_csv(tables_dir / "latency_trials.csv", index=False, lineterminator="\n")
 
         df_stages = lat_bench.to_stages_dataframe(lat_results)
         df_stages["Pct of 20 ms Frame (Median %)"] = (100.0 * df_stages["Median (ms)"] / frame_budget_ms).round(2)
         df_stages["Pct of 20 ms Frame (P99 %)"] = (100.0 * df_stages["P99 (ms)"] / frame_budget_ms).round(2)
         md_stages = _save_table(df_stages, tables_dir, "latency_stages")
 
-        lat_ridge = lat_bench.profile(
-            regressor=ridge_reg,
-            classifier=primary_clf,
+        lat_ridge_pure = lat_bench.profile(
+            classifier=lat_ridge_platt_clf,
             scenarios=scenarios,
             t_obs=parsed.t_obs,
             n_reps=100,
             warmup_reps=10,
             sim_time_ms=lat_results["sim_time_ms"],
             measure_simulation=False,
+            single_model_pipeline=True,
+            include_conformal=False,
+        )
+        lat_ridge_conformal = lat_bench.profile(
+            classifier=lat_ridge_platt_clf,
+            scenarios=scenarios,
+            t_obs=parsed.t_obs,
+            n_reps=100,
+            warmup_reps=10,
+            sim_time_ms=lat_results["sim_time_ms"],
+            measure_simulation=False,
+            single_model_pipeline=True,
+            include_conformal=True,
         )
         df_lat_cmp = pd.DataFrame([
             {
-                "Pipeline_Variant": "Ridge + Calibrated GBDT (Platt)",
-                "Median_Total_ms": lat_ridge["t_total_ms"],
-                "Mean_Total_ms": round(lat_ridge["t_total_mean_ms"], 4),
-                "P95_Total_ms": round(lat_ridge["t_total_p95_ms"], 4),
-                "P99_Total_ms": round(lat_ridge["t_total_p99_ms"], 4),
-                "Pct_of_20ms_Frame_Median": round(100.0 * float(lat_ridge["t_total_ms"]) / frame_budget_ms, 2),
-                "Pct_of_20ms_Frame_P99": round(100.0 * float(lat_ridge["t_total_p99_ms"]) / frame_budget_ms, 2),
-                "Regressor_Stage_Median_ms": lat_ridge["t_reg_ms"],
+                "Pipeline_Variant": "Calibrated Ridge (Platt)",
+                "Median_Total_ms": lat_ridge_pure["t_total_ms"],
+                "Mean_Total_ms": round(lat_ridge_pure["t_total_mean_ms"], 4),
+                "P95_Total_ms": round(lat_ridge_pure["t_total_p95_ms"], 4),
+                "P99_Total_ms": round(lat_ridge_pure["t_total_p99_ms"], 4),
+                "Pct_of_20ms_Frame_Median": round(100.0 * float(lat_ridge_pure["t_total_ms"]) / frame_budget_ms, 2),
+                "Pct_of_20ms_Frame_P99": round(100.0 * float(lat_ridge_pure["t_total_p99_ms"]) / frame_budget_ms, 2),
+                "Regressor_Stage_Median_ms": lat_ridge_pure["t_reg_ms"],
                 "Nominal_50fps_Frame_ms": frame_budget_ms,
             },
             {
-                "Pipeline_Variant": "Proposed GBDT + Calibrated GBDT",
+                "Pipeline_Variant": "Calibrated Ridge (Platt) + LW-Split Conformal",
+                "Median_Total_ms": lat_ridge_conformal["t_total_ms"],
+                "Mean_Total_ms": round(lat_ridge_conformal["t_total_mean_ms"], 4),
+                "P95_Total_ms": round(lat_ridge_conformal["t_total_p95_ms"], 4),
+                "P99_Total_ms": round(lat_ridge_conformal["t_total_p99_ms"], 4),
+                "Pct_of_20ms_Frame_Median": round(100.0 * float(lat_ridge_conformal["t_total_ms"]) / frame_budget_ms, 2),
+                "Pct_of_20ms_Frame_P99": round(100.0 * float(lat_ridge_conformal["t_total_p99_ms"]) / frame_budget_ms, 2),
+                "Regressor_Stage_Median_ms": lat_ridge_conformal["t_reg_ms"],
+                "Nominal_50fps_Frame_ms": frame_budget_ms,
+            },
+            {
+                "Pipeline_Variant": "GBDT + Calibrated GBDT (Platt)",
                 "Median_Total_ms": lat_results["t_total_ms"],
                 "Mean_Total_ms": round(lat_results["t_total_mean_ms"], 4),
                 "P95_Total_ms": round(lat_results["t_total_p95_ms"], 4),
@@ -1077,7 +1109,7 @@ def main(args=None) -> int:
             y_val_sec=ys_va if len(ys_va) > 0 else None,
         )
         df_lc = lc_eval.to_dataframe(lc_res)
-        df_lc.to_csv(tables_dir / "learning_curve.csv", index=False)
+        df_lc.to_csv(tables_dir / "learning_curve.csv", index=False, lineterminator="\n")
         md_lc = lc_eval.to_markdown(lc_res)
         (tables_dir / "learning_curve.md").write_text(md_lc, encoding="utf-8")
         report_sections.append("### 5G. Sample-Complexity Learning Curve (20%–100% Train)\n" + md_lc + "\n")
@@ -1094,7 +1126,7 @@ def main(args=None) -> int:
             y_val_nadir=y_va if len(y_va) > 0 else None,
         )
         df_ms = ms_eval.to_dataframe(ms_res)
-        df_ms.to_csv(tables_dir / "multiseed_stability.csv", index=False)
+        df_ms.to_csv(tables_dir / "multiseed_stability.csv", index=False, lineterminator="\n")
         md_ms = ms_eval.to_markdown(ms_res)
         (tables_dir / "multiseed_stability.md").write_text(md_ms, encoding="utf-8")
         report_sections.append("### 5H. Multi-Seed Stability (Seeds 42–46)\n" + md_ms + "\n")
@@ -1124,8 +1156,8 @@ def main(args=None) -> int:
         md_imp = _save_table(merged_imp, tables_dir, "feature_importance")
 
         corr_info = interp.compute_correlation_matrix(X_tr_df, feature_names=feat_names)
-        corr_info["spearman_df"].to_csv(tables_dir / "feature_correlations_spearman.csv")
-        corr_info["pearson_df"].to_csv(tables_dir / "feature_correlations_pearson.csv")
+        corr_info["spearman_df"].to_csv(tables_dir / "feature_correlations_spearman.csv", lineterminator="\n")
+        corr_info["pearson_df"].to_csv(tables_dir / "feature_correlations_pearson.csv", lineterminator="\n")
 
         ab_res = interp.run_feature_group_ablations(
             scenarios,
@@ -1138,7 +1170,7 @@ def main(args=None) -> int:
 
         win_imp_df = interp.compute_importance_across_windows(scenarios, windows=[0.5, 1.0, 1.5, 2.0])
         if not win_imp_df.empty:
-            win_imp_df.to_csv(tables_dir / "window_feature_importance.csv", index=False)
+            win_imp_df.to_csv(tables_dir / "window_feature_importance.csv", index=False, lineterminator="\n")
             (tables_dir / "window_feature_importance.md").write_text(
                 _df_to_markdown(win_imp_df[win_imp_df["perm_rank"] <= 5]), encoding="utf-8"
             )
@@ -1220,7 +1252,8 @@ def main(args=None) -> int:
             threshold_hz=parsed.threshold,
             schemes=("LOGO", "LOLO", "LORO"),
             seed=parsed.seed,
-            tuned_hyperparams=tuned_hyperparams,
+            tuned_hyperparams=None,
+            nested_tune_models=True,
         )
         gcv_res = gcv_eval.run(X_id_all_df, y_id_all, meta_id_all)
         if not gcv_res["summary_df"].empty:

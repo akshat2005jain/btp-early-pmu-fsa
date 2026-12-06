@@ -233,9 +233,10 @@ class MeanNadirRegressor(BaseNadirRegressor):
 class PhysicsSFRNadirRegressor(BaseNadirRegressor):
     """Zero-fit closed-form aggregated System Frequency Response (SFR) physics baseline.
 
-    Solves the classical Anderson & Mirheydar (1990) single-lag governor SFR ODE
-    in exact closed form using nominal IEEE 39-bus aggregate synchronous parameters
-    derived directly from ``ieee39_data.py`` with ZERO training-data parameter fitting:
+    Solves the non-reheat (F_H = 0) single-lag governor specialization of the
+    Anderson & Mirheydar (1990) aggregated SFR ODE in exact closed form using
+    nominal IEEE 39-bus aggregate synchronous parameters derived directly from
+    ``ieee39_data.py`` with ZERO training-data parameter fitting:
 
         2 H_nom d(df/f_0)/dt + D_nom (df/f_0) = dP_m - dP_L
         T_g d(dP_m)/dt = -dP_m - (1/R_nom) (df/f_0)

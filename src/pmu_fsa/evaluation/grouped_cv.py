@@ -18,11 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t
-from sklearn.model_selection import KFold
-from sklearn.neural_network import MLPRegressor
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.svm import SVR
+from sklearn.model_selection import GroupKFold, KFold
 
 from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier, CalibratedRidgeClassifier
 from pmu_fsa.models.calibration_metrics import (
@@ -42,11 +38,61 @@ from pmu_fsa.models.regressors import (
     GradientBoostingNadirRegressor,
     HistGradientBoostingNadirRegressor,
     LinearNadirRegressor,
+    MLPNadirRegressor,
     PhysicsSFRNadirRegressor,
     RandomForestNadirRegressor,
+    SVRNadirRegressor,
 )
 
 NESTED_RIDGE_ALPHA_GRID: Tuple[float, ...] = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)
+
+NESTED_MODEL_GRIDS: Dict[str, List[Dict[str, Any]]] = {
+    "analytical": [{"alpha": 1e-4}, {"alpha": 1e-2}, {"alpha": 1.0}],
+    "gbdt": [
+        {"n_estimators": 100, "learning_rate": 0.08, "max_depth": 4, "min_samples_leaf": 1},
+        {"n_estimators": 200, "learning_rate": 0.05, "max_depth": 4, "min_samples_leaf": 1},
+        {"n_estimators": 200, "learning_rate": 0.08, "max_depth": 4, "min_samples_leaf": 1},
+    ],
+    "lgbm": [
+        {"n_estimators": 100, "learning_rate": 0.08, "num_leaves": 15, "max_depth": 5, "min_child_samples": 5},
+        {"n_estimators": 200, "learning_rate": 0.08, "num_leaves": 15, "max_depth": 4, "min_child_samples": 5},
+        {"n_estimators": 200, "learning_rate": 0.05, "num_leaves": 31, "max_depth": 5, "min_child_samples": 5},
+    ],
+    "rf": [
+        {"n_estimators": 100, "max_depth": 10, "min_samples_leaf": 1},
+        {"n_estimators": 200, "max_depth": None, "min_samples_leaf": 1},
+        {"n_estimators": 200, "max_depth": 12, "min_samples_leaf": 2},
+    ],
+    "mlp": [
+        {"hidden_layer_sizes": (64, 32), "alpha": 1e-3, "max_iter": 2000},
+        {"hidden_layer_sizes": (64, 32), "alpha": 1e-2, "max_iter": 2000},
+        {"hidden_layer_sizes": (64, 64), "alpha": 1e-2, "max_iter": 2000},
+    ],
+    "dt": [
+        {"max_depth": 5, "min_samples_leaf": 1},
+        {"max_depth": 8, "min_samples_leaf": 1},
+        {"max_depth": None, "min_samples_leaf": 2},
+    ],
+    "svr": [
+        {"C": 10.0, "epsilon": 0.005},
+        {"C": 50.0, "epsilon": 0.001},
+        {"C": 100.0, "epsilon": 0.001},
+    ],
+    "logistic_clf": [
+        {"C": 0.1, "class_weight": None},
+        {"C": 1.0, "class_weight": None},
+        {"C": 10.0, "class_weight": None},
+        {"C": 100.0, "class_weight": None},
+    ],
+    "rf_clf": [
+        {"n_estimators": 100, "max_depth": 8, "min_samples_leaf": 1},
+        {"n_estimators": 200, "max_depth": 10, "min_samples_leaf": 1},
+    ],
+    "lgbm_clf": [
+        {"n_estimators": 100, "learning_rate": 0.08, "num_leaves": 15, "max_depth": 4, "min_child_samples": 5},
+        {"n_estimators": 150, "learning_rate": 0.05, "num_leaves": 15, "max_depth": 4, "min_child_samples": 5},
+    ],
+}
 
 
 def _fold_mean_t_ci95(values: Sequence[float], lower_clip: Optional[float] = 0.0) -> Dict[str, float]:
@@ -197,100 +243,210 @@ class GroupedCVEvaluator:
         seed: int = 42,
         ridge_alpha_grid: Sequence[float] = NESTED_RIDGE_ALPHA_GRID,
         tuned_hyperparams: Optional[Dict[str, Dict[str, Any]]] = None,
+        nested_tune_models: bool = False,
     ) -> None:
         self.threshold_hz = float(threshold_hz)
         self.schemes = tuple(str(s).upper() for s in schemes)
         self.seed = int(seed)
         self.ridge_alpha_grid = tuple(float(a) for a in ridge_alpha_grid)
         self.tuned_hyperparams = dict(tuned_hyperparams or {})
+        self.nested_tune_models = bool(nested_tune_models)
 
-    def _make_regressors(self, ridge_alpha: float, fold_seed: int) -> List[Tuple[str, str, Any]]:
-        hp = self.tuned_hyperparams
+    @staticmethod
+    def _build_inner_group_splits(
+        n_train: int,
+        train_groups: np.ndarray,
+        seed: int,
+        max_splits: int = 3,
+    ) -> List[Tuple[np.ndarray, np.ndarray]]:
+        """Build zero-group-leakage inner CV splits strictly inside an outer fold's training pool."""
+        unique_g = list(dict.fromkeys(train_groups.tolist()))
+        if len(unique_g) >= 2:
+            n_splits = min(max_splits, len(unique_g))
+            gkf = GroupKFold(n_splits=n_splits)
+            splits = [
+                (tr, va)
+                for tr, va in gkf.split(np.zeros((n_train, 1)), groups=train_groups)
+                if len(tr) >= 3 and len(va) >= 1
+            ]
+            if splits:
+                return splits
+        if n_train < 3:
+            return []
+        k_in = min(max_splits, max(2, n_train))
+        kf = KFold(n_splits=k_in, shuffle=True, random_state=seed)
+        return list(kf.split(np.zeros((n_train, 1))))
+
+    def _build_single_regressor(self, key: str, hp: Dict[str, Any], fold_seed: int) -> Any:
+        if key == "physics_sfr":
+            return PhysicsSFRNadirRegressor()
+        if key == "linear":
+            return LinearNadirRegressor(alpha=float(hp.get("alpha", 1e-2)), scale_features=True)
+        if key == "analytical":
+            return AnalyticalSwingNadirRegressor(alpha=float(hp.get("alpha", 1e-2)))
+        if key == "gbdt":
+            return GradientBoostingNadirRegressor(
+                n_estimators=int(hp.get("n_estimators", 100)),
+                learning_rate=float(hp.get("learning_rate", 0.08)),
+                max_depth=int(hp.get("max_depth", 4)),
+                min_samples_leaf=int(hp.get("min_samples_leaf", 1)),
+                random_state=fold_seed,
+            )
+        if key == "lgbm":
+            return HistGradientBoostingNadirRegressor(
+                n_estimators=int(hp.get("n_estimators", hp.get("max_iter", 150))),
+                learning_rate=float(hp.get("learning_rate", 0.08)),
+                num_leaves=int(hp.get("num_leaves", 15)),
+                max_depth=hp.get("max_depth", 5),
+                min_child_samples=int(hp.get("min_child_samples", 5)),
+                random_state=fold_seed,
+            )
+        if key == "rf":
+            return RandomForestNadirRegressor(
+                n_estimators=int(hp.get("n_estimators", 100)),
+                max_depth=hp.get("max_depth", 10),
+                min_samples_leaf=int(hp.get("min_samples_leaf", 1)),
+                random_state=fold_seed,
+            )
+        if key == "mlp":
+            return MLPNadirRegressor(
+                hidden_layer_sizes=tuple(hp.get("hidden_layer_sizes", (64, 32))),
+                alpha=float(hp.get("alpha", 1e-2)),
+                solver="lbfgs",
+                max_iter=int(hp.get("max_iter", 2000)),
+                random_state=fold_seed,
+            )
+        if key == "dt":
+            return DecisionTreeNadirRegressor(
+                max_depth=hp.get("max_depth", 6),
+                min_samples_leaf=int(hp.get("min_samples_leaf", 1)),
+                random_state=fold_seed,
+            )
+        if key == "svr":
+            return SVRNadirRegressor(
+                kernel="rbf",
+                C=float(hp.get("C", 10.0)),
+                epsilon=float(hp.get("epsilon", 0.005)),
+            )
+        raise ValueError(f"Unknown regressor key: {key!r}")
+
+    def _build_single_classifier(self, key: str, hp: Dict[str, Any], fold_seed: int) -> Any:
+        if key == "logistic_clf":
+            return LogisticSecurityClassifier(
+                C=float(hp.get("C", 1.0)),
+                class_weight=hp.get("class_weight", None),
+                threshold=self.threshold_hz,
+                random_state=fold_seed,
+            )
+        if key == "rf_clf":
+            return RandomForestSecurityClassifier(
+                n_estimators=int(hp.get("n_estimators", 100)),
+                max_depth=hp.get("max_depth", 8),
+                min_samples_leaf=int(hp.get("min_samples_leaf", 1)),
+                threshold=self.threshold_hz,
+                random_state=fold_seed,
+            )
+        if key == "lgbm_clf":
+            return HistGradientBoostingSecurityClassifier(
+                n_estimators=int(hp.get("n_estimators", hp.get("max_iter", 100))),
+                learning_rate=float(hp.get("learning_rate", 0.08)),
+                num_leaves=int(hp.get("num_leaves", 15)),
+                max_depth=hp.get("max_depth", 4),
+                min_child_samples=int(hp.get("min_child_samples", 5)),
+                threshold=self.threshold_hz,
+                random_state=fold_seed,
+            )
+        raise ValueError(f"Unknown classifier key: {key!r}")
+
+    def _nested_tune_fold_hyperparams(
+        self,
+        X_train: np.ndarray,
+        y_train: np.ndarray,
+        y_sec_train: np.ndarray,
+        train_groups: np.ndarray,
+        fold_seed: int,
+    ) -> Dict[str, Dict[str, Any]]:
+        """Tune model hyperparameters strictly inside an outer fold's training groups."""
+        if not self.nested_tune_models or self.tuned_hyperparams:
+            return dict(self.tuned_hyperparams)
+
+        inner_splits = self._build_inner_group_splits(len(X_train), train_groups, seed=fold_seed, max_splits=3)
+        if not inner_splits:
+            return {}
+
+        selected: Dict[str, Dict[str, Any]] = {}
+        for m_key in ("analytical", "gbdt", "lgbm", "rf", "mlp", "dt", "svr"):
+            cands = NESTED_MODEL_GRIDS[m_key]
+            best_hp = dict(cands[0])
+            best_mae = float("inf")
+            for cand in cands:
+                errs: List[np.ndarray] = []
+                for itr, iva in inner_splits:
+                    est = self._build_single_regressor(m_key, cand, fold_seed)
+                    est.fit(X_train[itr], y_train[itr])
+                    pred = np.asarray(est.predict(X_train[iva]), dtype=np.float64).ravel()
+                    errs.append(np.abs(pred - y_train[iva]))
+                mae = float(np.mean(np.concatenate(errs)))
+                if mae < best_mae - 1e-12:
+                    best_mae = mae
+                    best_hp = dict(cand)
+            selected[m_key] = best_hp
+
+        for c_key in ("logistic_clf", "rf_clf", "lgbm_clf"):
+            cands = NESTED_MODEL_GRIDS[c_key]
+            best_hp = dict(cands[0])
+            best_brier = float("inf")
+            for cand in cands:
+                briers: List[float] = []
+                for itr, iva in inner_splits:
+                    est = self._build_single_classifier(c_key, cand, fold_seed)
+                    est.fit(X_train[itr], y_sec_train[itr])
+                    probs = est.predict_proba(X_train[iva])
+                    p_sec = np.asarray(probs[:, 1] if probs.ndim > 1 else probs, dtype=np.float64).ravel()
+                    briers.append(float(calc_brier_score(y_sec_train[iva], p_sec, threshold=self.threshold_hz)))
+                mean_b = float(np.mean(briers))
+                if mean_b < best_brier - 1e-12:
+                    best_brier = mean_b
+                    best_hp = dict(cand)
+            selected[c_key] = best_hp
+
+        return selected
+
+    def _make_regressors(
+        self,
+        ridge_alpha: float,
+        fold_seed: int,
+        fold_hyperparams: Optional[Dict[str, Dict[str, Any]]] = None,
+    ) -> List[Tuple[str, str, Any]]:
+        hp = fold_hyperparams if fold_hyperparams is not None else self.tuned_hyperparams
         gbdt_hp = hp.get("gbdt", {})
         hgb_hp = hp.get("lgbm", hp.get("hgb", {}))
         rf_hp = hp.get("rf", {})
         dt_hp = hp.get("dt", {})
         mlp_hp = hp.get("mlp", {})
         svr_hp = hp.get("svr", {})
+        an_hp = hp.get("analytical", {})
 
         return [
-            ("physics_sfr", "Physics SFR", PhysicsSFRNadirRegressor()),
-            ("linear", "Ridge", LinearNadirRegressor(alpha=float(ridge_alpha), scale_features=True)),
-            ("analytical", "Poly Swing Surrogate", AnalyticalSwingNadirRegressor()),
-            (
-                "gbdt",
-                "Gradient Boosting (GBDT)",
-                GradientBoostingNadirRegressor(
-                    n_estimators=int(gbdt_hp.get("n_estimators", 100)),
-                    learning_rate=float(gbdt_hp.get("learning_rate", 0.08)),
-                    max_depth=int(gbdt_hp.get("max_depth", 4)),
-                    random_state=fold_seed,
-                ),
-            ),
-            (
-                "lgbm",
-                "GBDT (HGB)",
-                HistGradientBoostingNadirRegressor(
-                    n_estimators=int(hgb_hp.get("n_estimators", hgb_hp.get("max_iter", 150))),
-                    learning_rate=float(hgb_hp.get("learning_rate", 0.08)),
-                    max_depth=int(hgb_hp.get("max_depth", 4)),
-                    random_state=fold_seed,
-                ),
-            ),
-            (
-                "rf",
-                "Random Forest",
-                RandomForestNadirRegressor(
-                    n_estimators=int(rf_hp.get("n_estimators", 100)),
-                    max_depth=rf_hp.get("max_depth", 10),
-                    random_state=fold_seed,
-                ),
-            ),
-            (
-                "mlp",
-                "MLP",
-                Pipeline([
-                    ("scaler", StandardScaler()),
-                    (
-                        "mlp",
-                        MLPRegressor(
-                            hidden_layer_sizes=tuple(mlp_hp.get("hidden_layer_sizes", (64, 32))),
-                            solver="lbfgs",
-                            alpha=float(mlp_hp.get("alpha", 1e-2)),
-                            max_iter=int(mlp_hp.get("max_iter", 2000)),
-                            random_state=fold_seed,
-                        ),
-                    ),
-                ]),
-            ),
-            (
-                "dt",
-                "Decision Tree",
-                DecisionTreeNadirRegressor(
-                    max_depth=dt_hp.get("max_depth", 6),
-                    random_state=fold_seed,
-                ),
-            ),
-            (
-                "svr",
-                "SVR",
-                Pipeline([
-                    ("scaler", StandardScaler()),
-                    (
-                        "svr",
-                        SVR(
-                            kernel="rbf",
-                            C=float(svr_hp.get("C", 10.0)),
-                            epsilon=float(svr_hp.get("epsilon", 0.005)),
-                        ),
-                    ),
-                ]),
-            ),
+            ("physics_sfr", "Physics SFR", self._build_single_regressor("physics_sfr", {}, fold_seed)),
+            ("linear", "Ridge", self._build_single_regressor("linear", {"alpha": ridge_alpha}, fold_seed)),
+            ("analytical", "Poly Swing Surrogate", self._build_single_regressor("analytical", an_hp, fold_seed)),
+            ("gbdt", "Gradient Boosting (GBDT)", self._build_single_regressor("gbdt", gbdt_hp, fold_seed)),
+            ("lgbm", "GBDT (HGB)", self._build_single_regressor("lgbm", hgb_hp, fold_seed)),
+            ("rf", "Random Forest", self._build_single_regressor("rf", rf_hp, fold_seed)),
+            ("mlp", "MLP", self._build_single_regressor("mlp", mlp_hp, fold_seed)),
+            ("dt", "Decision Tree", self._build_single_regressor("dt", dt_hp, fold_seed)),
+            ("svr", "SVR", self._build_single_regressor("svr", svr_hp, fold_seed)),
         ]
 
-    def _make_classifiers(self, ridge_alpha: float, fold_seed: int) -> List[Tuple[str, str, Any, bool]]:
+    def _make_classifiers(
+        self,
+        ridge_alpha: float,
+        fold_seed: int,
+        fold_hyperparams: Optional[Dict[str, Dict[str, Any]]] = None,
+    ) -> List[Tuple[str, str, Any, bool]]:
         """Return list of (key, display_name, estimator, needs_continuous_y_nadir)."""
-        hp = self.tuned_hyperparams
+        hp = fold_hyperparams if fold_hyperparams is not None else self.tuned_hyperparams
         gbdt_hp = hp.get("gbdt", {})
         rf_clf_hp = hp.get("rf_clf", {})
         hgb_clf_hp = hp.get("lgbm_clf", {})
@@ -356,34 +512,19 @@ class GroupedCVEvaluator:
             (
                 "logistic_clf",
                 "Logistic Regression",
-                LogisticSecurityClassifier(
-                    C=float(log_hp.get("C", 1.0)),
-                    threshold=self.threshold_hz,
-                    random_state=fold_seed,
-                ),
+                self._build_single_classifier("logistic_clf", log_hp, fold_seed),
                 False,
             ),
             (
                 "rf_clf",
                 "Random Forest Classifier",
-                RandomForestSecurityClassifier(
-                    n_estimators=int(rf_clf_hp.get("n_estimators", 100)),
-                    max_depth=rf_clf_hp.get("max_depth", 8),
-                    threshold=self.threshold_hz,
-                    random_state=fold_seed,
-                ),
+                self._build_single_classifier("rf_clf", rf_clf_hp, fold_seed),
                 False,
             ),
             (
                 "lgbm_clf",
                 "HistGradientBoosting (sklearn)",
-                HistGradientBoostingSecurityClassifier(
-                    n_estimators=int(hgb_clf_hp.get("n_estimators", hgb_clf_hp.get("max_iter", 100))),
-                    learning_rate=float(hgb_clf_hp.get("learning_rate", 0.08)),
-                    max_depth=int(hgb_clf_hp.get("max_depth", 4)),
-                    threshold=self.threshold_hz,
-                    random_state=fold_seed,
-                ),
+                self._build_single_classifier("lgbm_clf", hgb_clf_hp, fold_seed),
                 False,
             ),
         ]
@@ -449,8 +590,16 @@ class GroupedCVEvaluator:
                 )
                 nested_alphas[scheme][fold_id] = best_alpha
 
+                fold_hp = self._nested_tune_fold_hyperparams(
+                    X_arr[tr_idx],
+                    y_nadir[tr_idx],
+                    y_sec[tr_idx],
+                    groups[tr_idx],
+                    fold_seed=fold_seed,
+                )
+
                 # 1. Regressors
-                for r_key, r_label, r_obj in self._make_regressors(best_alpha, fold_seed):
+                for r_key, r_label, r_obj in self._make_regressors(best_alpha, fold_seed, fold_hyperparams=fold_hp):
                     if r_key not in reg_oof:
                         reg_oof[r_key] = np.zeros(n, dtype=np.float64)
                         reg_keys_labels[r_key] = r_label
@@ -486,7 +635,7 @@ class GroupedCVEvaluator:
                     })
 
                 # 2. Classifiers
-                for c_key, c_label, c_obj, uses_nadir in self._make_classifiers(best_alpha, fold_seed):
+                for c_key, c_label, c_obj, uses_nadir in self._make_classifiers(best_alpha, fold_seed, fold_hyperparams=fold_hp):
                     if c_key not in clf_oof:
                         clf_oof[c_key] = np.zeros(n, dtype=np.float64)
                         clf_keys_labels[c_key] = c_label

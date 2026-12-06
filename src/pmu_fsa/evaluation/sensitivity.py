@@ -9,13 +9,15 @@ import numpy as np
 import pandas as pd
 
 from pmu_fsa.features.extractor import FeatureExtractor
-from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier
+from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier, CalibratedRidgeClassifier
 from pmu_fsa.models.calibration_metrics import (
     brier_score as calc_brier_score,
     expected_calibration_error,
 )
 from pmu_fsa.models.classifiers import compute_binary_security_metrics, get_security_classifier
 from pmu_fsa.models.regressors import LinearNadirRegressor, get_nadir_regressor
+
+WINDOW_RIDGE_ALPHA_GRID: Tuple[float, ...] = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 5.0)
 
 
 def split_scenarios_by_partition(
@@ -91,6 +93,9 @@ class WindowSensitivityBenchmark:
         random_state: int = 42,
         models_dir: Optional[Union[str, Path]] = None,
         strict_nadir: bool = True,
+        calibration_method: str = "platt",
+        regressor_params: Optional[Dict[str, Any]] = None,
+        use_train_val_pool: bool = True,
     ) -> None:
         raw_windows = window_lengths if window_lengths is not None else [0.5, 1.0, 1.5, 2.0]
         for w in raw_windows:
@@ -104,6 +109,9 @@ class WindowSensitivityBenchmark:
         self.random_state = int(random_state)
         self.models_dir = Path(models_dir) if models_dir is not None else None
         self.strict_nadir = bool(strict_nadir)
+        self.calibration_method = str(calibration_method).strip().lower()
+        self.regressor_params = dict(regressor_params or {})
+        self.use_train_val_pool = bool(use_train_val_pool)
 
     @classmethod
     def filter_causal_scenarios(
@@ -339,7 +347,8 @@ class WindowSensitivityBenchmark:
                 y_test = np.empty(0, dtype=float)
                 ys_test = np.empty(0, dtype=int)
 
-            # Reuse pre-saved model if provided for its exact training window; otherwise fit strictly on train (+ val)
+            # Reuse pre-saved model if explicitly provided for its exact training window;
+            # otherwise fit uniformly across every window on train+val (when available and enabled).
             if (
                 default_window_models is not None
                 and abs(float(default_window_models[0]) - t_obs) < 1e-6
@@ -349,21 +358,82 @@ class WindowSensitivityBenchmark:
             ):
                 reg, clf = default_window_models[1], default_window_models[2]
             else:
-                try:
-                    reg = get_nadir_regressor(self.regressor_type, random_state=self.random_state)
-                except TypeError:
-                    reg = get_nadir_regressor(self.regressor_type)
-                except Exception:
-                    reg = LinearNadirRegressor()
-                reg.fit(X_train, y_train)
+                has_val = X_val is not None and y_val is not None and len(X_val) >= 2
+                if has_val and self.use_train_val_pool:
+                    X_fit_pool = np.vstack([X_train, X_val])
+                    y_fit_pool = np.concatenate([y_train, y_val])
+                    ys_fit_pool = np.where(y_fit_pool >= self.threshold, 1, 0).astype(int)
+                else:
+                    X_fit_pool = X_train
+                    y_fit_pool = y_train
+                    ys_fit_pool = ys_train
 
-                if self.classifier_type == "calibrated_gb":
+                win_ridge_alpha = float(self.regressor_params.get("alpha", 1e-3))
+                if self.regressor_type in ("linear", "ridge") and "alpha" not in self.regressor_params and has_val:
+                    best_a = WINDOW_RIDGE_ALPHA_GRID[0]
+                    best_val_mae = float("inf")
+                    for cand_a in WINDOW_RIDGE_ALPHA_GRID:
+                        cand_r = LinearNadirRegressor(alpha=float(cand_a), scale_features=True)
+                        cand_r.fit(X_train, y_train)
+                        val_mae = float(np.mean(np.abs(cand_r.predict(X_val) - y_val)))
+                        if val_mae < best_val_mae - 1e-12:
+                            best_val_mae = val_mae
+                            best_a = float(cand_a)
+                    win_ridge_alpha = best_a
+
+                reg_kw = dict(self.regressor_params)
+                if self.regressor_type in ("linear", "ridge"):
+                    reg_kw["alpha"] = win_ridge_alpha
+                    reg = LinearNadirRegressor(alpha=win_ridge_alpha, scale_features=True)
+                else:
+                    try:
+                        reg = get_nadir_regressor(
+                            self.regressor_type,
+                            random_state=self.random_state,
+                            **reg_kw,
+                        )
+                    except TypeError:
+                        try:
+                            reg = get_nadir_regressor(self.regressor_type, **reg_kw)
+                        except TypeError:
+                            reg = get_nadir_regressor(self.regressor_type)
+                    except Exception:
+                        reg = LinearNadirRegressor()
+                reg.fit(X_fit_pool, y_fit_pool)
+
+                eff_cal = self.calibration_method
+                if self.classifier_type.endswith("_iso") or self.classifier_type.endswith("_isotonic"):
+                    eff_cal = "isotonic"
+                elif self.classifier_type.endswith("_platt"):
+                    eff_cal = "platt"
+
+                if self.classifier_type in ("calibrated_ridge", "calibrated_ridge_platt", "calibrated_ridge_iso"):
+                    clf = CalibratedRidgeClassifier(
+                        method=eff_cal,
+                        threshold=self.threshold,
+                        alpha=win_ridge_alpha,
+                        random_state=self.random_state,
+                        cv_folds=5,
+                        fit_full_after_cal=bool(has_val and self.use_train_val_pool),
+                    )
+                    if has_val:
+                        clf.fit(X_train, y_train, ys_train, X_cal=X_val, y_cal=y_val)
+                    else:
+                        clf.fit(X_train, y_train, ys_train)
+                elif self.classifier_type in ("calibrated_gb", "calibrated_gb_platt", "calibrated_gb_iso"):
+                    gb_kw: Dict[str, Any] = {}
+                    for k in ("n_estimators", "learning_rate", "max_depth", "min_samples_leaf"):
+                        if k in self.regressor_params:
+                            gb_kw[k] = self.regressor_params[k]
                     clf = CalibratedGBDTClassifier(
-                        method="platt",
+                        method=eff_cal,
                         threshold=self.threshold,
                         random_state=self.random_state,
+                        cv_folds=5,
+                        fit_full_after_cal=bool(has_val and self.use_train_val_pool),
+                        **gb_kw,
                     )
-                    if X_val is not None and y_val is not None and len(X_val) >= 2:
+                    if has_val:
                         clf.fit(X_train, y_train, ys_train, X_cal=X_val, y_cal=y_val)
                     else:
                         clf.fit(X_train, y_train, ys_train)
@@ -371,8 +441,8 @@ class WindowSensitivityBenchmark:
                     try:
                         clf = get_security_classifier(self.classifier_type, threshold=self.threshold)
                     except Exception:
-                        clf = CalibratedGBDTClassifier(method="platt", threshold=self.threshold)
-                    clf.fit(X_train, ys_train)
+                        clf = CalibratedGBDTClassifier(method=eff_cal, threshold=self.threshold)
+                    clf.fit(X_fit_pool, ys_fit_pool)
 
             row_id = self._evaluate_split_at_window(
                 te_elig,
