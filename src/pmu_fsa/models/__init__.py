@@ -1,16 +1,20 @@
-"""Regression, classification, and calibration models for frequency security assessment."""
+"""Regression, classification, calibration, and split conformal models for frequency security assessment."""
 
 from __future__ import annotations
 
 from pmu_fsa.models.regressors import (
     BaseNadirRegressor,
     MeanNadirRegressor,
+    PhysicsSFRNadirRegressor,
     AnalyticalSwingNadirRegressor,
     LinearNadirRegressor,
     DecisionTreeNadirRegressor,
     RandomForestNadirRegressor,
     GradientBoostingNadirRegressor,
+    HistGradientBoostingNadirRegressor,
     LightGBMNadirRegressor,
+    MLPNadirRegressor,
+    SVRNadirRegressor,
     NadirRegressor,
     get_nadir_regressor,
     REGRESSOR_REGISTRY,
@@ -22,6 +26,7 @@ from pmu_fsa.models.classifiers import (
     DecisionTreeSecurityClassifier,
     RandomForestSecurityClassifier,
     GradientBoostingSecurityClassifier,
+    HistGradientBoostingSecurityClassifier,
     LightGBMSecurityClassifier,
     SecurityClassifier,
     get_security_classifier,
@@ -29,7 +34,20 @@ from pmu_fsa.models.classifiers import (
     evaluate_probability_threshold_sweep,
     CLASSIFIER_REGISTRY,
 )
-from pmu_fsa.models.calibrated_gb import CalibratedGBDTClassifier
+from pmu_fsa.models.calibrated_gb import (
+    CalibratedGBDTClassifier,
+    CalibratedGBDT,
+    CalibratedRidgeClassifier,
+    CalibratedRidge,
+)
+from pmu_fsa.models.conformal import (
+    finite_sample_conformal_level,
+    finite_sample_conformal_quantile,
+    compute_interval_coverage_metrics,
+    SplitConformalPredictor,
+    LocallyWeightedSplitConformalPredictor,
+    ConformalizedQuantileRegressor,
+)
 from pmu_fsa.models.calibration_metrics import (
     brier_score,
     expected_calibration_error,
@@ -41,12 +59,16 @@ from pmu_fsa.models.calibration_metrics import (
 __all__ = [
     "BaseNadirRegressor",
     "MeanNadirRegressor",
+    "PhysicsSFRNadirRegressor",
     "AnalyticalSwingNadirRegressor",
     "LinearNadirRegressor",
     "DecisionTreeNadirRegressor",
     "RandomForestNadirRegressor",
     "GradientBoostingNadirRegressor",
+    "HistGradientBoostingNadirRegressor",
     "LightGBMNadirRegressor",
+    "MLPNadirRegressor",
+    "SVRNadirRegressor",
     "NadirRegressor",
     "get_nadir_regressor",
     "REGRESSOR_REGISTRY",
@@ -56,6 +78,7 @@ __all__ = [
     "DecisionTreeSecurityClassifier",
     "RandomForestSecurityClassifier",
     "GradientBoostingSecurityClassifier",
+    "HistGradientBoostingSecurityClassifier",
     "LightGBMSecurityClassifier",
     "SecurityClassifier",
     "get_security_classifier",
@@ -63,6 +86,15 @@ __all__ = [
     "evaluate_probability_threshold_sweep",
     "CLASSIFIER_REGISTRY",
     "CalibratedGBDTClassifier",
+    "CalibratedGBDT",
+    "CalibratedRidgeClassifier",
+    "CalibratedRidge",
+    "finite_sample_conformal_level",
+    "finite_sample_conformal_quantile",
+    "compute_interval_coverage_metrics",
+    "SplitConformalPredictor",
+    "LocallyWeightedSplitConformalPredictor",
+    "ConformalizedQuantileRegressor",
     "brier_score",
     "expected_calibration_error",
     "maximum_calibration_error",

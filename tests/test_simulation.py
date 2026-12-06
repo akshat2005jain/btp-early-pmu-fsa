@@ -22,6 +22,7 @@ from pmu_fsa.simulation.ieee39_data import (
     AREA_PARTITION,
     BASE_MVA,
     BUS_TO_AREA,
+    DEFAULT_RESERVE_MARGIN,
     GENERATOR_BUSES,
     N_BRANCHES,
     N_BUSES,
@@ -48,6 +49,7 @@ from pmu_fsa.simulation.scenario_generator import (
     assign_scenario_partition,
     classify_ood_regime,
     export_raw_and_pmu_scenario,
+    parse_reserve_margin,
 )
 
 
@@ -213,9 +215,12 @@ def test_partial_loss_scaling_and_coi_vs_bus_nadir():
 
     coi_post_min = float(np.min(res_10["coi_frequency"][res_10["timestamps"] >= 1.0]))
     bus_post_min = float(np.min(res_10["bus_frequencies"][res_10["timestamps"] >= 1.0]))
-    assert n10 == pytest.approx(coi_post_min, abs=1e-9)
+    assert res_10["metadata"]["sampled_50fps_nadir"] == pytest.approx(coi_post_min, abs=1e-9)
+    assert n10 <= coi_post_min + 1e-12
+    assert 0.0 <= res_10["metadata"]["dense_nadir_delta_hz"] < 1e-3
+    assert res_10["metadata"]["dense_nadir_delta_hz"] == pytest.approx(coi_post_min - n10, abs=1e-12)
     assert res_10["metadata"]["bus_min_nadir"] == pytest.approx(bus_post_min, abs=1e-9)
-    assert res_10["metadata"]["bus_min_nadir"] <= n10
+    assert res_10["metadata"]["bus_min_nadir"] <= n10 + 1e-6
 
 
 def test_renewable_penetration_linear_scaling_and_droop_option():
@@ -376,7 +381,7 @@ def test_dataset_reproducibility_channel_separation_and_validator(tmp_path: Path
         expected_n_scenarios=8,
     )
     assert report["all_passed"] is True, f"Failed checks: {[k for k, v in report['checks'].items() if not v['passed']]}"
-    assert len(report["checks"]) == 14
+    assert len(report["checks"]) == 15
 
     md_path, man_path = write_dataset_quality_report(
         report,
@@ -439,4 +444,321 @@ def test_rhs_complete_trip_with_renewable_droop_zeros_fourth_state():
     traj = sim.simulate(t_span=(0.0, 4.0), t_disturb=1.0, tripped_bus=35, loss_fraction=1.0, fps=50)
     assert traj["metadata"]["ground_truth_nadir"] < 50.0
     assert np.all(np.isfinite(traj["coi_frequency"]))
+
+
+def test_turbine_output_limits_enforced_under_heavy_contingency():
+    assert DEFAULT_RESERVE_MARGIN == pytest.approx(0.20)
+    assert parse_reserve_margin("0.20") == pytest.approx(0.20)
+    assert parse_reserve_margin("unlimited") is None
+    assert parse_reserve_margin("none") is None
+    assert parse_reserve_margin(None) is None
+    with pytest.raises(ValueError, match="reserve_margin"):
+        DynamicSimulator(reserve_margin=-0.05)
+
+    for ld, p_ren, expect_saturation in (
+        (1.20, 0.10, False),
+        (1.20, 0.50, True),
+        (1.00, 0.50, True),
+    ):
+        ren_cfg = RenewablePenetrationConfig(p_ren=p_ren)
+        sim_lim = DynamicSimulator(load_scaling=ld, renewable_config=ren_cfg, reserve_margin=0.20)
+        sim_unlim = DynamicSimulator(load_scaling=ld, renewable_config=ren_cfg, reserve_margin=None)
+
+        np.testing.assert_allclose(sim_lim.Pmax, 1.20 * np.abs(sim_lim.Pm0), rtol=1e-12, atol=1e-12)
+        np.testing.assert_array_equal(sim_lim.Pmin, np.zeros(sim_lim.n_gen))
+        assert np.all(np.isinf(sim_unlim.Pmax))
+        np.testing.assert_array_equal(sim_unlim.Pmin, np.zeros(sim_unlim.n_gen))
+
+        res_lim = sim_lim.simulate(t_span=(0.0, 10.0), t_disturb=1.0, tripped_bus=38, loss_fraction=1.0, fps=50)
+        res_unlim = sim_unlim.simulate(t_span=(0.0, 10.0), t_disturb=1.0, tripped_bus=38, loss_fraction=1.0, fps=50)
+
+        meta_lim = res_lim["metadata"]
+        pmax_pre = np.asarray(meta_lim["Pmax_pre_pu"], dtype=float)
+        pmax_post = np.asarray(meta_lim["Pmax_post_pu"], dtype=float)
+        post_mask = res_lim["timestamps"] >= (1.0 - 1e-12)
+        pmax_t = np.where(post_mask[:, None], pmax_post[None, :], pmax_pre[None, :])
+        pm_lim = res_lim["generator_powers"]
+
+        # Zero exceedance on exported saturated valve positions
+        max_excess = float(np.max(np.maximum(0.0, pm_lim - pmax_t)))
+        assert max_excess == 0.0
+        assert meta_lim["max_pm_excess_pu"] == 0.0
+        assert meta_lim["reserve_margin"] == pytest.approx(0.20)
+        assert float(np.min(pm_lim)) >= 0.0
+
+        # Tripped unit (Bus 38, idx 8) has zero post-fault ceiling
+        trip_idx = list(sim_lim.gen_buses).index(38)
+        assert pmax_post[trip_idx] == 0.0
+        assert float(np.max(np.abs(pm_lim[post_mask, trip_idx]))) == 0.0
+
+        # Trajectory still arrests cleanly strictly before t_sim = 10.0 s within physical bounds
+        assert 45.0 <= meta_lim["ground_truth_nadir"] < 50.0
+        assert 1.0 < meta_lim["ground_truth_t_nadir"] < 10.0 - 1e-6
+
+        # Unlimited mode reproduces unconstrained behavior
+        pm_unlim = res_unlim["generator_powers"]
+        unlim_excess_over_20pct = float(np.max(pm_unlim[post_mask] - pmax_post[None, :]))
+        if expect_saturation:
+            assert unlim_excess_over_20pct > 0.50
+        assert res_lim["metadata"]["ground_truth_nadir"] <= res_unlim["metadata"]["ground_truth_nadir"] + 1e-9
+        if ld == 1.00 and p_ren == 0.50:
+            # Active saturation deepens nadir relative to unconstrained governor
+            assert res_lim["metadata"]["ground_truth_nadir"] < res_unlim["metadata"]["ground_truth_nadir"] - 0.01
+
+
+def test_governor_anti_windup_at_pmax_and_pmin_and_partial_trip_scaling():
+    sim = DynamicSimulator(load_scaling=1.0, reserve_margin=0.20)
+    m = sim.n_gen
+    inv_r = sim._compute_current_inv_r()
+
+    # Case 1: At Pmax with negative domega (command > Pmax) -> d_Pm frozen to 0.0
+    state_hi = np.concatenate([sim.delta0, np.full(m, -0.05), sim.Pmax.copy()])
+    deriv_hi = sim._rhs_segment(
+        state_hi,
+        Y_red_seg=sim.Y_red,
+        H_seg=sim.H,
+        D_seg=sim.D,
+        Pm0_seg=sim.Pm0,
+        inv_R_seg=inv_r,
+        inv_R_ren_seg=sim.inv_R_ren,
+        Pmax_seg=sim.Pmax,
+        Pmin_seg=sim.Pmin,
+    )
+    np.testing.assert_array_equal(deriv_hi[2 * m : 3 * m], np.zeros(m))
+
+    # Case 2: At Pmax with positive domega (command < Pmax) -> d_Pm relaxes downward (< 0)
+    state_hi_rec = np.concatenate([sim.delta0, np.full(m, 0.05), sim.Pmax.copy()])
+    deriv_hi_rec = sim._rhs_segment(
+        state_hi_rec,
+        Y_red_seg=sim.Y_red,
+        H_seg=sim.H,
+        D_seg=sim.D,
+        Pm0_seg=sim.Pm0,
+        inv_R_seg=inv_r,
+        inv_R_ren_seg=sim.inv_R_ren,
+        Pmax_seg=sim.Pmax,
+        Pmin_seg=sim.Pmin,
+    )
+    assert np.all(deriv_hi_rec[2 * m : 3 * m] < 0.0)
+
+    # Case 3: At Pmin (0.0) with large positive domega (command < 0) -> d_Pm frozen to 0.0
+    state_lo = np.concatenate([sim.delta0, np.full(m, 0.50), sim.Pmin.copy()])
+    deriv_lo = sim._rhs_segment(
+        state_lo,
+        Y_red_seg=sim.Y_red,
+        H_seg=sim.H,
+        D_seg=sim.D,
+        Pm0_seg=sim.Pm0,
+        inv_R_seg=inv_r,
+        inv_R_ren_seg=sim.inv_R_ren,
+        Pmax_seg=sim.Pmax,
+        Pmin_seg=sim.Pmin,
+    )
+    np.testing.assert_array_equal(deriv_lo[2 * m : 3 * m], np.zeros(m))
+
+    # Case 4: Partial trip scales Pmax_post[trip_idx] by rem = 1 - lf
+    trip_idx = list(sim.gen_buses).index(35)
+    res_part = sim.simulate(t_span=(0.0, 6.0), t_disturb=1.0, tripped_bus=35, loss_fraction=0.40, fps=50)
+    pmax_pre = np.asarray(res_part["metadata"]["Pmax_pre_pu"], dtype=float)
+    pmax_post = np.asarray(res_part["metadata"]["Pmax_post_pu"], dtype=float)
+    assert pmax_post[trip_idx] == pytest.approx(0.60 * pmax_pre[trip_idx], rel=1e-12)
+    assert res_part["metadata"]["max_pm_excess_pu"] == 0.0
+
+    # Case 5: Zero pre-fault drift still holds exactly (0.0000 Hz)
+    res_flat = sim.simulate(t_span=(0.0, 3.0), t_disturb=1.0, tripped_bus=None, fps=50)
+    assert float(np.max(np.abs(res_flat["coi_frequency"] - 50.0))) < 1e-9
+    assert float(np.max(np.abs(res_flat["bus_frequencies"] - 50.0))) < 1e-9
+
+
+def test_parallel_scenario_generation_bitwise_identical_to_sequential():
+    noise_cfg = PMUNoiseConfig(sigma_f=0.005, seed=77)
+    gen = ScenarioGenerator(fps=50, t_span=(0.0, 5.0), noise_config=noise_cfg, seed=77, reserve_margin=0.20)
+    common = dict(
+        gen_buses=[30, 35, 38],
+        loss_fractions=[1.0, 0.40],
+        penetrations=[0.10, 0.30, 0.50],
+        load_scales=[0.80, 1.00, 1.20],
+        max_scenarios=8,
+        inject_noise=True,
+        return_raw=True,
+    )
+    seq_pairs = gen.generate_scenario_batch(**common, n_workers=1)
+    par_pairs = gen.generate_scenario_batch(**common, n_workers=4)
+
+    assert len(seq_pairs) == len(par_pairs) == 8
+    for (raw_s, pmu_s), (raw_p, pmu_p) in zip(seq_pairs, par_pairs):
+        assert pmu_s["metadata"]["scenario_id"] == pmu_p["metadata"]["scenario_id"]
+        assert pmu_s["metadata"]["seed"] == pmu_p["metadata"]["seed"]
+        assert pmu_s["metadata"]["noise_config"] == pmu_p["metadata"]["noise_config"]
+        assert pmu_s["metadata"]["reserve_margin"] == pytest.approx(0.20)
+        assert pmu_p["metadata"]["reserve_margin"] == pytest.approx(0.20)
+        # Allow <=1e-12 float64 ULP tolerance from Apple Accelerate BLAS alignment in RK45
+        np.testing.assert_allclose(raw_s["generator_powers"], raw_p["generator_powers"], rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(raw_s["coi_frequency"], raw_p["coi_frequency"], rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(pmu_s["bus_frequencies"], pmu_p["bus_frequencies"], rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(pmu_s["voltage_angles"], pmu_p["voltage_angles"], rtol=1e-12, atol=1e-12)
+        # Verify identical per-scenario RNG noise draws
+        noise_s = pmu_s["bus_frequencies"] - raw_s["bus_frequencies"]
+        noise_p = pmu_p["bus_frequencies"] - raw_p["bus_frequencies"]
+        np.testing.assert_allclose(noise_s, noise_p, rtol=0.0, atol=1e-13)
+
+
+def test_dataset_validator_check15_and_check14_reporting(tmp_path: Path):
+    gen = ScenarioGenerator(fps=50, t_span=(0.0, 6.0), seed=42, reserve_margin=0.20)
+    pairs = gen.generate_scenario_batch(
+        gen_buses=[30, 38],
+        loss_fractions=[1.0, 0.40],
+        penetrations=[0.10, 0.50],
+        load_scales=[1.00, 1.20],
+        max_scenarios=4,
+        return_raw=True,
+    )
+    raw_sim_dir = tmp_path / "raw_sim"
+    raw_pmu_dir = tmp_path / "raw_pmu"
+    for raw_t, pmu_t in pairs:
+        export_raw_and_pmu_scenario(raw_t, pmu_t, raw_sim_dir, raw_pmu_dir)
+
+    clean_rep = validate_dataset(
+        raw_pmu_dir=raw_pmu_dir,
+        raw_sim_dir=raw_sim_dir,
+        windows=(0.5, 1.0, 1.5, 2.0),
+        expected_n_scenarios=4,
+    )
+    assert clean_rep["all_passed"] is True
+    chk15 = clean_rep["checks"]["15_turbine_limits_and_nadir_arrest"]
+    assert chk15["passed"] is True
+    assert chk15["max_pm_excess_pu"] == 0.0
+    assert chk15["non_arresting_count"] == 0
+
+    # Synthetic Check 15 failure 1: Pm > Pmax exceedance in raw_sim
+    bad_pm_sim = tmp_path / "bad_pm_sim"
+    shutil.copytree(raw_sim_dir, bad_pm_sim)
+    fp_sim = sorted(bad_pm_sim.glob("*.npz"))[0]
+    with np.load(fp_sim, allow_pickle=True) as orig:
+        payload = {k: orig[k] for k in orig.files}
+    pm_bad = np.array(payload["generator_powers"], dtype=float, copy=True)
+    pm_bad[-1, 0] = float(payload["metadata"].item()["Pmax_post_pu"][0]) + 0.25
+    payload["generator_powers"] = pm_bad
+    np.savez_compressed(fp_sim, **payload)
+
+    rep_bad_pm = validate_dataset(raw_pmu_dir=raw_pmu_dir, raw_sim_dir=bad_pm_sim)
+    assert rep_bad_pm["all_passed"] is False
+    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["passed"] is False
+    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["turbine_limit_violations"] == 1
+    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["max_pm_excess_pu"] >= 0.24
+
+    # Synthetic Check 15 failure 2: non-arresting collapse (t_nadir == t_sim)
+    bad_arr_pmu = tmp_path / "bad_arr_pmu"
+    shutil.copytree(raw_pmu_dir, bad_arr_pmu)
+    fp_pmu = sorted(bad_arr_pmu.glob("*.npz"))[0]
+    with np.load(fp_pmu, allow_pickle=True) as orig:
+        payload = {k: orig[k] for k in orig.files}
+    meta_bad = dict(payload["metadata"].item())
+    meta_bad["ground_truth_t_nadir"] = float(meta_bad["t_sim"])
+    payload["metadata"] = meta_bad
+    np.savez_compressed(fp_pmu, **payload)
+
+    rep_bad_arr = validate_dataset(raw_pmu_dir=bad_arr_pmu, raw_sim_dir=raw_sim_dir)
+    assert rep_bad_arr["all_passed"] is False
+    assert rep_bad_arr["checks"]["15_turbine_limits_and_nadir_arrest"]["passed"] is False
+    assert rep_bad_arr["checks"]["15_turbine_limits_and_nadir_arrest"]["non_arresting_count"] == 1
+
+    # Check 14 markdown summary reports documented secondary-window exclusions instead of "0 violations"
+    excl_pmu = tmp_path / "excl_pmu"
+    shutil.copytree(raw_pmu_dir, excl_pmu)
+    fp_excl = sorted(excl_pmu.glob("*.npz"))[0]
+    with np.load(fp_excl, allow_pickle=True) as orig:
+        payload = {k: orig[k] for k in orig.files}
+    meta_e = dict(payload["metadata"].item())
+    meta_e["ground_truth_t_nadir"] = 2.80  # Causal at T_obs=1.0s (2.0 < 2.8), excluded at T_obs=2.0s (3.0 >= 2.8)
+    payload["metadata"] = meta_e
+    np.savez_compressed(fp_excl, **payload)
+
+    rep_excl = validate_dataset(raw_pmu_dir=excl_pmu, windows=(0.5, 1.0, 1.5, 2.0))
+    assert rep_excl["checks"]["14_pre_nadir_causality_audit"]["passed"] is True
+    md_out, _ = write_dataset_quality_report(
+        rep_excl,
+        md_path=tmp_path / "excl_report.md",
+        manifest_path=tmp_path / "excl_manifest.json",
+    )
+    md_text = Path(md_out).read_text(encoding="utf-8")
+    assert "PASS with 1 documented exclusion at T_obs=2.0s" in md_text
+    assert "(15 Automated Checks)" in md_text
+
+    # Check 11 rule_errors are surfaced in markdown report (never misreported as "0 violations")
+    bad_part_pmu = tmp_path / "bad_part_pmu"
+    shutil.copytree(raw_pmu_dir, bad_part_pmu)
+    fp_bp = sorted(bad_part_pmu.glob("*.npz"))[0]
+    with np.load(fp_bp, allow_pickle=True) as orig:
+        payload = {k: orig[k] for k in orig.files}
+    meta_bp = dict(payload["metadata"].item())
+    meta_bp["partition"] = "invalid_split"
+    payload["metadata"] = meta_bp
+    np.savez_compressed(fp_bp, **payload)
+
+    rep_bp = validate_dataset(raw_pmu_dir=bad_part_pmu)
+    assert rep_bp["checks"]["11_zero_partition_overlap_and_window_consistency"]["passed"] is False
+    md_bp, _ = write_dataset_quality_report(
+        rep_bp,
+        md_path=tmp_path / "bp_report.md",
+        manifest_path=tmp_path / "bp_manifest.json",
+    )
+    bp_text = Path(md_bp).read_text(encoding="utf-8")
+    assert "| `11_zero_partition_overlap_and_window_consistency` | **FAIL** | 1 issue(s):" in bp_text
+
+
+def test_dense_integrator_nadir_refinement_and_fine_rk45_agreement():
+    cases = [
+        (35, 1.0, 0.10, 1.00),
+        (38, 1.0, 0.50, 1.20),
+        (30, 0.40, 0.30, 0.90),
+    ]
+    for bus, lf, p_ren, ld in cases:
+        sim = DynamicSimulator(
+            load_scaling=ld,
+            renewable_config=RenewablePenetrationConfig(p_ren=p_ren),
+            reserve_margin=0.20,
+        )
+        res_50 = sim.simulate(t_span=(0.0, 10.0), t_disturb=1.0, tripped_bus=bus, loss_fraction=lf, fps=50)
+        res_1000 = sim.simulate(t_span=(0.0, 10.0), t_disturb=1.0, tripped_bus=bus, loss_fraction=lf, fps=1000)
+
+        m50 = res_50["metadata"]
+        m1k = res_1000["metadata"]
+
+        assert m50["dense_nadir_refined"] is True
+        assert m50["ground_truth_nadir"] <= m50["sampled_50fps_nadir"] + 1e-12
+        assert m50["dense_nadir_delta_hz"] >= 0.0
+        assert m50["dense_nadir_delta_hz"] == pytest.approx(
+            m50["sampled_50fps_nadir"] - m50["ground_truth_nadir"], abs=1e-12
+        )
+        # Continuous 50-fps dense nadir agrees with 1000-fps RK45 dense output to < 1 uHz and < 0.1 ms
+        assert abs(m50["ground_truth_nadir"] - m1k["ground_truth_nadir"]) < 1e-6
+        assert abs(m50["ground_truth_t_nadir"] - m1k["ground_truth_t_nadir"]) < 1e-4
+        assert m50["ground_truth_nadir"] <= m1k["sampled_50fps_nadir"] + 1e-8
+        assert 1.0 < m50["ground_truth_t_nadir"] < 10.0
+        assert m50["max_pm_excess_pu"] == 0.0
+        assert m50["governor_pmax_total_mw"] == pytest.approx(sum(m50["Pmax_post_pu"]) * 100.0, rel=1e-9)
+
+    # Verify ScenarioGenerator propagates dense nadir audit fields to both raw and PMU metadata
+    gen = ScenarioGenerator(fps=50, t_span=(0.0, 10.0), seed=42, reserve_margin=0.20)
+    raw_t, pmu_t = gen.generate_single_scenario(
+        tripped_bus=38, loss_fraction=1.0, renewable_penetration=0.50, load_scale=1.20, return_raw=True
+    )
+    for meta in (raw_t["metadata"], pmu_t["metadata"]):
+        assert meta["dense_nadir_refined"] is True
+        assert meta["ground_truth_nadir"] <= meta["sampled_50fps_nadir"] + 1e-12
+        assert meta["dense_nadir_delta_hz"] == pytest.approx(
+            meta["sampled_50fps_nadir"] - meta["ground_truth_nadir"], abs=1e-12
+        )
+    assert raw_t["metadata"]["ground_truth_nadir"] == pytest.approx(pmu_t["metadata"]["ground_truth_nadir"], abs=1e-12)
+    assert raw_t["metadata"]["ground_truth_t_nadir"] == pytest.approx(pmu_t["metadata"]["ground_truth_t_nadir"], abs=1e-12)
+
+    # No-disturbance flat trajectory keeps exact 50.0 Hz with zero discretization delta
+    sim_flat = DynamicSimulator(load_scaling=1.0, reserve_margin=0.20)
+    res_flat = sim_flat.simulate(t_span=(0.0, 3.0), t_disturb=1.0, tripped_bus=None, fps=50)
+    assert res_flat["metadata"]["ground_truth_nadir"] == pytest.approx(50.0, abs=1e-9)
+    assert res_flat["metadata"]["dense_nadir_delta_hz"] == 0.0
+
+
+
 

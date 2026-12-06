@@ -279,6 +279,69 @@ class TestCausalityAndZeroLeakage:
         df = FeatureExtractor(f_nominal=50.0).extract_scenario(raw_dynamic_trajectory, t_obs=1.0)
         assert list(df.columns) == EXPECTED_14_FEATURES
 
+    def test_feature_extractor_ignores_audit_metadata_reads_only_pmu_waveforms(
+        self,
+        base_dynamic_scenario: Dict[str, Any],
+    ) -> None:
+        """D15: Verify FeatureExtractor computes all 14 features solely from observable PMU
+        waveforms and never reads simulator audit metadata (effective_H_*, active_loss_mw,
+        Pmax_*, ground_truth_nadir, etc.) even when those keys are stored in data/raw/*.npz."""
+        extractor = FeatureExtractor(f_nominal=50.0)
+        clean_features = extractor.extract_features_dict(base_dynamic_scenario, t_obs=1.0)
+
+        # 1. Poison every non-observable simulator/audit metadata field
+        poisoned = copy.deepcopy(base_dynamic_scenario)
+        poisoned["metadata"].update({
+            "effective_H_pre": 1e9,
+            "effective_H_post": -9999.0,
+            "effective_H_sum": float("nan"),
+            "active_loss_mw": 99999.0,
+            "active_loss_pu": 999.99,
+            "nominal_loss_mw": -1234.0,
+            "ground_truth_nadir": 45.01,
+            "bus_min_nadir": 44.0,
+            "is_secure": 0,
+            "pre_fault_total_gen_mw": 1e7,
+            "pre_fault_total_load_mw": 1e7,
+            "Pmax_pre_pu": [999.0] * 10,
+            "Pmax_post_pu": [0.0] * 10,
+            "renewable_penetration": 0.99,
+            "p_ren_realized": 0.99,
+            "load_scale": 5.0,
+            "disturbed_gen": 39,
+            "loss_fraction": 1.0,
+        })
+        poisoned_features = extractor.extract_features_dict(poisoned, t_obs=1.0)
+        for k in EXPECTED_14_FEATURES:
+            assert poisoned_features[k] == clean_features[k], (
+                f"Feature '{k}' changed when non-observable audit metadata was mutated!"
+            )
+
+        # 2. Instrument metadata access via a spy mapping on a CausalWindow
+        allowed_meta_keys = {"fps", "f_nominal", "t_disturb", "t_obs", "t_0", "idx_start", "idx_end", "n_samples", "is_prior_to_nadir", "lead_time_s", "is_truncated"}
+        accessed_meta_keys: List[str] = []
+
+        class _SpyMeta(dict):
+            def __getitem__(self, key):
+                accessed_meta_keys.append(str(key))
+                return super().__getitem__(key)
+
+            def get(self, key, default=None):
+                accessed_meta_keys.append(str(key))
+                return super().get(key, default)
+
+            def __contains__(self, key):
+                accessed_meta_keys.append(str(key))
+                return super().__contains__(key)
+
+        w = extract_causal_window(poisoned, t_obs=1.0)
+        w["metadata"] = _SpyMeta(w["metadata"])
+        spy_features = extractor.extract_features_dict(w, t_obs=None)
+        for k in EXPECTED_14_FEATURES:
+            assert spy_features[k] == clean_features[k]
+        disallowed_reads = set(accessed_meta_keys) - allowed_meta_keys
+        assert not disallowed_reads, f"FeatureExtractor accessed non-PMU audit metadata keys: {sorted(disallowed_reads)}"
+
 
 class TestWindowBoundaryAndGuardrails:
 

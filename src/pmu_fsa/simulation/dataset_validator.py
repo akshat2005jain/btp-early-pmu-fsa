@@ -42,6 +42,7 @@ def _get_git_commit() -> str:
         return "unknown"
 
 from pmu_fsa.simulation.ieee39_data import (
+    DEFAULT_RESERVE_MARGIN,
     NOMINAL_FREQ,
     PHYSICAL_FREQ_BOUNDS,
     SECURITY_THRESHOLD_HZ,
@@ -121,7 +122,7 @@ def validate_dataset(
     raw_sim_dir: Optional[Union[str, Path]] = None,
     expected_n_scenarios: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Run all 14 Phase-5 dataset quality, leakage, unit, and causality checks."""
+    """Run all 15 Phase-5 dataset quality, leakage, unit, causality, and physics-limit checks."""
     pmu_dir = Path(raw_pmu_dir)
     proc_dir = Path(processed_dir) if processed_dir is not None else None
     sim_dir = Path(raw_sim_dir) if raw_sim_dir is not None else None
@@ -153,6 +154,11 @@ def validate_dataset(
     ren_consistency_errors: List[str] = []
     physical_bound_errors: List[str] = []
     partition_rule_errors: List[str] = []
+    turbine_limit_errors: List[str] = []
+    non_arresting_errors: List[str] = []
+    non_arresting_seen: set[str] = set()
+    max_pm_excess_pu: float = 0.0
+    observed_reserve_margins: List[Optional[float]] = []
 
     raw_partition_by_id: Dict[str, str] = {}
     raw_ood_type_by_id: Dict[str, str] = {}
@@ -300,6 +306,22 @@ def validate_dataset(
                 raw_t_nadir_by_id[scen_id] = gt_t_nadir
                 raw_t_disturb_by_id[scen_id] = t0
 
+                # Check 15 (arrest): true nadir must occur strictly before simulation horizon
+                if math.isfinite(gt_t_nadir):
+                    if ts.size > 0 and math.isfinite(float(ts[0])):
+                        t_horizon = float(ts[0]) + float(meta.get("t_sim", float(ts[-1]) - float(ts[0])))
+                    else:
+                        t_horizon = float(meta.get("t_sim", 10.0))
+                    if gt_t_nadir >= t_horizon - 1e-6:
+                        non_arresting_seen.add(scen_id)
+                        non_arresting_errors.append(
+                            f"{scen_id}:t_nadir={gt_t_nadir:.4f}s>=t_horizon({t_horizon:.4f}s)"
+                        )
+
+            if "reserve_margin" in meta:
+                rm_val = meta["reserve_margin"]
+                observed_reserve_margins.append(None if rm_val is None else float(rm_val))
+
             # Check 10: realized vs requested renewable consistency
             p_req = float(meta.get("p_ren_requested", meta.get("renewable_penetration", 0.0)))
             p_real = float(meta.get("p_ren_realized", p_req))
@@ -341,6 +363,7 @@ def validate_dataset(
                 "ground_truth_nadir_hz": round(gt_nadir, 5) if math.isfinite(gt_nadir) else None,
                 "ground_truth_t_nadir_s": round(gt_t_nadir, 4) if math.isfinite(gt_t_nadir) else None,
                 "is_secure": int(meta.get("is_secure", -1)) if math.isfinite(gt_nadir) else None,
+                "reserve_margin": meta.get("reserve_margin", DEFAULT_RESERVE_MARGIN),
                 "causal_windows": {
                     f"{w:.1f}s": bool(math.isfinite(gt_t_nadir) and (t0 + w < gt_t_nadir - 1e-6))
                     for w in win_list
@@ -349,6 +372,72 @@ def validate_dataset(
 
     for fp in sim_files:
         checksums["raw_sim"][fp.name] = compute_file_sha256(fp)
+        with np.load(fp, allow_pickle=True) as sim_data:
+            sim_keys = set(sim_data.files)
+            sim_raw_meta = sim_data["metadata"]
+            sim_meta = sim_raw_meta.item() if hasattr(sim_raw_meta, "item") else dict(sim_raw_meta)
+            sim_id = str(sim_meta.get("scenario_id", fp.stem))
+            ts_s = np.asarray(sim_data["timestamps"], dtype=float)
+            t0_s = float(sim_meta.get("t_disturb", 1.0))
+
+            if "reserve_margin" in sim_meta and not observed_reserve_margins:
+                rm_s = sim_meta["reserve_margin"]
+                observed_reserve_margins.append(None if rm_s is None else float(rm_s))
+
+            # Check 15 (arrest on raw_sim metadata)
+            gt_tn_s = float(sim_meta.get("ground_truth_t_nadir", float("nan")))
+            if math.isfinite(gt_tn_s) and sim_id not in non_arresting_seen:
+                if ts_s.size > 0 and math.isfinite(float(ts_s[0])):
+                    t_horizon_s = float(ts_s[0]) + float(sim_meta.get("t_sim", float(ts_s[-1]) - float(ts_s[0])))
+                else:
+                    t_horizon_s = float(sim_meta.get("t_sim", 10.0))
+                if gt_tn_s >= t_horizon_s - 1e-6:
+                    non_arresting_seen.add(sim_id)
+                    non_arresting_errors.append(
+                        f"{sim_id}:t_nadir={gt_tn_s:.4f}s>=t_horizon({t_horizon_s:.4f}s)"
+                    )
+
+            # Check 15 (turbine mechanical power limits: max(Pm - Pmax) <= 1e-9, Pm >= -1e-9)
+            if "generator_powers" not in sim_keys:
+                turbine_limit_errors.append(f"{sim_id}:missing_generator_powers")
+            else:
+                pm_s = np.asarray(sim_data["generator_powers"], dtype=float)
+                if pm_s.size == 0 or not np.all(np.isfinite(pm_s)):
+                    turbine_limit_errors.append(f"{sim_id}:nonfinite_generator_powers")
+                else:
+                    pmax_pre = sim_meta.get("Pmax_pre_pu")
+                    pmax_post = sim_meta.get("Pmax_post_pu")
+                    if pmax_pre is not None and pmax_post is not None:
+                        pmax_pre_arr = np.asarray(pmax_pre, dtype=float)
+                        pmax_post_arr = np.asarray(pmax_post, dtype=float)
+                        post_mask_s = ts_s >= (t0_s - 1e-12)
+                        pmax_t = np.where(post_mask_s[:, None], pmax_post_arr[None, :], pmax_pre_arr[None, :])
+                    elif "reserve_margin" in sim_meta:
+                        rm_meta = sim_meta["reserve_margin"]
+                        if rm_meta is None:
+                            pmax_t = np.full_like(pm_s, np.inf, dtype=float)
+                        else:
+                            pmax_pre_arr = (1.0 + float(rm_meta)) * np.abs(pm_s[0])
+                            pmax_post_arr = pmax_pre_arr.copy()
+                            post_mask_s = ts_s >= (t0_s - 1e-12)
+                            pmax_t = np.where(post_mask_s[:, None], pmax_post_arr[None, :], pmax_pre_arr[None, :])
+                    else:
+                        turbine_limit_errors.append(f"{sim_id}:missing_Pmax_metadata")
+                        pmax_t = None
+
+                    if pmax_t is not None:
+                        excess_arr = np.maximum(0.0, pm_s - pmax_t)
+                        if np.any(np.isnan(excess_arr)):
+                            turbine_limit_errors.append(f"{sim_id}:nan_pm_excess")
+                        else:
+                            excess = float(np.max(excess_arr))
+                            if excess > max_pm_excess_pu:
+                                max_pm_excess_pu = excess
+                            if excess > 1e-9:
+                                turbine_limit_errors.append(f"{sim_id}:max_pm_excess_pu={excess:.3e}")
+                        underflow = float(np.max(np.maximum(0.0, -pm_s)))
+                        if underflow > 1e-9:
+                            turbine_limit_errors.append(f"{sim_id}:min_pm_underflow_pu={underflow:.3e}")
 
     # Check 2: missing scenarios across raw_pmu / raw_sim / expected_n_scenarios / processed
     missing_errors: List[str] = []
@@ -501,10 +590,17 @@ def validate_dataset(
         }
 
     primary_win_key = "1.0s" if "1.0s" in causality_by_window else (f"{win_list[0]:.1f}s" if win_list else "1.0s")
+    primary_causal_info = causality_by_window.get(primary_win_key, {})
     primary_causal_ok = (
         len(pmu_files) > 0
-        and causality_by_window.get(primary_win_key, {}).get("n_causal", 0) > 0
+        and primary_causal_info.get("n_causal", 0) > 0
+        and primary_causal_info.get("n_violating", 0) == 0
     )
+    secondary_exclusions: Dict[str, int] = {
+        w_key: int(info["n_violating"])
+        for w_key, info in causality_by_window.items()
+        if w_key != primary_win_key and int(info.get("n_violating", 0)) > 0
+    }
 
     checks: Dict[str, Dict[str, Any]] = {
         "1_duplicate_scenario_ids": {
@@ -591,7 +687,19 @@ def validate_dataset(
         },
         "14_pre_nadir_causality_audit": {
             "passed": primary_causal_ok,
+            "primary_window": primary_win_key,
+            "primary_violations": int(primary_causal_info.get("n_violating", 0)),
+            "secondary_exclusions": secondary_exclusions,
             "windows": causality_by_window,
+        },
+        "15_turbine_limits_and_nadir_arrest": {
+            "passed": len(turbine_limit_errors) == 0 and len(non_arresting_errors) == 0,
+            "raw_sim_checked": len(sim_files),
+            "max_pm_excess_pu": round(max_pm_excess_pu, 12),
+            "tolerance_pu": 1e-9,
+            "turbine_limit_violations": len(turbine_limit_errors),
+            "non_arresting_count": len(non_arresting_errors),
+            "errors": (turbine_limit_errors + non_arresting_errors)[:20],
         },
     }
 
@@ -654,6 +762,14 @@ def validate_dataset(
 
     all_passed = all(bool(c["passed"]) for c in checks.values())
 
+    unique_rm = set(observed_reserve_margins)
+    if len(unique_rm) == 1:
+        cfg_reserve_margin: Any = next(iter(unique_rm))
+    elif len(unique_rm) > 1:
+        cfg_reserve_margin = "mixed"
+    else:
+        cfg_reserve_margin = DEFAULT_RESERVE_MARGIN
+
     report: Dict[str, Any] = {
         "dataset_version": DATASET_VERSION,
         "feature_schema_version": FEATURE_SCHEMA_VERSION,
@@ -668,9 +784,18 @@ def validate_dataset(
         "windows_s": win_list,
         "simulation_config": {
             "network": "IEEE 39-Bus, 10-Machine (New England)",
+            "generator_model": (
+                "Classical 2nd-order synchronous machine (constant transient EMF E') "
+                "with 1st-order lag governor (T_g = 4.20 s, no reheat; 3 states per unit)"
+            ),
             "base_mva": 100.0,
             "f_nominal_hz": f_nom,
             "security_threshold_hz": f_thresh,
+            "security_threshold_basis": (
+                "CERC IEGC 2023 Annexure-2 (>= 49.50 Hz reference-contingency nadir security floor, "
+                "0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS at 49.40 Hz; Reg. 29(12) Note 2 "
+                "mandates PSP/ESS charging disconnect before Stage-1 UFR)"
+            ),
             "pmu_fps": 50,
             "t_disturb_s": 1.0,
             "t_sim_s": 10.0,
@@ -678,13 +803,27 @@ def validate_dataset(
             "bus39_h_system_base_s": 42.0,
             "synchronous_governor_droop_r_pu": 0.05,
             "synchronous_governor_tg_s": 4.20,
+            "turbine_reserve_margin": cfg_reserve_margin,
             "converter_fast_droop_enabled": False,
             "renewable_representation": (
                 "Approach B: co-located constant-power GFL effective inertia, damping, "
                 "and droop participation derating at unchanged terminal bus active-power dispatch"
             ),
             "pmu_filter": "Causal 5-point backward OLS ROCOF and area-weighted observed bus frequency reconstruction",
+            "raw_pmu_storage_note": (
+                "Top-level arrays in data/raw/*.npz contain strictly observable PMU waveform channels "
+                "(zero internal rotor angle/speed/power arrays); metadata retains scenario provenance and "
+                "evaluation audit fields (effective_H_pre, effective_H_post, effective_H_sum, "
+                "active_loss_mw, nominal_loss_mw, ground_truth_nadir, ground_truth_t_nadir) isolated "
+                "from FeatureExtractor."
+            ),
         },
+        "scenario_id_loss_convention": (
+            "The loss{MW} token in scenario_id denotes nominal 1.0x-load generator loss "
+            "(GEN_CAPACITIES_MW[bus] * loss_fraction); actual load-scaled tripped active power "
+            "is stored in active_loss_mw (e.g., scen_gen38_loss830_ren10_ld120_000 has nominal "
+            "loss830 and actual load-scaled active_loss_mw = 996.0 MW at 1.20x load)."
+        ),
         "total_scenarios": len(pmu_files),
         "all_passed": all_passed,
         "partition_counts": partition_counts,
@@ -764,7 +903,7 @@ def write_dataset_quality_report(
 
     lines.extend([
         "",
-        "## 2. Phase 5 Quality & Integrity Checklist (14 Automated Checks)",
+        f"## 2. Phase 5 Quality & Integrity Checklist ({len(checks)} Automated Checks)",
         "",
         "| Check | Status | Summary |",
         "| :--- | :---: | :--- |",
@@ -772,8 +911,45 @@ def write_dataset_quality_report(
 
     for chk_key, chk_val in checks.items():
         status_str = "PASS" if chk_val.get("passed") else "FAIL"
-        errs = chk_val.get("errors") or chk_val.get("overlap_errors") or []
-        detail = "0 violations" if not errs else f"{len(errs)} issue(s): {errs[:3]}"
+        if chk_key == "14_pre_nadir_causality_audit":
+            prim_w = chk_val.get("primary_window", "1.0s")
+            prim_viol = int(chk_val.get("primary_violations", 0))
+            sec_excl = chk_val.get("secondary_exclusions") or {}
+            if not chk_val.get("passed"):
+                detail = f"{prim_viol} primary-window violation(s) at T_obs={prim_w}"
+            elif sec_excl:
+                excl_parts = [
+                    f"{cnt} documented exclusion{'s' if int(cnt) != 1 else ''} at T_obs={wk}"
+                    for wk, cnt in sec_excl.items()
+                ]
+                detail = f"PASS with {', '.join(excl_parts)}"
+            else:
+                detail = "0 violations"
+        elif chk_key == "15_turbine_limits_and_nadir_arrest":
+            errs = list(chk_val.get("errors") or [])
+            if errs:
+                detail = f"{len(errs)} issue(s): {errs[:3]}"
+            else:
+                n_sim_chk = int(chk_val.get("raw_sim_checked", 0))
+                max_ex = float(chk_val.get("max_pm_excess_pu", 0.0))
+                if n_sim_chk > 0:
+                    detail = (
+                        f"0 violations (max(Pm - Pmax) = {max_ex:.2e} pu across "
+                        f"{n_sim_chk} raw_sim; all arrest < horizon)"
+                    )
+                else:
+                    detail = "0 violations (all arrest < horizon; raw_sim not provided)"
+        else:
+            errs: List[Any] = []
+            if chk_val.get("errors"):
+                errs.extend(chk_val["errors"])
+            if chk_val.get("errors_by_window"):
+                for w_k, w_errs in chk_val["errors_by_window"].items():
+                    errs.extend(f"{w_k}:{e}" for e in w_errs)
+            for extra_key in ("overlap_errors", "rule_errors", "cross_window_errors"):
+                if chk_val.get(extra_key):
+                    errs.extend(chk_val[extra_key])
+            detail = "0 violations" if not errs else f"{len(errs)} issue(s): {errs[:3]}"
         lines.append(f"| `{chk_key}` | **{status_str}** | {detail} |")
 
     lines.extend([
@@ -810,6 +986,19 @@ def write_dataset_quality_report(
         f"- **Time-to-Nadir Range (s)**: `[{nadir_dist.get('t_nadir_min_s')}, {nadir_dist.get('t_nadir_max_s')}]` "
         f"(Median: `{nadir_dist.get('t_nadir_median_s')} s`)",
         f"- **Manifest File**: `{_to_portable_path(man_p)}`",
+        "",
+        "## 5. Scenario ID, Physics, Standards & Storage Provenance Notes",
+        "",
+        "- **Scenario ID `loss{MW}` Convention (D22)**: "
+        + str(
+            safe_report.get(
+                "scenario_id_loss_convention",
+                "The loss{MW} token denotes nominal 1.0x-load loss; actual load-scaled outage is stored in active_loss_mw (e.g., loss830 -> 996.0 MW at 1.20x load).",
+            )
+        ),
+        "- **Generator & Governor Model (D13/D14)**: Classical 2nd-order synchronous machine (constant transient EMF `E'`) with 1st-order lag governor (`T_g = 4.20 s`, no reheat; 3 states per unit) and dispatch-relative spinning-reserve ceiling `P_max = (1 + reserve_margin) * P_m0`.",
+        "- **49.50 Hz Threshold Basis (D17)**: CERC IEGC 2023 Annexure-2 (`>= 49.50 Hz` reference-contingency nadir security floor, `0.10 Hz` above Reg. 29(12) Table 2 Stage-1 UFLS at `49.40 Hz`; Reg. 29(12) Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR).",
+        "- **Raw PMU Storage & Channel Isolation (D15)**: Top-level arrays in `data/raw/*.npz` contain strictly observable PMU waveform channels (zero rotor angle/speed/power arrays), while `metadata` intentionally retains scenario provenance and evaluation audit fields (`effective_H_pre`, `effective_H_post`, `effective_H_sum`, `active_loss_mw`, `nominal_loss_mw`, `ground_truth_nadir`, `ground_truth_t_nadir`) that `FeatureExtractor` never accesses when computing the 14 PMU features.",
         "",
     ])
 

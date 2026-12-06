@@ -5,9 +5,11 @@ import math
 import warnings
 import numpy as np
 from scipy.integrate import solve_ivp
+from scipy.optimize import minimize_scalar
 
 from pmu_fsa.simulation.ieee39_data import (
     BASE_MVA,
+    DEFAULT_RESERVE_MARGIN,
     NOMINAL_FREQ,
     OMEGA_0,
     SECURITY_THRESHOLD_HZ,
@@ -286,7 +288,12 @@ def compute_kron_reduction(
 
 
 class DynamicSimulator:
-    """10-machine Kron-reduced dynamic simulator with AC power flow initialization and droop governors."""
+    """10-machine Kron-reduced dynamic simulator with AC power flow initialization.
+
+    Models each generator as a classical 2nd-order synchronous machine (constant
+    transient EMF E') with a 1st-order lag governor (T_g = 4.20 s, no reheat;
+    3 states per unit) and dispatch-relative spinning-reserve ceiling P_max.
+    """
 
     def __init__(
         self,
@@ -295,6 +302,7 @@ class DynamicSimulator:
         macro_intertie: bool = False,
         f_nominal: float = NOMINAL_FREQ,
         security_threshold_hz: float = SECURITY_THRESHOLD_HZ,
+        reserve_margin: Optional[float] = DEFAULT_RESERVE_MARGIN,
     ):
         self.load_scaling = float(load_scaling)
         self.renewable_config = renewable_config or RenewablePenetrationConfig(p_ren=0.0)
@@ -302,6 +310,15 @@ class DynamicSimulator:
         self.f_nominal = float(f_nominal)
         self.omega_0 = 2.0 * math.pi * self.f_nominal
         self.security_threshold_hz = float(security_threshold_hz)
+        if reserve_margin is None:
+            self.reserve_margin: Optional[float] = None
+        else:
+            rm = float(reserve_margin)
+            if math.isnan(rm) or rm < 0.0:
+                raise ValueError(
+                    f"reserve_margin must be non-negative or None, got {reserve_margin!r}"
+                )
+            self.reserve_margin = None if math.isinf(rm) else rm
 
         base_gens = get_ieee39_gen_data(macro_intertie=self.macro_intertie)
         self.gen_data = apply_renewable_displacement(
@@ -402,6 +419,11 @@ class DynamicSimulator:
         )
         self.has_ren_droop = bool(np.any(self.inv_R_ren > 0.0))
         self.H_tot = float(np.sum(self.H))
+        if self.reserve_margin is None:
+            self.Pmax = np.full(self.n_gen, np.inf, dtype=float)
+        else:
+            self.Pmax = (1.0 + float(self.reserve_margin)) * np.abs(self.Pm0)
+        self.Pmin = np.zeros(self.n_gen, dtype=float)
 
     def _build_post_disturbance_kron(
         self,
@@ -486,6 +508,8 @@ class DynamicSimulator:
         disconnected_idx: int = -1,
         surplus_pu: float = 0.0,
         surplus_idx: int = -1,
+        Pmax_seg: Optional[np.ndarray] = None,
+        Pmin_seg: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         """Evaluate ODE right-hand side for a fixed topology segment."""
         m = self.n_gen
@@ -494,6 +518,10 @@ class DynamicSimulator:
         Pm = state[2 * m : 3 * m]
         P_ren = state[3 * m : 4 * m] if self.has_ren_droop else None
 
+        Pmax_eff = self.Pmax if Pmax_seg is None else Pmax_seg
+        Pmin_eff = self.Pmin if Pmin_seg is None else Pmin_seg
+        Pm_eff = np.clip(Pm, Pmin_eff, Pmax_eff)
+
         Pe = self.compute_electrical_power(
             delta,
             self.E_mag0,
@@ -501,7 +529,7 @@ class DynamicSimulator:
             disconnected_idx=disconnected_idx,
         )
 
-        p_mech_total = Pm if P_ren is None else (Pm + P_ren)
+        p_mech_total = Pm_eff if P_ren is None else (Pm_eff + P_ren)
         p_accel = p_mech_total - Pe - D_seg * domega
         if surplus_idx >= 0 and surplus_pu != 0.0:
             p_accel[surplus_idx] += surplus_pu
@@ -521,6 +549,12 @@ class DynamicSimulator:
         d_domega[active] = p_accel[active] / (2.0 * H_seg[active])
         d_Pm[active] = (Pm0_seg[active] - inv_R_seg[active] * domega[active] - Pm[active]) / self.Tg[active]
 
+        # Integrator anti-windup at turbine output limits [Pmin_eff, Pmax_eff]
+        at_max = active & (Pm >= Pmax_eff) & (d_Pm > 0.0)
+        at_min = active & (Pm <= Pmin_eff) & (d_Pm < 0.0)
+        d_Pm[at_max] = 0.0
+        d_Pm[at_min] = 0.0
+
         if P_ren is not None:
             d_P_ren = np.zeros(m, dtype=float)
             d_P_ren[active] = (
@@ -539,7 +573,7 @@ class DynamicSimulator:
         trip_gen_idx: int,
         loss_fraction: Optional[float] = None,
     ) -> np.ndarray:
-        """Evaluate ODE derivatives for 3rd-order state [delta (m), domega (m), Pm (m)]."""
+        """Evaluate ODE derivatives for state [delta (m), domega (m), Pm (m)]."""
         if np.any(self.H <= 0.0):
             raise ValueError("Generator inertia H must be strictly positive (H > 0)")
 
@@ -553,6 +587,8 @@ class DynamicSimulator:
                 Pm0_seg=self.Pm0,
                 inv_R_seg=inv_R_base,
                 inv_R_ren_seg=self.inv_R_ren,
+                Pmax_seg=self.Pmax,
+                Pmin_seg=self.Pmin,
             )
 
         if loss_fraction is None and p_loss_mw < 0.0:
@@ -566,6 +602,8 @@ class DynamicSimulator:
                 inv_R_ren_seg=self.inv_R_ren,
                 surplus_pu=-float(p_loss_mw) / BASE_MVA,
                 surplus_idx=trip_gen_idx,
+                Pmax_seg=self.Pmax,
+                Pmin_seg=self.Pmin,
             )
 
         if loss_fraction is None:
@@ -581,6 +619,8 @@ class DynamicSimulator:
         Pm0_post = self.Pm0.copy()
         inv_R_post = inv_R_base.copy()
         inv_R_ren_post = self.inv_R_ren.copy()
+        Pmax_post = self.Pmax.copy()
+        Pmin_post = self.Pmin.copy()
 
         if rem <= 1e-6:
             H_post[trip_gen_idx] = 0.0
@@ -588,6 +628,8 @@ class DynamicSimulator:
             Pm0_post[trip_gen_idx] = 0.0
             inv_R_post[trip_gen_idx] = 0.0
             inv_R_ren_post[trip_gen_idx] = 0.0
+            Pmax_post[trip_gen_idx] = 0.0
+            Pmin_post[trip_gen_idx] = 0.0
             state_eff = state.copy()
             state_eff[self.n_gen + trip_gen_idx] = 0.0
             state_eff[2 * self.n_gen + trip_gen_idx] = 0.0
@@ -602,6 +644,8 @@ class DynamicSimulator:
                 inv_R_seg=inv_R_post,
                 inv_R_ren_seg=inv_R_ren_post,
                 disconnected_idx=trip_gen_idx,
+                Pmax_seg=Pmax_post,
+                Pmin_seg=Pmin_post,
             )
 
         H_post[trip_gen_idx] *= rem
@@ -609,6 +653,8 @@ class DynamicSimulator:
         Pm0_post[trip_gen_idx] *= rem
         inv_R_post[trip_gen_idx] *= rem
         inv_R_ren_post[trip_gen_idx] *= rem
+        Pmax_post[trip_gen_idx] *= rem
+        Pmin_post[trip_gen_idx] *= rem
         return self._rhs_segment(
             state,
             Y_red_seg=Y_red_post,
@@ -617,6 +663,8 @@ class DynamicSimulator:
             Pm0_seg=Pm0_post,
             inv_R_seg=inv_R_post,
             inv_R_ren_seg=inv_R_ren_post,
+            Pmax_seg=Pmax_post,
+            Pmin_seg=Pmin_post,
         )
 
     def reconstruct_bus_states(
@@ -750,6 +798,71 @@ class DynamicSimulator:
 
         return f_coi, rocof_coi, area_coi
 
+    def _refine_dense_coi_nadir(
+        self,
+        sol_dense: Any,
+        H_post: np.ndarray,
+        sampled_nadir: float,
+        sampled_t_nadir: float,
+        t_start: float,
+        t_end: float,
+        dt: float,
+    ) -> Tuple[float, float, bool]:
+        """Refine post-disturbance COI nadir on continuous RK dense output around sampled_t_nadir."""
+        if sol_dense is None or getattr(sol_dense, "sol", None) is None:
+            return sampled_nadir, sampled_t_nadir, False
+
+        h_post_tot = max(1e-8, float(np.sum(H_post)))
+        w_post = H_post / h_post_tot
+        m = self.n_gen
+        f0 = self.f_nominal
+
+        def _coi_eval(t_val: Union[float, np.ndarray]) -> Any:
+            y_val = sol_dense.sol(t_val)
+            domega_val = y_val[m : 2 * m]
+            if np.ndim(t_val) == 0:
+                return float(np.sum(f0 * (1.0 + domega_val) * w_post))
+            return np.sum(f0 * (1.0 + domega_val) * w_post[:, None], axis=0)
+
+        half_span = max(0.04, 2.0 * float(dt))
+        t_lo = max(float(t_start), float(sampled_t_nadir) - half_span)
+        t_hi = min(float(t_end), float(sampled_t_nadir) + half_span)
+        if t_hi <= t_lo + 1e-12:
+            return sampled_nadir, sampled_t_nadir, False
+
+        t_probe = np.linspace(t_lo, t_hi, 17)
+        f_probe = np.asarray(_coi_eval(t_probe), dtype=float)
+        best_k = int(np.argmin(f_probe))
+        sub_lo = float(t_probe[max(0, best_k - 1)])
+        sub_hi = float(t_probe[min(len(t_probe) - 1, best_k + 1)])
+
+        best_t = float(sampled_t_nadir)
+        best_f = float(sampled_nadir)
+
+        if sub_hi > sub_lo + 1e-12:
+            opt = minimize_scalar(
+                _coi_eval,
+                bounds=(sub_lo, sub_hi),
+                method="bounded",
+                options={"xatol": 1e-6},
+            )
+            cand_t = float(opt.x)
+            cand_f = float(_coi_eval(cand_t))
+            if math.isfinite(cand_f) and cand_f < best_f:
+                best_f = cand_f
+                best_t = cand_t
+
+        for ct, cf in (
+            (float(t_probe[best_k]), float(f_probe[best_k])),
+            (t_lo, float(f_probe[0])),
+            (t_hi, float(f_probe[-1])),
+        ):
+            if math.isfinite(cf) and cf < best_f:
+                best_f = cf
+                best_t = ct
+
+        return best_f, best_t, True
+
     def simulate(
         self,
         t_span: Tuple[float, float] = (0.0, 10.0),
@@ -834,18 +947,24 @@ class DynamicSimulator:
             Pm0_post = self.Pm0.copy()
             inv_R_post = inv_R_base.copy()
             inv_R_ren_post = self.inv_R_ren.copy()
+            Pmax_post = self.Pmax.copy()
+            Pmin_post = self.Pmin.copy()
             if rem == 0.0:
                 H_post[trip_gen_idx] = 0.0
                 D_post[trip_gen_idx] = 0.0
                 Pm0_post[trip_gen_idx] = 0.0
                 inv_R_post[trip_gen_idx] = 0.0
                 inv_R_ren_post[trip_gen_idx] = 0.0
+                Pmax_post[trip_gen_idx] = 0.0
+                Pmin_post[trip_gen_idx] = 0.0
             else:
                 H_post[trip_gen_idx] *= rem
                 D_post[trip_gen_idx] *= rem
                 Pm0_post[trip_gen_idx] *= rem
                 inv_R_post[trip_gen_idx] *= rem
                 inv_R_ren_post[trip_gen_idx] *= rem
+                Pmax_post[trip_gen_idx] *= rem
+                Pmin_post[trip_gen_idx] *= rem
         else:
             Y_red_post = self.Y_red
             K_post = self.K
@@ -854,6 +973,8 @@ class DynamicSimulator:
             Pm0_post = self.Pm0.copy()
             inv_R_post = inv_R_base.copy()
             inv_R_ren_post = self.inv_R_ren.copy()
+            Pmax_post = self.Pmax.copy()
+            Pmin_post = self.Pmin.copy()
 
         effective_H_post = float(np.sum(H_post))
 
@@ -866,6 +987,8 @@ class DynamicSimulator:
         t0_start = float(t_span[0])
         t_end = float(t_span[1])
         t_dist = float(t_disturb)
+        sol_dense = None
+        dense_t_start = t_dist
 
         if event_type == "no_disturbance" or t_dist > t_end:
             sol = solve_ivp(
@@ -877,6 +1000,8 @@ class DynamicSimulator:
                     Pm0_seg=self.Pm0,
                     inv_R_seg=inv_R_base,
                     inv_R_ren_seg=self.inv_R_ren,
+                    Pmax_seg=self.Pmax,
+                    Pmin_seg=self.Pmin,
                 ),
                 t_span=(t0_start, t_end),
                 y0=y0_pre,
@@ -908,6 +1033,8 @@ class DynamicSimulator:
                     disconnected_idx=disconnected_idx,
                     surplus_pu=surplus_pu,
                     surplus_idx=surplus_idx,
+                    Pmax_seg=Pmax_post,
+                    Pmin_seg=Pmin_post,
                 ),
                 t_span=(t0_start, t_end),
                 y0=y0_post,
@@ -915,7 +1042,10 @@ class DynamicSimulator:
                 method=method,
                 rtol=rtol,
                 atol=atol,
+                dense_output=True,
             )
+            sol_dense = sol_post
+            dense_t_start = t0_start
             t_traj = sol_post.t
             y_traj = sol_post.y
             post_mask = np.ones(len(t_traj), dtype=bool)
@@ -933,6 +1063,8 @@ class DynamicSimulator:
                     Pm0_seg=self.Pm0,
                     inv_R_seg=inv_R_base,
                     inv_R_ren_seg=self.inv_R_ren,
+                    Pmax_seg=self.Pmax,
+                    Pmin_seg=self.Pmin,
                 ),
                 t_span=(t0_start, t_dist),
                 y0=y0_pre,
@@ -968,6 +1100,8 @@ class DynamicSimulator:
                         disconnected_idx=disconnected_idx,
                         surplus_pu=surplus_pu,
                         surplus_idx=surplus_idx,
+                        Pmax_seg=Pmax_post,
+                        Pmin_seg=Pmin_post,
                     ),
                     t_span=(t_dist, t_end),
                     y0=y_at_disturb,
@@ -975,7 +1109,10 @@ class DynamicSimulator:
                     method=method,
                     rtol=rtol,
                     atol=atol,
+                    dense_output=True,
                 )
+                sol_dense = sol_post
+                dense_t_start = t_dist
                 t_traj = np.concatenate([sol_pre.t[:-1], sol_post.t])
                 y_traj = np.hstack([sol_pre.y[:, :-1], sol_post.y])
                 post_mask = np.concatenate([
@@ -989,7 +1126,11 @@ class DynamicSimulator:
 
         delta_traj = y_traj[0:m, :].T
         domega_traj = y_traj[m : 2 * m, :].T
-        Pm_traj = y_traj[2 * m : 3 * m, :].T
+        Pm_traj_raw = y_traj[2 * m : 3 * m, :].T
+        Pmax_t = np.where(post_mask[:, None], Pmax_post[None, :], self.Pmax[None, :])
+        Pmin_t = np.where(post_mask[:, None], Pmin_post[None, :], self.Pmin[None, :])
+        Pm_traj = np.clip(Pm_traj_raw, Pmin_t, Pmax_t)
+        max_pm_excess_pu = float(np.max(np.maximum(0.0, Pm_traj - Pmax_t))) if Pm_traj.size else 0.0
 
         Pe_traj = np.zeros_like(Pm_traj)
         pre_mask = ~post_mask
@@ -1028,8 +1169,8 @@ class DynamicSimulator:
             post_t = t_traj[eval_post_mask]
 
             coi_min_idx = int(np.argmin(post_coi))
-            ground_truth_nadir = float(post_coi[coi_min_idx])
-            ground_truth_t_nadir = float(post_t[coi_min_idx])
+            sampled_nadir = float(post_coi[coi_min_idx])
+            sampled_t_nadir = float(post_t[coi_min_idx])
 
             bus_t_idx, bus_col_idx = np.unravel_index(int(np.argmin(post_bus)), post_bus.shape)
             bus_min_nadir = float(post_bus[bus_t_idx, bus_col_idx])
@@ -1037,18 +1178,35 @@ class DynamicSimulator:
             nadir_bus_id = int(bus_col_idx + 1)
         else:
             coi_min_idx = int(np.argmin(f_coi))
-            ground_truth_nadir = float(f_coi[coi_min_idx])
-            ground_truth_t_nadir = float(t_traj[coi_min_idx])
+            sampled_nadir = float(f_coi[coi_min_idx])
+            sampled_t_nadir = float(t_traj[coi_min_idx])
 
             bus_t_idx, bus_col_idx = np.unravel_index(int(np.argmin(bus_freq)), bus_freq.shape)
             bus_min_nadir = float(bus_freq[bus_t_idx, bus_col_idx])
             bus_min_t_nadir = float(t_traj[bus_t_idx])
             nadir_bus_id = int(bus_col_idx + 1)
 
+        if sol_dense is not None and event_type != "no_disturbance":
+            ground_truth_nadir, ground_truth_t_nadir, dense_refined = self._refine_dense_coi_nadir(
+                sol_dense=sol_dense,
+                H_post=H_post,
+                sampled_nadir=sampled_nadir,
+                sampled_t_nadir=sampled_t_nadir,
+                t_start=dense_t_start,
+                t_end=t_end,
+                dt=dt,
+            )
+        else:
+            ground_truth_nadir = sampled_nadir
+            ground_truth_t_nadir = sampled_t_nadir
+            dense_refined = False
+
         if event_type == "no_disturbance" and abs(ground_truth_nadir - self.f_nominal) < 1e-9:
             ground_truth_nadir = float(self.f_nominal)
+            sampled_nadir = float(self.f_nominal)
             bus_min_nadir = float(self.f_nominal)
 
+        dense_nadir_delta_hz = float(max(0.0, sampled_nadir - ground_truth_nadir))
         is_secure = int(ground_truth_nadir >= self.security_threshold_hz)
         active_loss_val = float(actual_loss_mw) if tripped_bus is not None else 0.0
 
@@ -1063,6 +1221,13 @@ class DynamicSimulator:
             "p_ren_realized": float(self.renewable_summary["p_ren_realized"]),
             "load_scale": float(self.load_scaling),
             "macro_intertie": bool(self.macro_intertie),
+            "reserve_margin": None if self.reserve_margin is None else float(self.reserve_margin),
+            "governor_pmax_total_mw": (
+                float(np.sum(Pmax_post) * BASE_MVA) if np.all(np.isfinite(Pmax_post)) else None
+            ),
+            "Pmax_pre_pu": [float(x) for x in self.Pmax],
+            "Pmax_post_pu": [float(x) for x in Pmax_post],
+            "max_pm_excess_pu": max_pm_excess_pu,
             "power_flow_converged": bool(self.pf_diagnostics["converged"]),
             "power_flow_max_mismatch_pu": float(self.pf_diagnostics["max_mismatch_pu"]),
             "pre_fault_total_gen_mw": float(self.pf_diagnostics["total_gen_mw"]),
@@ -1077,6 +1242,10 @@ class DynamicSimulator:
             "effective_H_post": effective_H_post,
             "ground_truth_nadir": ground_truth_nadir,
             "ground_truth_t_nadir": ground_truth_t_nadir,
+            "sampled_50fps_nadir": sampled_nadir,
+            "sampled_50fps_t_nadir": sampled_t_nadir,
+            "dense_nadir_delta_hz": dense_nadir_delta_hz,
+            "dense_nadir_refined": bool(dense_refined),
             "bus_min_nadir": bus_min_nadir,
             "bus_min_t_nadir": bus_min_t_nadir,
             "nadir_bus_id": nadir_bus_id,

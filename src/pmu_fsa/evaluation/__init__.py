@@ -1,8 +1,11 @@
-"""Evaluation benchmarks for window sensitivity, OOD, noise, latency, statistics, and interpretability."""
+"""Evaluation benchmarks for window sensitivity, OOD, noise, latency, statistics, interpretability, and Task 5/7 fixes."""
 
 from pmu_fsa.evaluation.sensitivity import WindowSensitivityBenchmark, split_scenarios_by_partition
 from pmu_fsa.evaluation.ood_generalization import OODGeneralizationBenchmark
-from pmu_fsa.evaluation.noise_stress import MeasurementNoiseBenchmark
+from pmu_fsa.evaluation.noise_stress import (
+    DEFAULT_MATCHED_NOISE_LEVELS_HZ,
+    MeasurementNoiseBenchmark,
+)
 from pmu_fsa.evaluation.latency import LatencyBenchmark, collect_hardware_software_info
 from pmu_fsa.evaluation.statistical_tests import (
     paired_bootstrap_ci,
@@ -16,11 +19,33 @@ from pmu_fsa.evaluation.interpretability import (
     CANONICAL_14_FEATURES,
     FEATURE_GROUP_INDICES,
 )
+from pmu_fsa.evaluation.threshold_validation import (
+    ValidationThresholdSelector,
+    bayes_optimal_threshold,
+    clopper_pearson_upper_bound,
+    select_validation_thresholds,
+)
+from pmu_fsa.evaluation.grouped_cv import (
+    GroupedCVEvaluator,
+    build_reliability_bins_table,
+    nested_tune_ridge_alpha,
+)
+from pmu_fsa.evaluation.coi_gap import (
+    COIPMuGapAnalyzer,
+    COIPMugapAnalyzer,
+    compute_scenario_coi_pmu_metrics,
+)
+from pmu_fsa.evaluation.detection_delay import (
+    DetectionDelayBenchmark,
+    compute_pre_event_baseline_hz,
+    extract_delayed_features_batch,
+)
 
 __all__ = [
     "WindowSensitivityBenchmark",
     "split_scenarios_by_partition",
     "OODGeneralizationBenchmark",
+    "DEFAULT_MATCHED_NOISE_LEVELS_HZ",
     "MeasurementNoiseBenchmark",
     "LatencyBenchmark",
     "collect_hardware_software_info",
@@ -32,4 +57,17 @@ __all__ = [
     "InterpretabilityAnalyzer",
     "CANONICAL_14_FEATURES",
     "FEATURE_GROUP_INDICES",
+    "ValidationThresholdSelector",
+    "bayes_optimal_threshold",
+    "clopper_pearson_upper_bound",
+    "select_validation_thresholds",
+    "GroupedCVEvaluator",
+    "build_reliability_bins_table",
+    "nested_tune_ridge_alpha",
+    "COIPMuGapAnalyzer",
+    "COIPMugapAnalyzer",
+    "compute_scenario_coi_pmu_metrics",
+    "DetectionDelayBenchmark",
+    "compute_pre_event_baseline_hz",
+    "extract_delayed_features_batch",
 ]
