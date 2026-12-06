@@ -193,18 +193,18 @@
 
 | Stage | Median (ms) | Mean (ms) | Std (ms) | P95 (ms) | P99 (ms) | Pct of 20 ms Frame (Median %) | Pct of 20 ms Frame (P99 %) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Causal Window Slicing | 0.1971 | 0.2225 | 0.1045 | 0.3786 | 0.4865 | 0.9900 | 2.4300 |
-| 2. 14-Feature Extraction | 1.0370 | 1.1234 | 0.2476 | 1.7212 | 2.0791 | 5.1800 | 10.4000 |
-| 3. Nadir Regression Inference | 1.1214 | 1.1754 | 0.2597 | 1.6124 | 1.8789 | 5.6100 | 9.3900 |
-| 4. Security Classification Inference | 0.9848 | 1.0489 | 0.2060 | 1.5127 | 1.6018 | 4.9200 | 8.0100 |
-| 5. Probability Calibration & Decision | 0.0400 | 0.0436 | 0.0128 | 0.0657 | 0.0761 | 0.2000 | 0.3800 |
-| 6. Total End-to-End Online Prediction | 3.5198 | 3.6588 | 0.5874 | 4.5627 | 5.2118 | 17.6000 | 26.0600 |
-| Reference: 10s Time-Domain ODE Simulation | 212.6210 | 209.7534 | 40.6153 | 254.0646 | 256.9621 | 1063.1000 | 1284.8100 |
+| 1. Causal Window Slicing | 0.1901 | 0.2187 | 0.0662 | 0.3694 | 0.3968 | 0.9500 | 1.9800 |
+| 2. 14-Feature Extraction | 1.0583 | 1.1132 | 0.2084 | 1.4776 | 1.9323 | 5.2900 | 9.6600 |
+| 3. Nadir Regression Inference | 1.1223 | 1.2173 | 0.2790 | 1.7611 | 2.1067 | 5.6100 | 10.5300 |
+| 4. Security Classification Inference | 1.0072 | 1.0843 | 0.2363 | 1.4905 | 1.7418 | 5.0400 | 8.7100 |
+| 5. Probability Calibration & Decision | 0.0392 | 0.0437 | 0.0128 | 0.0733 | 0.0865 | 0.2000 | 0.4300 |
+| 6. Total End-to-End Online Prediction | 3.4998 | 3.6098 | 0.5095 | 4.5634 | 5.4132 | 17.5000 | 27.0700 |
+| Reference: 10s Time-Domain ODE Simulation | 197.6156 | 207.7512 | 50.8135 | 279.2174 | 297.6815 | 988.0800 | 1488.4100 |
 
 | Metric | Value | Budget |
 | --- | --- | --- |
-| End-to-End Median Online Latency | 3.520 ms (17.60% of 20 ms 50-fps frame) | < 10.0 ms (50% of 20 ms frame) |
-| End-to-End P95 / P99 Tail Latency | 4.563 / 5.212 ms (22.81% / 26.06% of 20 ms frame) | < 10.0 ms (50% of 20 ms frame) |
+| End-to-End Median Online Latency | 3.500 ms (17.50% of 20 ms 50-fps frame) | < 10.0 ms (50% of 20 ms frame) |
+| End-to-End P95 / P99 Tail Latency | 4.563 / 5.413 ms (22.82% / 27.07% of 20 ms frame) | < 10.0 ms (50% of 20 ms frame) |
 | Nominal PMU Reporting Frame Budget (50 fps) | 20.0 ms | IEEE C37.118 50 fps |
 | Repetitions / Warm-up Runs | 100 / 10 | >= 100 / 10 |
 | Sub-Frame Latency Compliant (< 10 ms) | True | PASS |
@@ -215,9 +215,9 @@
 ### 4B. Model Variant Latency Comparison (`N = 100` repetitions)
 | Pipeline_Variant | Median_Total_ms | Mean_Total_ms | P95_Total_ms | P99_Total_ms | Pct_of_20ms_Frame_Median | Pct_of_20ms_Frame_P99 | Regressor_Stage_Median_ms | Nominal_50fps_Frame_ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Calibrated Ridge (Platt) | 1.9990 | 2.0886 | 2.9495 | 3.3260 | 10.0000 | 16.6300 | 0.6952 | 20.0000 |
-| Calibrated Ridge (Platt) + LW-Split Conformal | 4.2420 | 4.3336 | 5.3594 | 6.0827 | 21.2100 | 30.4100 | 0.7392 | 20.0000 |
-| GBDT + Calibrated GBDT (Platt) | 3.5200 | 3.6588 | 4.5627 | 5.2118 | 17.6000 | 26.0600 | 1.1214 | 20.0000 |
+| Calibrated Ridge (Platt) | 2.0410 | 2.1315 | 2.6869 | 3.0896 | 10.2100 | 15.4500 | 0.7007 | 20.0000 |
+| Calibrated Ridge (Platt) + LW-Split Conformal | 4.2410 | 4.4125 | 5.6298 | 6.0535 | 21.2000 | 30.2700 | 0.7063 | 20.0000 |
+| GBDT + Calibrated GBDT (Platt) | 3.5000 | 3.6098 | 4.5634 | 5.4132 | 17.5000 | 27.0700 | 1.1223 | 20.0000 |
 
 ## 5. Paired Statistical Significance Tests (Sign-Flip Permutation + Holm FWER Adjustment)
 

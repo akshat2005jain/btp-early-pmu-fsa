@@ -1,4 +1,4 @@
 Pipeline_Variant,Median_Total_ms,Mean_Total_ms,P95_Total_ms,P99_Total_ms,Pct_of_20ms_Frame_Median,Pct_of_20ms_Frame_P99,Regressor_Stage_Median_ms,Nominal_50fps_Frame_ms
-Calibrated Ridge (Platt),1.999,2.0886,2.9495,3.326,10.0,16.63,0.6952,20.0
-Calibrated Ridge (Platt) + LW-Split Conformal,4.242,4.3336,5.3594,6.0827,21.21,30.41,0.7392,20.0
-GBDT + Calibrated GBDT (Platt),3.52,3.6588,4.5627,5.2118,17.6,26.06,1.1214,20.0
+Calibrated Ridge (Platt),2.041,2.1315,2.6869,3.0896,10.21,15.45,0.7007,20.0
+Calibrated Ridge (Platt) + LW-Split Conformal,4.241,4.4125,5.6298,6.0535,21.2,30.27,0.7063,20.0
+GBDT + Calibrated GBDT (Platt),3.5,3.6098,4.5634,5.4132,17.5,27.07,1.1223,20.0

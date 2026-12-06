@@ -3,10 +3,11 @@
 - **Repository**: `/Users/akshat/Desktop/btp-early-pmu-fsa`
 - **Organization Remote (`origin`)**: `https://github.com/btp-early-pmu-fsa/btp-early-pmu-fsa.git`
 - **Baseline Commit (`main`)**: `4418b86f0e6b7587f3d5a4e156978f59ac7a08e2` (Merge PR #4 `final-audit-fixes` `35dfe1138d0b2d63de529267f07ea20e5dfee40b`)
-- **Working Branch**: `master-audit` (uncommitted Objective 1 working tree awaiting independent Objective 1 verifier before separate Objective 1 commit)
+- **Working Branch**: `master-audit` (Objective 1 committed at `1edddd2` + `7b4d41d`; uncommitted Stage C Objective 4 cleanup & synchronized provenance/artifacts awaiting independent `@obj4-verifier` review before separate Objective 4 commit)
 - **Baseline Source Fingerprint (`4418b86`)**: `59661b6fa9b45a90a22a28e7a5259b6074952f8ea1a6e0a70e8b38f3ed6f6f6c`
-- **Objective 1 Regenerated Source Fingerprint**: `59d3f34a63f8bd290602cd72e8b1c04f0f6a01d53ff1da583a9ee61feaf6696a`
-- **Objective 1 Regenerated Dataset Hash**: `641ab715328e4361301be7236c19c08f885aa4efaa0b61c1c77ca009e70255fc`
+- **Objective 1 Validated Source Fingerprint (`7b4d41d`)**: `59d3f34a63f8bd290602cd72e8b1c04f0f6a01d53ff1da583a9ee61feaf6696a`
+- **Stage C Post-Cleanup Source Fingerprint**: `120cb5b7477b70bb29dc9e260607b7627a7cdf334051d41c732e04c384163ffb`
+- **Validated Dataset Aggregate Hash**: `641ab715328e4361301be7236c19c08f885aa4efaa0b61c1c77ca009e70255fc` (bit-identical across Objective 1 & Stage C)
 - **Last Updated**: `2026-12-06` (UTC) / `2026-12-07` (IST)
 - **Push Policy**: Local commits on `master-audit` only — **DO NOT push to remote** until end of the full master workflow and explicit approval.
 
@@ -19,8 +20,8 @@
 | **Stage A** | Git sync to new org, uncommitted work preservation, baseline checks & full project inventory | **DONE** | `reports/master_audit/stage_a_baseline_inventory.md`, `reports/master_audit/progress.md`, scratch backups |
 | **Stage B1–B6** | Deep physics, PMU, ML, statistical, literature/citation & provenance audits on `4418b86` | **DONE** | `stage_b1_b2_physics_pmu_audit.md`, `stage_b3_b4_ml_eval_audit.md`, `stage_b5_literature_matrix.md` |
 | **Stage B7 (Baseline Repro)** | Clean isolated reproduction of unmodified `4418b86` on macOS x86_64 | **DONE** | `reports/master_audit/stage_b7_baseline_reproduction.md` (`9,667/9,920` exact; surfaced `F-B7-01..04`) |
-| **Stage B7 (Objective 1 Fixes & Regeneration)** | All confirmed Objective 1 scientific, technical, citation, PDF layout & cross-doc fixes + fresh uncontended full regeneration + solo `pytest` (`314/314` PASS) | **DONE (Awaiting Independent Verification)** | `reports/master_audit/objective1_fixes_and_claim_evidence_map.md`, regenerated `data/`, `models/`, `results/`, 4 docs & 3 PDFs, `tests/test_objective1_fixes.py` |
-| **Stage C** | Independent Objective 1 verification + Objective 1 commit, followed by separate Objective 4 behavior-preserving cleanup & regression check | **PENDING** | Separate Objective 1 & Objective 4 commits on `master-audit` |
+| **Stage B7 (Objective 1 Fixes & Regeneration)** | All confirmed Objective 1 scientific, technical, citation, PDF layout & cross-doc fixes + fresh uncontended full regeneration + solo `pytest` (`314/314` PASS) | **DONE (Verified & Committed: `1edddd2`, `7b4d41d`)** | `reports/master_audit/objective1_fixes_and_claim_evidence_map.md`, regenerated `data/`, `models/`, `results/`, 4 docs & 3 PDFs, `tests/test_objective1_fixes.py` |
+| **Stage C** | Independent Objective 1 commit (`1edddd2` + `7b4d41d`), followed by Objective 4 conservative readability cleanup (`21` files, `+50/-86`) & behavior verification (`0` scientific diffs, `23/23` `.joblib` `0.000e+00`, solo `pytest` `314/314` PASS) | **DONE (Awaiting `@obj4-verifier` Review & Separate Commit)** | `reports/master_audit/stage_c_cleanup_record.md`, synchronized provenance/figures/docs/PDFs |
 | **Stage D** | End-to-end explanation, viva study guide & technical walkthrough synthesis | **PENDING** | Reference backup in `scratch/viva_backup/` |
 | **Stage E** | NSUT PowerPoint presentation generation (built strictly on template XML/visual spec) & visual QA | **PENDING** | Spec in `scratch/template_spec.md` |
 | **Stage F** | Final acceptance verification, git history hygiene & handoff summary | **PENDING** | Final verification report |
@@ -61,9 +62,11 @@
   - `reports/master_audit/stage_b5_literature_matrix.md`
   - `reports/master_audit/stage_b7_baseline_reproduction.md`
   - `reports/master_audit/objective1_fixes_and_claim_evidence_map.md`
+  - `reports/master_audit/stage_c_cleanup_record.md`
 - **Scratch Backups (outside repo)**:
   - `/Users/akshat/.gemini/antigravity/brain/05396a5d-356d-493a-887a-bf8cb7ee98fa/scratch/viva_backup/`
   - `/Users/akshat/.gemini/antigravity/brain/05396a5d-356d-493a-887a-bf8cb7ee98fa/scratch/baseline_4418b86/`
+  - `/Users/akshat/.gemini/antigravity/brain/05396a5d-356d-493a-887a-bf8cb7ee98fa/scratch/validated_obj1_baseline/`
   - `/Users/akshat/.gemini/antigravity/brain/05396a5d-356d-493a-887a-bf8cb7ee98fa/scratch/template_spec.md`
 
 ---
@@ -79,6 +82,5 @@
 
 ## Next Steps
 
-1. Independent Objective 1 verification of uncommitted `master-audit` working tree, followed by dedicated Objective 1 commit.
-2. Stage C Objective 4 behavior-preserving cleanup & regression verification (separate commit).
-3. Stage D viva synthesis, Stage E NSUT PPTX generation, and Stage F final acceptance verification.
+1. Independent `@obj4-verifier` verification of uncommitted Stage C (Objective 4) working tree, followed by dedicated Objective 4 commit on `master-audit`.
+2. Stage D viva synthesis, Stage E NSUT PPTX generation, and Stage F final acceptance verification.

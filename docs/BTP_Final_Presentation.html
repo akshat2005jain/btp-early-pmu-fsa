@@ -265,8 +265,8 @@
       <div class="l">Locally-Weighted Split Conformal<br>0/52 ID &amp; 1/480 OOD Missed @ &tau;=0.66</div>
     </div>
     <div class="kpi">
-      <div class="v">10.0% / 17.6%</div>
-      <div class="l">Of 20 ms 50-fps PMU Frame<br>(Ridge Platt 2.00 ms | +Conf 4.24 ms | GBDT 3.52 ms)</div>
+      <div class="v">10.2% / 17.5%</div>
+      <div class="l">Of 20 ms 50-fps PMU Frame<br>(Ridge Platt 2.04 ms | +Conf 4.24 ms | GBDT 3.50 ms)</div>
     </div>
   </div>
 
@@ -300,7 +300,7 @@
         <ul>
           <li><strong>CERC IEGC 2023 Attribution [6]:</strong> Reg. 30(1)&ndash;(2) defines normal band <code>49.900&ndash;50.050 Hz</code>; Reg. 29(12) Table 2 sets Stage-1 UFR at <code>49.40 Hz</code> (Note 2 mandates PSP pumping / ESS charging disconnect before Stage-1 UFR); and <strong>Annexure-2, Clause 6(b)</strong> (via Reg. 30(10)(f)) specifies reference-contingency nadir <code>&ge; 49.50 Hz</code> (<code>0.10 Hz</code> above Stage-1).</li>
           <li><strong>SCADA Is Too Slow:</strong> Polling every <code>2&ndash;4 s</code> misses the primary arrest trajectory.</li>
-          <li><strong>Time-Domain ODE Integration Is Heavy:</strong> Integrating 30 coupled ODEs takes <code>212.62 ms</code> median per <code>10 s</code> run (<code>1063.1%</code> of one <code>20 ms</code> PMU frame).</li>
+          <li><strong>Time-Domain ODE Integration Is Heavy:</strong> Integrating 30 coupled ODEs takes <code>197.62 ms</code> median per <code>10 s</code> run (<code>988.1%</code> of one <code>20 ms</code> PMU frame).</li>
         </ul>
       </div>
     </div>
@@ -843,7 +843,7 @@
   <div class="top-bar">
     <div>
       <div class="sec">17. Physical Interpretability &amp; Online PMU Frame-Budget Timing</div>
-      <h2>Feature Importance &amp; 10.0%&ndash;17.6% of a 20 ms 50-fps PMU Frame</h2>
+      <h2>Feature Importance &amp; 10.2%&ndash;17.5% of a 20 ms 50-fps PMU Frame</h2>
     </div>
     <div class="slide-num">18 / 20</div>
   </div>
@@ -855,11 +855,11 @@
       </div>
       <div class="img-wrap">
         <img src="../results/figures/fig13_latency_and_learning_curve.png" alt="6-Stage Latency vs 20 ms PMU Frame and Learning Curve" style="max-height:76mm;">
-        <div class="img-cap">Desktop CPU 6-stage GBDT latency (<code>3.52 ms</code> = <code>17.6%</code>) + Ridge Platt (<code>2.00 ms</code>) / +Conformal (<code>4.24 ms</code>) &amp; learning curve.</div>
+        <div class="img-cap">Desktop CPU 6-stage GBDT latency (<code>3.50 ms</code> = <code>17.5%</code>) + Ridge Platt (<code>2.04 ms</code>) / +Conformal (<code>4.24 ms</code>) &amp; learning curve.</div>
       </div>
     </div>
     <div class="card-accent">
-      <p style="margin:0;"><strong>Desktop Python <code>perf_counter_ns</code> Breakdown (100 Reps, Intel Core i7-9750H CPU @ 2.60GHz):</strong> Pure <strong>Calibrated Ridge (Platt)</strong> runs in <strong>2.00 ms median (10.0%</strong> of one <code>20 ms</code> frame; P99 <code>3.33 ms</code>); adding <strong>LW-Split Conformal</strong> takes <strong>4.24 ms (21.2%)</strong>. For <strong>GBDT + Calibrated GBDT (Platt)</strong>, slicing (<code>0.197 ms</code>) + 14-feature extraction (<code>1.037 ms</code>) + inference &amp; calibration (<code>2.208 ms</code>) yields <strong>3.52 ms median (17.6%</strong>; P99 <code>5.21 ms</code> = <code>26.1%</code>) — well within the <code>10 ms</code> sub-frame target.</p>
+      <p style="margin:0;"><strong>Desktop Python <code>perf_counter_ns</code> Breakdown (100 Reps, Intel Core i7-9750H CPU @ 2.60GHz):</strong> Pure <strong>Calibrated Ridge (Platt)</strong> runs in <strong>2.04 ms median (10.2%</strong> of one <code>20 ms</code> frame; P99 <code>3.09 ms</code>); adding <strong>LW-Split Conformal</strong> takes <strong>4.24 ms (21.2%)</strong>. For <strong>GBDT + Calibrated GBDT (Platt)</strong>, slicing (<code>0.190 ms</code>) + 14-feature extraction (<code>1.058 ms</code>) + inference &amp; calibration (<code>2.218 ms</code>) yields <strong>3.50 ms median (17.5%</strong>; P99 <code>5.41 ms</code> = <code>27.1%</code>) — well within the <code>10 ms</code> sub-frame target.</p>
     </div>
   </div>
   <div class="footer"><span>Tables: feature_importance.md, latency_stages.md &amp; latency_model_comparison.md</span><span>Interpretability &amp; Frame Budget</span></div>
@@ -917,7 +917,7 @@
   <div class="content">
     <div class="card-accent">
       <h3>Summary of Verified Contributions</h3>
-      <p style="margin:0;">Across <code>750</code> strictly verified 50.0 Hz contingencies (<code>15/15</code> data checks, <code>314/314</code> tests, <code>17</code> figures), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> achieves <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD / <code>4.3 mHz</code> LOGO MAE, <code>0.0208 Hz</code> ID PI width, <code>0/52</code> ID &amp; <code>1/480</code> OOD missed emergencies at OOF-locked <code>&tau;=0.66</code>, and <code>2.00 ms</code> pure / <code>4.24 ms</code> +Conformal (<code>10.0%</code> / <code>21.2%</code> of one <code>20 ms</code> frame) online execution — while our 4-margin reserve sweep explains precisely when nonlinear trees overtake linear models (<code>10%</code> deficit vs. <code>&ge; 20%</code> nameplate-capped reserve).</p>
+      <p style="margin:0;">Across <code>750</code> strictly verified 50.0 Hz contingencies (<code>15/15</code> data checks, <code>314/314</code> tests, <code>17</code> figures), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> achieves <code>3.0 mHz</code> ID / <code>5.6 mHz</code> OOD / <code>4.3 mHz</code> LOGO MAE, <code>0.0208 Hz</code> ID PI width, <code>0/52</code> ID &amp; <code>1/480</code> OOD missed emergencies at OOF-locked <code>&tau;=0.66</code>, and <code>2.04 ms</code> pure / <code>4.24 ms</code> +Conformal (<code>10.2%</code> / <code>21.2%</code> of one <code>20 ms</code> frame) online execution — while our 4-margin reserve sweep explains precisely when nonlinear trees overtake linear models (<code>10%</code> deficit vs. <code>&ge; 20%</code> nameplate-capped reserve).</p>
     </div>
     <table>
       <thead><tr><th style="width:18%">Team Member</th><th style="width:32%">Primary Codebase Ownership</th><th style="width:50%">Core Viva Deliverable</th></tr></thead>

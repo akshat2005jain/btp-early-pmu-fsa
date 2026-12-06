@@ -285,7 +285,7 @@ def build_html() -> str:
     <div><strong>Grid Standard:</strong> 50.0 Hz Nominal | 49.50 Hz Threshold (IEGC 2023 Annex-2 Cl. 6(b)) | 50 &amp; 25 fps PMU</div>
     <div><strong>Production Dataset:</strong> 750 Disjoint Scenarios (270 ID + 480 OOD)</div>
     <div><strong>Verification Suite:</strong> 15/15 Data Checks &amp; 314/314 Tests PASS</div>
-    <div><strong>Online Frame Budget:</strong> 2.00 ms (10.0%) Ridge Platt | 4.24 ms +Conf | 3.52 ms (17.6%) GBDT</div>
+    <div><strong>Online Frame Budget:</strong> 2.04 ms (10.2%) Ridge Platt | 4.24 ms +Conf | 3.50 ms (17.5%) GBDT</div>
   </div>
 </div>
 
@@ -308,8 +308,8 @@ def build_html() -> str:
     <div class="lbl">ID &amp; OOD Missed Emergencies<br>OOF-Locked &tau;=0.66 (Zero Test Tuning)</div>
   </div>
   <div class="kpi">
-    <div class="val">10.0% / 17.6%</div>
-    <div class="lbl">Of 20 ms 50-fps PMU Frame<br>(Ridge Platt 2.00 ms | +Conf 4.24 ms | GBDT 3.52 ms)</div>
+    <div class="val">10.2% / 17.5%</div>
+    <div class="lbl">Of 20 ms 50-fps PMU Frame<br>(Ridge Platt 2.04 ms | +Conf 4.24 ms | GBDT 3.50 ms)</div>
   </div>
 </div>
 
@@ -329,7 +329,7 @@ def build_html() -> str:
 
 <h3>1.2 Validated Research Gap &amp; Thesis Framing</h3>
 <ol>
-  <li><strong>Time-domain ODE simulation is too slow for bulk online screening:</strong> Integrating a <code>10 s</code> 30-state dynamic trajectory takes <code>212.62 ms</code> median on desktop CPU (<code>1063.1%</code> of one <code>20 ms</code> 50-fps PMU frame), whereas sub-second screening must complete well within a single PMU frame.</li>
+  <li><strong>Time-domain ODE simulation is too slow for bulk online screening:</strong> Integrating a <code>10 s</code> 30-state dynamic trajectory takes <code>197.62 ms</code> median on desktop CPU (<code>988.1%</code> of one <code>20 ms</code> 50-fps PMU frame), whereas sub-second screening must complete well within a single PMU frame.</li>
   <li><strong>Prior ML nadir studies often default to black-box trees or neural nets without testing structural generalization or physical linearity:</strong> Using our 10-regressor / 9-classifier benchmark, primary nested grouped CV (<code>LOGO</code>/<code>LOLO</code>/<code>LORO</code>), and a 4-margin spinning-reserve sweep, we show that under ample, nameplate-capped spinning reserve (<code>20%</code>), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> beats every tree ensemble (Holm <code>p = 0.0018</code>) and leads properly target-scaled MLP on worst-fold transfer and cross-OS determinism — while trees overtake linear models only when severe reserve deficits (<code>10%</code>) trigger widespread governor saturation.</li>
   <li><strong>Operational screening demands leakage-free uncertainty, safety calibration, and imperfection audits:</strong> Our framework replaces wide heuristic intervals with finite-sample split conformal bounds (Lei et al. [29]), locks asymmetric safety threshold <code>&tau;</code> strictly on OOF validation data (zero test tuning), resolves the clean-vs.-matched PMU noise confound, and bounds online trigger latency via a <code>0&ndash;200 ms</code> detection-delay sweep.</li>
 </ol>
@@ -668,7 +668,7 @@ def build_html() -> str:
 
 <div class="fig-box">
   <img src="__IMG_FIG13__" alt="6-stage online latency vs 20 ms PMU frame budget and learning curve">
-  <div class="fig-cap"><strong>Figure 14 (<code>fig13_latency_and_learning_curve.png</code>):</strong> (a) Desktop CPU Python <code>perf_counter_ns</code> 6-stage online timing on <code>Intel Core i7-9750H CPU @ 2.60GHz</code>: pure <code>Calibrated Ridge (Platt)</code> <code>2.00 ms</code> (<code>10.0%</code>), <code>+ LW-Split Conformal</code> <code>4.24 ms</code> (<code>21.2%</code>), and <code>GBDT + Calibrated GBDT (Platt)</code> <code>3.5198 ms</code> median (<code>17.6%</code>; P99 <code>5.2118 ms</code> = <code>26.1%</code> of one <code>20 ms</code> frame). (b) Disjoint scenario-level learning curve (<code>20%&ndash;100%</code> of <code>train</code>).</div>
+  <div class="fig-cap"><strong>Figure 14 (<code>fig13_latency_and_learning_curve.png</code>):</strong> (a) Desktop CPU Python <code>perf_counter_ns</code> 6-stage online timing on <code>Intel Core i7-9750H CPU @ 2.60GHz</code>: pure <code>Calibrated Ridge (Platt)</code> <code>2.04 ms</code> (<code>10.2%</code>), <code>+ LW-Split Conformal</code> <code>4.24 ms</code> (<code>21.2%</code>), and <code>GBDT + Calibrated GBDT (Platt)</code> <code>3.4998 ms</code> median (<code>17.5%</code>; P99 <code>5.4132 ms</code> = <code>27.1%</code> of one <code>20 ms</code> frame). (b) Disjoint scenario-level learning curve (<code>20%&ndash;100%</code> of <code>train</code>).</div>
 </div>
 
 <h2>6. Declared Scope, Threats to Validity / Limitations &amp; Exact Future Work</h2>

@@ -1,8 +1,8 @@
 Stage,Median (ms),Mean (ms),Std (ms),P95 (ms),P99 (ms),Pct of 20 ms Frame (Median %),Pct of 20 ms Frame (P99 %)
-1. Causal Window Slicing,0.1971,0.2225,0.1045,0.3786,0.4865,0.99,2.43
-2. 14-Feature Extraction,1.037,1.1234,0.2476,1.7212,2.0791,5.18,10.4
-3. Nadir Regression Inference,1.1214,1.1754,0.2597,1.6124,1.8789,5.61,9.39
-4. Security Classification Inference,0.9848,1.0489,0.206,1.5127,1.6018,4.92,8.01
-5. Probability Calibration & Decision,0.04,0.0436,0.0128,0.0657,0.0761,0.2,0.38
-6. Total End-to-End Online Prediction,3.5198,3.6588,0.5874,4.5627,5.2118,17.6,26.06
-Reference: 10s Time-Domain ODE Simulation,212.621,209.7534,40.6153,254.0646,256.9621,1063.1,1284.81
+1. Causal Window Slicing,0.1901,0.2187,0.0662,0.3694,0.3968,0.95,1.98
+2. 14-Feature Extraction,1.0583,1.1132,0.2084,1.4776,1.9323,5.29,9.66
+3. Nadir Regression Inference,1.1223,1.2173,0.279,1.7611,2.1067,5.61,10.53
+4. Security Classification Inference,1.0072,1.0843,0.2363,1.4905,1.7418,5.04,8.71
+5. Probability Calibration & Decision,0.0392,0.0437,0.0128,0.0733,0.0865,0.2,0.43
+6. Total End-to-End Online Prediction,3.4998,3.6098,0.5095,4.5634,5.4132,17.5,27.07
+Reference: 10s Time-Domain ODE Simulation,197.6156,207.7512,50.8135,279.2174,297.6815,988.08,1488.41
