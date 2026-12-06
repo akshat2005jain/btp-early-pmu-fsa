@@ -64,9 +64,21 @@ def resolve_key(summary: Dict[str, Any], key_path: str) -> Any:
     return cur
 
 
+# Word forms for boolean flags, so prose follows a computed flag instead of asserting an outcome.
+# Use e.g. {{statistics.regression_vs_ridge_ood.mlp.significant_holm_005:sig}}.
+BOOL_WORD_SPECS = {
+    "sig": ("statistically significant", "not statistically significant"),
+}
+
+
 def _format_value(val: Any, fmt_spec: Optional[str], key_path: str) -> str:
     if fmt_spec is None:
         return str(val)
+    if fmt_spec in BOOL_WORD_SPECS:
+        if not isinstance(val, bool):
+            raise ValueError(f"Spec ':{fmt_spec}' needs a boolean, but '{key_path}' is {val!r}")
+        yes, no = BOOL_WORD_SPECS[fmt_spec]
+        return yes if val else no
     try:
         return format(val, fmt_spec)
     except (ValueError, TypeError) as exc:

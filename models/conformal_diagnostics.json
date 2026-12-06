@@ -26,136 +26,136 @@
           "n": 70,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.971429,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 22,
               "coverage": 1.0,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             }
           }
         },
         "id_test": {
           "n": 52,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.961538,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "empirical_coverage": 1.0,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 19,
               "coverage": 1.0,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             }
           }
         },
         "ood_all": {
           "n": 480,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.8125,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "empirical_coverage": 0.88125,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 115,
-              "coverage": 0.93913,
-              "mean_width_hz": 0.020696
+              "n": 117,
+              "coverage": 0.974359,
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 175,
-              "coverage": 0.931429,
-              "mean_width_hz": 0.020696
+              "n": 172,
+              "coverage": 0.97093,
+              "mean_width_hz": 0.02484
             }
           }
         },
         "ood_res": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.811111,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "empirical_coverage": 0.822222,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 42,
-              "coverage": 0.97619,
-              "mean_width_hz": 0.020696
+              "coverage": 1.0,
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 59,
-              "coverage": 0.932203,
-              "mean_width_hz": 0.020696
+              "coverage": 0.966102,
+              "mean_width_hz": 0.02484
             }
           }
         },
         "ood_load": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.861111,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "empirical_coverage": 0.955556,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 48,
-              "coverage": 0.9375,
-              "mean_width_hz": 0.020696
+              "n": 50,
+              "coverage": 1.0,
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 75,
-              "coverage": 0.933333,
-              "mean_width_hz": 0.020696
+              "n": 72,
+              "coverage": 1.0,
+              "mean_width_hz": 0.02484
             }
           }
         },
         "ood_combined": {
           "n": 120,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.741667,
-          "mean_width_hz": 0.020696,
-          "median_width_hz": 0.020696,
-          "p95_width_hz": 0.020696,
+          "empirical_coverage": 0.858333,
+          "mean_width_hz": 0.02484,
+          "median_width_hz": 0.02484,
+          "p95_width_hz": 0.02484,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 25,
               "coverage": 0.88,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 41,
               "coverage": 0.926829,
-              "mean_width_hz": 0.020696
+              "mean_width_hz": 0.02484
             }
           }
         }
       },
-      "q_hat_hz": 0.010348
+      "q_hat_hz": 0.01242
     },
     "ridge_lw_conformal": {
       "display_name": "Locally-Weighted Split Conformal Ridge",
@@ -168,151 +168,151 @@
           "n": 70,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.971429,
-          "mean_width_hz": 0.015841,
-          "median_width_hz": 0.013331,
-          "p95_width_hz": 0.031718,
+          "mean_width_hz": 0.018349,
+          "median_width_hz": 0.015441,
+          "p95_width_hz": 0.03674,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.013689
+              "mean_width_hz": 0.015856
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 22,
               "coverage": 0.954545,
-              "mean_width_hz": 0.013168
+              "mean_width_hz": 0.015253
             }
           },
-          "mean_scale": 3.638566
+          "mean_scale": 3.638568
         },
         "id_test": {
           "n": 52,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.961538,
-          "mean_width_hz": 0.017934,
-          "median_width_hz": 0.016896,
-          "p95_width_hz": 0.033852,
+          "mean_width_hz": 0.020774,
+          "median_width_hz": 0.019571,
+          "p95_width_hz": 0.039212,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.01823
+              "mean_width_hz": 0.021116
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 19,
               "coverage": 0.894737,
-              "mean_width_hz": 0.016638
+              "mean_width_hz": 0.019272
             }
           },
-          "mean_scale": 4.119333
+          "mean_scale": 4.119335
         },
         "ood_all": {
           "n": 480,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.90625,
-          "mean_width_hz": 0.025844,
-          "median_width_hz": 0.018709,
-          "p95_width_hz": 0.062087,
+          "empirical_coverage": 0.914583,
+          "mean_width_hz": 0.024574,
+          "median_width_hz": 0.018512,
+          "p95_width_hz": 0.056924,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 115,
-              "coverage": 0.930435,
-              "mean_width_hz": 0.017638
+              "n": 117,
+              "coverage": 0.948718,
+              "mean_width_hz": 0.017841
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 175,
-              "coverage": 0.925714,
-              "mean_width_hz": 0.017792
+              "n": 172,
+              "coverage": 0.953488,
+              "mean_width_hz": 0.018003
             }
           },
-          "mean_scale": 5.93605
+          "mean_scale": 4.872804
         },
         "ood_res": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.911111,
-          "mean_width_hz": 0.029027,
-          "median_width_hz": 0.022717,
-          "p95_width_hz": 0.068958,
+          "empirical_coverage": 0.9,
+          "mean_width_hz": 0.033623,
+          "median_width_hz": 0.026313,
+          "p95_width_hz": 0.079875,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 42,
-              "coverage": 0.904762,
-              "mean_width_hz": 0.015653
+              "coverage": 0.928571,
+              "mean_width_hz": 0.018131
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 59,
-              "coverage": 0.881356,
-              "mean_width_hz": 0.016375
+              "coverage": 0.915254,
+              "mean_width_hz": 0.018968
             }
           },
-          "mean_scale": 6.667226
+          "mean_scale": 6.667229
         },
         "ood_load": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.922222,
-          "mean_width_hz": 0.019501,
-          "median_width_hz": 0.014177,
-          "p95_width_hz": 0.053082,
+          "empirical_coverage": 0.95,
+          "mean_width_hz": 0.015771,
+          "median_width_hz": 0.014682,
+          "p95_width_hz": 0.023163,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 48,
-              "coverage": 0.958333,
-              "mean_width_hz": 0.018607
+              "n": 50,
+              "coverage": 1.0,
+              "mean_width_hz": 0.01627
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 75,
-              "coverage": 0.946667,
-              "mean_width_hz": 0.018544
+              "n": 72,
+              "coverage": 1.0,
+              "mean_width_hz": 0.016237
             }
           },
-          "mean_scale": 4.479043
+          "mean_scale": 3.12737
         },
         "ood_combined": {
           "n": 120,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.875,
-          "mean_width_hz": 0.030584,
-          "median_width_hz": 0.022491,
-          "p95_width_hz": 0.078656,
+          "empirical_coverage": 0.883333,
+          "mean_width_hz": 0.024203,
+          "median_width_hz": 0.02096,
+          "p95_width_hz": 0.049697,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 25,
-              "coverage": 0.92,
-              "mean_width_hz": 0.019113
+              "coverage": 0.88,
+              "mean_width_hz": 0.020494
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 41,
-              "coverage": 0.95122,
-              "mean_width_hz": 0.018456
+              "coverage": 0.926829,
+              "mean_width_hz": 0.019716
             }
           },
-          "mean_scale": 7.024796
+          "mean_scale": 4.799318
         }
       },
-      "q_norm": 0.002177,
+      "q_norm": 0.002521,
       "gamma": 2.0,
       "distance_metric": "knn",
       "gamma_nll_curve": {
-        "0.1": -5.884855,
-        "0.25": -5.916773,
-        "0.5": -5.945459,
-        "1": -5.971149,
-        "1.5": -5.982737,
-        "2": -5.989191
+        "0.1": -5.778124,
+        "0.25": -5.816142,
+        "0.5": -5.849813,
+        "1": -5.879281,
+        "1.5": -5.892174,
+        "2": -5.899158
       }
     },
     "gbdt_split_conformal": {
@@ -326,136 +326,136 @@
           "n": 70,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.971429,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 22,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         },
         "id_test": {
           "n": 52,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.980769,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "empirical_coverage": 1.0,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 19,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         },
         "ood_all": {
           "n": 480,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.902083,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "empirical_coverage": 0.9375,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 115,
+              "n": 117,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 175,
+              "n": 172,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         },
         "ood_res": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.866667,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "empirical_coverage": 0.883333,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 42,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 59,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         },
         "ood_load": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.983333,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "empirical_coverage": 0.988889,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 48,
+              "n": 50,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 75,
+              "n": 72,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         },
         "ood_combined": {
           "n": 120,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.833333,
-          "mean_width_hz": 0.095748,
-          "median_width_hz": 0.095748,
-          "p95_width_hz": 0.095748,
+          "empirical_coverage": 0.941667,
+          "mean_width_hz": 0.108421,
+          "median_width_hz": 0.108421,
+          "p95_width_hz": 0.108421,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 25,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 41,
               "coverage": 1.0,
-              "mean_width_hz": 0.095748
+              "mean_width_hz": 0.108421
             }
           }
         }
       },
-      "q_hat_hz": 0.047874
+      "q_hat_hz": 0.05421
     },
     "gbdt_lw_conformal": {
       "display_name": "Locally-Weighted Split Conformal GBDT",
@@ -468,151 +468,151 @@
           "n": 70,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.971429,
-          "mean_width_hz": 0.050157,
-          "median_width_hz": 0.042208,
-          "p95_width_hz": 0.100427,
+          "mean_width_hz": 0.059192,
+          "median_width_hz": 0.049811,
+          "p95_width_hz": 0.118518,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.043342
+              "mean_width_hz": 0.05115
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 22,
               "coverage": 1.0,
-              "mean_width_hz": 0.041693
+              "mean_width_hz": 0.049204
             }
           },
-          "mean_scale": 3.638566
+          "mean_scale": 3.638568
         },
         "id_test": {
           "n": 52,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.961538,
-          "mean_width_hz": 0.056784,
-          "median_width_hz": 0.053496,
-          "p95_width_hz": 0.107183,
+          "empirical_coverage": 1.0,
+          "mean_width_hz": 0.067013,
+          "median_width_hz": 0.063133,
+          "p95_width_hz": 0.126491,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.057721
+              "mean_width_hz": 0.068118
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 19,
               "coverage": 1.0,
-              "mean_width_hz": 0.052679
+              "mean_width_hz": 0.062168
             }
           },
-          "mean_scale": 4.119333
+          "mean_scale": 4.119335
         },
         "ood_all": {
           "n": 480,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.9,
-          "mean_width_hz": 0.081827,
-          "median_width_hz": 0.059235,
-          "p95_width_hz": 0.196581,
+          "empirical_coverage": 0.927083,
+          "mean_width_hz": 0.079271,
+          "median_width_hz": 0.059716,
+          "p95_width_hz": 0.183629,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 115,
-              "coverage": 0.991304,
-              "mean_width_hz": 0.055846
+              "n": 117,
+              "coverage": 1.0,
+              "mean_width_hz": 0.057551
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 175,
-              "coverage": 0.994286,
-              "mean_width_hz": 0.056333
+              "n": 172,
+              "coverage": 1.0,
+              "mean_width_hz": 0.058075
             }
           },
-          "mean_scale": 5.93605
+          "mean_scale": 4.872804
         },
         "ood_res": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.861111,
-          "mean_width_hz": 0.091906,
-          "median_width_hz": 0.071926,
-          "p95_width_hz": 0.218335,
+          "empirical_coverage": 0.894444,
+          "mean_width_hz": 0.108462,
+          "median_width_hz": 0.084883,
+          "p95_width_hz": 0.257665,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 42,
               "coverage": 1.0,
-              "mean_width_hz": 0.049561
+              "mean_width_hz": 0.058488
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 59,
               "coverage": 1.0,
-              "mean_width_hz": 0.051847
+              "mean_width_hz": 0.061187
             }
           },
-          "mean_scale": 6.667226
+          "mean_scale": 6.667229
         },
         "ood_load": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.955556,
-          "mean_width_hz": 0.061743,
-          "median_width_hz": 0.044888,
-          "p95_width_hz": 0.168069,
+          "empirical_coverage": 0.966667,
+          "mean_width_hz": 0.050876,
+          "median_width_hz": 0.047361,
+          "p95_width_hz": 0.074721,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 48,
+              "n": 50,
               "coverage": 1.0,
-              "mean_width_hz": 0.058913
+              "mean_width_hz": 0.052484
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 75,
+              "n": 72,
               "coverage": 1.0,
-              "mean_width_hz": 0.058713
+              "mean_width_hz": 0.052377
             }
           },
-          "mean_scale": 4.479043
+          "mean_scale": 3.12737
         },
         "ood_combined": {
           "n": 120,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.875,
-          "mean_width_hz": 0.096835,
-          "median_width_hz": 0.071212,
-          "p95_width_hz": 0.249041,
+          "empirical_coverage": 0.916667,
+          "mean_width_hz": 0.078075,
+          "median_width_hz": 0.067615,
+          "p95_width_hz": 0.160317,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 25,
-              "coverage": 0.96,
-              "mean_width_hz": 0.060516
+              "coverage": 1.0,
+              "mean_width_hz": 0.066111
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 41,
-              "coverage": 0.97561,
-              "mean_width_hz": 0.058435
+              "coverage": 1.0,
+              "mean_width_hz": 0.063603
             }
           },
-          "mean_scale": 7.024796
+          "mean_scale": 4.799318
         }
       },
-      "q_norm": 0.006892,
+      "q_norm": 0.008134,
       "gamma": 2.0,
       "distance_metric": "knn",
       "gamma_nll_curve": {
-        "0.1": -4.667651,
-        "0.25": -4.701965,
-        "0.5": -4.72924,
-        "1": -4.749265,
-        "1.5": -4.755945,
-        "2": -4.758564
+        "0.1": -4.614995,
+        "0.25": -4.654744,
+        "0.5": -4.687837,
+        "1": -4.714294,
+        "1.5": -4.724572,
+        "2": -4.729537
       }
     },
     "gbdt_cqr": {
@@ -626,21 +626,21 @@
           "n": 70,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.971429,
-          "mean_width_hz": 0.280695,
-          "median_width_hz": 0.24796,
-          "p95_width_hz": 0.458745,
+          "mean_width_hz": 0.327732,
+          "median_width_hz": 0.324836,
+          "p95_width_hz": 0.528737,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 1.0,
-              "mean_width_hz": 0.406205
+              "mean_width_hz": 0.479696
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 22,
               "coverage": 0.954545,
-              "mean_width_hz": 0.408675
+              "mean_width_hz": 0.483076
             }
           }
         },
@@ -648,109 +648,109 @@
           "n": 52,
           "nominal_coverage": 0.95,
           "empirical_coverage": 0.961538,
-          "mean_width_hz": 0.294583,
-          "median_width_hz": 0.289855,
-          "p95_width_hz": 0.441717,
+          "mean_width_hz": 0.344061,
+          "median_width_hz": 0.33266,
+          "p95_width_hz": 0.526804,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 14,
               "coverage": 0.928571,
-              "mean_width_hz": 0.405237
+              "mean_width_hz": 0.484284
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 19,
               "coverage": 0.947368,
-              "mean_width_hz": 0.403806
+              "mean_width_hz": 0.482714
             }
           }
         },
         "ood_all": {
           "n": 480,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.88125,
-          "mean_width_hz": 0.337755,
-          "median_width_hz": 0.372608,
-          "p95_width_hz": 0.600143,
+          "empirical_coverage": 0.922917,
+          "mean_width_hz": 0.359704,
+          "median_width_hz": 0.363654,
+          "p95_width_hz": 0.552182,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 115,
-              "coverage": 0.973913,
-              "mean_width_hz": 0.408762
+              "n": 117,
+              "coverage": 1.0,
+              "mean_width_hz": 0.485308
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 175,
-              "coverage": 0.954286,
-              "mean_width_hz": 0.392001
+              "n": 172,
+              "coverage": 0.988372,
+              "mean_width_hz": 0.473032
             }
           }
         },
         "ood_res": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.838889,
-          "mean_width_hz": 0.35049,
-          "median_width_hz": 0.37758,
-          "p95_width_hz": 0.487822,
+          "empirical_coverage": 0.872222,
+          "mean_width_hz": 0.401351,
+          "median_width_hz": 0.432898,
+          "p95_width_hz": 0.554359,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 42,
               "coverage": 1.0,
-              "mean_width_hz": 0.412044
+              "mean_width_hz": 0.484684
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 59,
-              "coverage": 0.983051,
-              "mean_width_hz": 0.389523
+              "coverage": 1.0,
+              "mean_width_hz": 0.461312
             }
           }
         },
         "ood_load": {
           "n": 180,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.944444,
-          "mean_width_hz": 0.315689,
-          "median_width_hz": 0.317436,
-          "p95_width_hz": 0.601624,
+          "empirical_coverage": 0.983333,
+          "mean_width_hz": 0.323486,
+          "median_width_hz": 0.324853,
+          "p95_width_hz": 0.534596,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
-              "n": 48,
-              "coverage": 0.958333,
-              "mean_width_hz": 0.40486
+              "n": 50,
+              "coverage": 1.0,
+              "mean_width_hz": 0.487201
             },
             "within_150mHz": {
               "margin_hz": 0.15,
-              "n": 75,
-              "coverage": 0.92,
-              "mean_width_hz": 0.3951
+              "n": 72,
+              "coverage": 0.972222,
+              "mean_width_hz": 0.482084
             }
           }
         },
         "ood_combined": {
           "n": 120,
           "nominal_coverage": 0.95,
-          "empirical_coverage": 0.85,
-          "mean_width_hz": 0.351752,
-          "median_width_hz": 0.37239,
-          "p95_width_hz": 0.625111,
+          "empirical_coverage": 0.908333,
+          "mean_width_hz": 0.351563,
+          "median_width_hz": 0.336633,
+          "p95_width_hz": 0.561455,
           "boundary": {
             "within_100mHz": {
               "margin_hz": 0.1,
               "n": 25,
-              "coverage": 0.96,
-              "mean_width_hz": 0.410742
+              "coverage": 1.0,
+              "mean_width_hz": 0.482571
             },
             "within_150mHz": {
               "margin_hz": 0.15,
               "n": 41,
-              "coverage": 0.97561,
-              "mean_width_hz": 0.389897
+              "coverage": 1.0,
+              "mean_width_hz": 0.474
             }
           }
         }

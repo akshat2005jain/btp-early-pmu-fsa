@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import shutil
 from pathlib import Path
 
@@ -308,7 +310,7 @@ def test_dataset_reproducibility_channel_separation_and_validator(tmp_path: Path
         gen_buses=[30, 35, 38],
         loss_fractions=[1.0, 0.40],
         penetrations=[0.10, 0.30, 0.50],
-        load_scales=[0.80, 1.00, 1.20],
+        load_scales=[0.70, 1.00, 1.10],
         max_scenarios=8,
         inject_noise=True,
         return_raw=True,
@@ -317,7 +319,7 @@ def test_dataset_reproducibility_channel_separation_and_validator(tmp_path: Path
         gen_buses=[30, 35, 38],
         loss_fractions=[1.0, 0.40],
         penetrations=[0.10, 0.30, 0.50],
-        load_scales=[0.80, 1.00, 1.20],
+        load_scales=[0.70, 1.00, 1.10],
         max_scenarios=8,
         inject_noise=True,
         return_raw=True,
@@ -456,17 +458,22 @@ def test_turbine_output_limits_enforced_under_heavy_contingency():
         DynamicSimulator(reserve_margin=-0.05)
 
     for ld, p_ren, expect_saturation in (
-        (1.20, 0.10, False),
-        (1.20, 0.50, True),
+        (1.10, 0.10, False),
+        (1.10, 0.50, True),
         (1.00, 0.50, True),
     ):
         ren_cfg = RenewablePenetrationConfig(p_ren=p_ren)
         sim_lim = DynamicSimulator(load_scaling=ld, renewable_config=ren_cfg, reserve_margin=0.20)
         sim_unlim = DynamicSimulator(load_scaling=ld, renewable_config=ren_cfg, reserve_margin=None)
 
-        np.testing.assert_allclose(sim_lim.Pmax, 1.20 * np.abs(sim_lim.Pm0), rtol=1e-12, atol=1e-12)
+        rating = sim_lim.S_mva / 100.0
+        np.testing.assert_allclose(
+            sim_lim.Pmax, np.minimum(1.20 * np.abs(sim_lim.Pm0), rating), rtol=1e-12, atol=1e-12
+        )
+        assert np.all(sim_lim.Pmax <= rating + 1e-12)
         np.testing.assert_array_equal(sim_lim.Pmin, np.zeros(sim_lim.n_gen))
-        assert np.all(np.isinf(sim_unlim.Pmax))
+        # "Unlimited" reserve removes the dispatch-relative ceiling but never the nameplate rating
+        np.testing.assert_allclose(sim_unlim.Pmax, sim_unlim.S_mva / 100.0, rtol=1e-12)
         np.testing.assert_array_equal(sim_unlim.Pmin, np.zeros(sim_unlim.n_gen))
 
         res_lim = sim_lim.simulate(t_span=(0.0, 10.0), t_disturb=1.0, tripped_bus=38, loss_fraction=1.0, fps=50)
@@ -482,7 +489,9 @@ def test_turbine_output_limits_enforced_under_heavy_contingency():
         # Zero exceedance on exported saturated valve positions
         max_excess = float(np.max(np.maximum(0.0, pm_lim - pmax_t)))
         assert max_excess == 0.0
-        assert meta_lim["max_pm_excess_pu"] == 0.0
+        # Raw (pre-clip) governor-state overshoot is reported honestly and stays small
+        assert 0.0 <= meta_lim["max_pm_excess_pu"] <= 1e-2
+        assert meta_lim["max_pm_over_rating_pu"] == 0.0
         assert meta_lim["reserve_margin"] == pytest.approx(0.20)
         assert float(np.min(pm_lim)) >= 0.0
 
@@ -495,11 +504,13 @@ def test_turbine_output_limits_enforced_under_heavy_contingency():
         assert 45.0 <= meta_lim["ground_truth_nadir"] < 50.0
         assert 1.0 < meta_lim["ground_truth_t_nadir"] < 10.0 - 1e-6
 
-        # Unlimited mode reproduces unconstrained behavior
+        # "Unlimited" mode removes the 20% reserve ceiling (units can rise above it) but is still
+        # bounded by nameplate rating
         pm_unlim = res_unlim["generator_powers"]
         unlim_excess_over_20pct = float(np.max(pm_unlim[post_mask] - pmax_post[None, :]))
         if expect_saturation:
-            assert unlim_excess_over_20pct > 0.50
+            assert unlim_excess_over_20pct > 0.0
+        assert float(np.max(pm_unlim - sim_unlim.S_mva[None, :] / 100.0)) <= 1e-12
         assert res_lim["metadata"]["ground_truth_nadir"] <= res_unlim["metadata"]["ground_truth_nadir"] + 1e-9
         if ld == 1.00 and p_ren == 0.50:
             # Active saturation deepens nadir relative to unconstrained governor
@@ -562,7 +573,7 @@ def test_governor_anti_windup_at_pmax_and_pmin_and_partial_trip_scaling():
     pmax_pre = np.asarray(res_part["metadata"]["Pmax_pre_pu"], dtype=float)
     pmax_post = np.asarray(res_part["metadata"]["Pmax_post_pu"], dtype=float)
     assert pmax_post[trip_idx] == pytest.approx(0.60 * pmax_pre[trip_idx], rel=1e-12)
-    assert res_part["metadata"]["max_pm_excess_pu"] == 0.0
+    assert 0.0 <= res_part["metadata"]["max_pm_excess_pu"] <= 1e-2
 
     # Case 5: Zero pre-fault drift still holds exactly (0.0000 Hz)
     res_flat = sim.simulate(t_span=(0.0, 3.0), t_disturb=1.0, tripped_bus=None, fps=50)
@@ -577,7 +588,7 @@ def test_parallel_scenario_generation_bitwise_identical_to_sequential():
         gen_buses=[30, 35, 38],
         loss_fractions=[1.0, 0.40],
         penetrations=[0.10, 0.30, 0.50],
-        load_scales=[0.80, 1.00, 1.20],
+        load_scales=[0.70, 1.00, 1.10],
         max_scenarios=8,
         inject_noise=True,
         return_raw=True,
@@ -609,7 +620,7 @@ def test_dataset_validator_check15_and_check14_reporting(tmp_path: Path):
         gen_buses=[30, 38],
         loss_fractions=[1.0, 0.40],
         penetrations=[0.10, 0.50],
-        load_scales=[1.00, 1.20],
+        load_scales=[1.00, 1.10],
         max_scenarios=4,
         return_raw=True,
     )
@@ -627,25 +638,46 @@ def test_dataset_validator_check15_and_check14_reporting(tmp_path: Path):
     assert clean_rep["all_passed"] is True
     chk15 = clean_rep["checks"]["15_turbine_limits_and_nadir_arrest"]
     assert chk15["passed"] is True
-    assert chk15["max_pm_excess_pu"] == 0.0
+    assert 0.0 <= chk15["max_pm_excess_pu"] <= chk15["tolerance_pu"]
+    assert chk15["max_pm_over_nameplate_mw"] == 0.0
+    assert chk15["nameplate_violations"] == 0
     assert chk15["non_arresting_count"] == 0
 
-    # Synthetic Check 15 failure 1: Pm > Pmax exceedance in raw_sim
+    # Synthetic Check 15 failure 1: applied Pm above NAMEPLATE rating (independent of stored Pmax)
     bad_pm_sim = tmp_path / "bad_pm_sim"
     shutil.copytree(raw_sim_dir, bad_pm_sim)
     fp_sim = sorted(bad_pm_sim.glob("*.npz"))[0]
     with np.load(fp_sim, allow_pickle=True) as orig:
         payload = {k: orig[k] for k in orig.files}
     pm_bad = np.array(payload["generator_powers"], dtype=float, copy=True)
-    pm_bad[-1, 0] = float(payload["metadata"].item()["Pmax_post_pu"][0]) + 0.25
+    pm_bad[-1, 0] = 350.0 / 100.0 + 0.25  # bus 30 is rated 350 MVA
     payload["generator_powers"] = pm_bad
     np.savez_compressed(fp_sim, **payload)
 
     rep_bad_pm = validate_dataset(raw_pmu_dir=raw_pmu_dir, raw_sim_dir=bad_pm_sim)
+    chk_bad = rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]
     assert rep_bad_pm["all_passed"] is False
-    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["passed"] is False
-    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["turbine_limit_violations"] == 1
-    assert rep_bad_pm["checks"]["15_turbine_limits_and_nadir_arrest"]["max_pm_excess_pu"] >= 0.24
+    assert chk_bad["passed"] is False
+    assert chk_bad["nameplate_violations"] == 1
+    assert chk_bad["max_pm_over_nameplate_mw"] == pytest.approx(25.0, abs=1e-6)
+
+    # Synthetic Check 15 failure 1b: raw governor overshoot above tolerance (pre-clip metric)
+    bad_raw_sim = tmp_path / "bad_raw_sim"
+    shutil.copytree(raw_sim_dir, bad_raw_sim)
+    fp_raw = sorted(bad_raw_sim.glob("*.npz"))[0]
+    with np.load(fp_raw, allow_pickle=True) as orig:
+        payload = {k: orig[k] for k in orig.files}
+    meta_obj = payload["metadata"].item()
+    meta_bad = json.loads(meta_obj) if isinstance(meta_obj, str) else dict(meta_obj)
+    meta_bad["max_pm_excess_pu"] = 0.05
+    payload["metadata"] = np.array(json.dumps(meta_bad) if isinstance(meta_obj, str) else meta_bad, dtype=object)
+    np.savez_compressed(fp_raw, **payload)
+
+    rep_bad_raw = validate_dataset(raw_pmu_dir=raw_pmu_dir, raw_sim_dir=bad_raw_sim)
+    chk_raw = rep_bad_raw["checks"]["15_turbine_limits_and_nadir_arrest"]
+    assert chk_raw["passed"] is False
+    assert chk_raw["turbine_limit_violations"] == 1
+    assert chk_raw["max_pm_excess_pu"] == pytest.approx(0.05)
 
     # Synthetic Check 15 failure 2: non-arresting collapse (t_nadir == t_sim)
     bad_arr_pmu = tmp_path / "bad_arr_pmu"
@@ -710,7 +742,7 @@ def test_dataset_validator_check15_and_check14_reporting(tmp_path: Path):
 def test_dense_integrator_nadir_refinement_and_fine_rk45_agreement():
     cases = [
         (35, 1.0, 0.10, 1.00),
-        (38, 1.0, 0.50, 1.20),
+        (38, 1.0, 0.50, 1.10),
         (30, 0.40, 0.30, 0.90),
     ]
     for bus, lf, p_ren, ld in cases:
@@ -736,13 +768,13 @@ def test_dense_integrator_nadir_refinement_and_fine_rk45_agreement():
         assert abs(m50["ground_truth_t_nadir"] - m1k["ground_truth_t_nadir"]) < 1e-4
         assert m50["ground_truth_nadir"] <= m1k["sampled_50fps_nadir"] + 1e-8
         assert 1.0 < m50["ground_truth_t_nadir"] < 10.0
-        assert m50["max_pm_excess_pu"] == 0.0
+        assert 0.0 <= m50["max_pm_excess_pu"] <= 1e-2
         assert m50["governor_pmax_total_mw"] == pytest.approx(sum(m50["Pmax_post_pu"]) * 100.0, rel=1e-9)
 
     # Verify ScenarioGenerator propagates dense nadir audit fields to both raw and PMU metadata
     gen = ScenarioGenerator(fps=50, t_span=(0.0, 10.0), seed=42, reserve_margin=0.20)
     raw_t, pmu_t = gen.generate_single_scenario(
-        tripped_bus=38, loss_fraction=1.0, renewable_penetration=0.50, load_scale=1.20, return_raw=True
+        tripped_bus=38, loss_fraction=1.0, renewable_penetration=0.50, load_scale=1.10, return_raw=True
     )
     for meta in (raw_t["metadata"], pmu_t["metadata"]):
         assert meta["dense_nadir_refined"] is True
@@ -762,3 +794,39 @@ def test_dense_integrator_nadir_refinement_and_fine_rk45_agreement():
 
 
 
+
+
+@pytest.mark.parametrize("load_scale", [0.70, 0.80, 0.90, 1.00, 1.10])
+def test_default_grid_dispatch_and_ceilings_within_nameplate(load_scale):
+    """No unit may start above, or be allowed to rise above, its nameplate rating on the shipped grid."""
+    sim = DynamicSimulator(load_scaling=load_scale, reserve_margin=0.20)
+    rating = sim.S_mva / 100.0
+    assert sim.rating_basis == "mva"
+    assert sim.pm0_over_rating_buses == []
+    assert np.all(np.abs(sim.Pm0) <= rating + 1e-9)
+    assert np.all(sim.Pmax <= rating + 1e-12)
+    # The stricter capability basis is also feasible pre-fault at every shipped load level
+    cap = DynamicSimulator(load_scaling=load_scale, reserve_margin=0.20, rating_basis="capability")
+    q0 = np.asarray(cap.Q_gen_solved_mvar) / 100.0
+    np.testing.assert_allclose(cap.P_capability_pu, np.sqrt(rating ** 2 - q0 ** 2), rtol=1e-12)
+    assert cap.pm0_over_rating_buses == []
+    assert np.all(cap.Pmax <= cap.P_capability_pu + 1e-12)
+    assert np.all(cap.P_capability_pu <= rating + 1e-12)
+
+
+def test_infeasible_dispatch_above_nameplate_is_flagged():
+    """1.20x load pushes bus 33 above its 750 MVA rating; the engine must say so, not hide it."""
+    with pytest.warns(UserWarning, match="exceeds the active-power rating"):
+        sim = DynamicSimulator(load_scaling=1.20, reserve_margin=0.20)
+    assert 33 in sim.pm0_over_rating_buses
+
+
+def test_rating_basis_validation_and_capability_trajectory_bound():
+    with pytest.raises(ValueError):
+        DynamicSimulator(rating_basis="pf")
+    sim = DynamicSimulator(load_scaling=1.10, renewable_config=RenewablePenetrationConfig(p_ren=0.50),
+                           reserve_margin=None, rating_basis="capability")
+    res = sim.simulate(t_span=(0.0, 6.0), t_disturb=1.0, tripped_bus=38, loss_fraction=1.0, fps=50)
+    assert res["metadata"]["rating_basis"] == "capability"
+    assert float(np.max(res["generator_powers"] - sim.P_capability_pu[None, :])) <= 1e-12
+    assert res["metadata"]["max_pm_over_rating_pu"] == 0.0

@@ -24,9 +24,10 @@
       "notification_date": "2023-05-29",
       "effective_date": "2023-10-01",
       "reg_30_1_to_2": "Nominal frequency 50.000 Hz; normal allowable operating band 49.900-50.050 Hz.",
-      "reg_29_12_table_2": "Default UFR settings: Stage-1 UFLS = 49.40 Hz; Stages 2-4 = 49.20 Hz, 49.00 Hz, 48.80 Hz.",
+      "reg_29_12_ufr_stages": "Default UFR settings: Stage-1 UFLS = 49.40 Hz; Stages 2-4 = 49.20 Hz, 49.00 Hz, 48.80 Hz.",
       "reg_29_12_note_2_verbatim": "Pumped storage hydro plants operating in pumping mode or ESS operating in charging mode shall be automatically disconnected before the first stage of UFR.",
-      "annexure_2_verbatim": "The safe, secure and reliable operation of grid requires that the nadir frequency should be at least 0.1 Hz above the first stage of under frequency load shedding scheme. This implies that the nadir frequency shall be above or 49.5 Hz (considering first stage of under frequency load shedding setting as 49.4 Hz) for the reference contingency event..."
+      "nadir_margin_basis": "Not in the final IEGC 2023 text as verified. Reg. 30 leaves the reference-contingency minimum inertia to NLDC. The 0.1 Hz margin above Stage-1 UFLS (nadir >= 49.5 Hz) is from CERC 2022 draft IEGC Explanatory Memorandum; previously mislabelled as verbatim Annexure-2.",
+      "cross_check_source": "IIT Kanpur CER IEGC-2023 training deck, https://cer.iitk.ac.in/assets/downloads/CBP/presentation/Day2/IEGC_2023.pdf (Reg. 30 band, Reg. 29(12) stages, Note 2)"
     }
   },
   "references": [
@@ -121,7 +122,7 @@
       "year": 2023,
       "doi": null,
       "url": "https://cercind.gov.in/regulations/IEGC-2023.pdf",
-      "notes": "Notified May 29, 2023 (effective Oct. 1, 2023). Reg. 29(12) Table 2 sets Stage-1 UFLS at 49.40 Hz; Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR; Annexure-2 mandates reference-contingency nadir >= 49.50 Hz (0.10 Hz above Stage-1 UFLS).",
+      "notes": "Notified May 29, 2023 (effective Oct. 1, 2023). Reg. 29(12) sets Stage-1 UFLS at 49.40 Hz; Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR. The study threshold 49.50 Hz adds the 0.10 Hz nadir margin proposed in the CERC 2022 draft IEGC Explanatory Memorandum.",
       "ieee_citation": "Central Electricity Regulatory Commission (CERC), *Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023*, Notification No. L-1/265/2022/CERC, New Delhi, India, May 29, 2023 (effective Oct. 1, 2023).",
       "verification_status": "VERIFIED_CORRECTED"
     },
@@ -563,10 +564,11 @@
       "number": "2",
       "pages": "65-70",
       "year": 1979,
-      "doi": "10.2307/4615733",
-      "url": "https://doi.org/10.2307/4615733",
-      "ieee_citation": "S. Holm, \"A simple sequentially rejective multiple test procedure,\" *Scand. J. Statist.*, vol. 6, no. 2, pp. 65-70, 1979, doi: 10.2307/4615733.",
-      "verification_status": "VERIFIED"
+      "doi": null,
+      "url": "https://www.jstor.org/stable/4615733",
+      "ieee_citation": "S. Holm, \"A simple sequentially rejective multiple test procedure,\" *Scand. J. Statist.*, vol. 6, no. 2, pp. 65-70, 1979. [Online]. Available: https://www.jstor.org/stable/4615733",
+      "verification_status": "VERIFIED",
+      "verification_note": "No DOI is registered for this article (https://doi.org/10.2307/4615733 returns 404); the JSTOR stable URL resolves. Checked 2026-12-06."
     },
     {
       "id": "iec_ieee_60255_118_1_2018",

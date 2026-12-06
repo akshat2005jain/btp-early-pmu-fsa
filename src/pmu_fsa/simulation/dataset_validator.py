@@ -17,6 +17,12 @@ DATASET_VERSION = "2.0.0"
 FEATURE_SCHEMA_VERSION = "2.0.0"
 
 
+
+# Check 15 tolerances. The governor integrator may overshoot its ceiling slightly between solver
+# steps (anti-windup acts on the derivative); the rotor only ever sees the clipped value.
+PM_STATE_OVERSHOOT_TOL_PU: float = 1e-2  # 1 MW on the 100 MVA base
+PM_RATING_TOL_MW: float = 1e-6
+
 def _to_portable_path(p: Optional[Union[str, Path]]) -> Optional[str]:
     """Convert paths inside REPO_ROOT to portable POSIX repo-relative strings."""
     if p is None:
@@ -41,8 +47,11 @@ def _get_git_commit() -> str:
     except Exception:
         return "unknown"
 
+from pmu_fsa.provenance import git_state, source_tree_sha256
 from pmu_fsa.simulation.ieee39_data import (
+    BASE_MVA,
     DEFAULT_RESERVE_MARGIN,
+    get_ieee39_gen_data,
     NOMINAL_FREQ,
     PHYSICAL_FREQ_BOUNDS,
     SECURITY_THRESHOLD_HZ,
@@ -158,6 +167,9 @@ def validate_dataset(
     non_arresting_errors: List[str] = []
     non_arresting_seen: set[str] = set()
     max_pm_excess_pu: float = 0.0
+    max_pm_over_rating_mw: float = 0.0
+    rating_violation_errors: List[str] = []
+    synthetic_fast_skipped: int = 0
     observed_reserve_margins: List[Optional[float]] = []
 
     raw_partition_by_id: Dict[str, str] = {}
@@ -398,7 +410,9 @@ def validate_dataset(
                     )
 
             # Check 15 (turbine mechanical power limits: max(Pm - Pmax) <= 1e-9, Pm >= -1e-9)
-            if "generator_powers" not in sim_keys:
+            if bool(sim_meta.get("synthetic_fast_mode", False)):
+                synthetic_fast_skipped += 1
+            elif "generator_powers" not in sim_keys:
                 turbine_limit_errors.append(f"{sim_id}:missing_generator_powers")
             else:
                 pm_s = np.asarray(sim_data["generator_powers"], dtype=float)
@@ -426,15 +440,31 @@ def validate_dataset(
                         pmax_t = None
 
                     if pmax_t is not None:
-                        excess_arr = np.maximum(0.0, pm_s - pmax_t)
-                        if np.any(np.isnan(excess_arr)):
-                            turbine_limit_errors.append(f"{sim_id}:nan_pm_excess")
+                        # (a) Governor-state overshoot measured BEFORE clipping by the engine.
+                        raw_ex = sim_meta.get("max_pm_excess_pu")
+                        if raw_ex is None or not math.isfinite(float(raw_ex)):
+                            turbine_limit_errors.append(f"{sim_id}:missing_raw_pm_excess")
                         else:
-                            excess = float(np.max(excess_arr))
-                            if excess > max_pm_excess_pu:
-                                max_pm_excess_pu = excess
-                            if excess > 1e-9:
-                                turbine_limit_errors.append(f"{sim_id}:max_pm_excess_pu={excess:.3e}")
+                            excess = float(raw_ex)
+                            max_pm_excess_pu = max(max_pm_excess_pu, excess)
+                            if excess > PM_STATE_OVERSHOOT_TOL_PU:
+                                turbine_limit_errors.append(f"{sim_id}:raw_pm_overshoot_pu={excess:.3e}")
+                        # (b) Applied mechanical power against NAMEPLATE ratings from ieee39_data,
+                        #     independent of any Pmax stored in the simulation's own metadata
+                        #     (MVA rating taken as the active-power limit, unity power factor).
+                        rating_pu = np.array(
+                            [float(g["S_mva"]) for g in get_ieee39_gen_data(
+                                macro_intertie=bool(sim_meta.get("macro_intertie", False))
+                            )],
+                            dtype=float,
+                        ) / BASE_MVA
+                        if pm_s.ndim != 2 or pm_s.shape[1] != rating_pu.size:
+                            rating_violation_errors.append(f"{sim_id}:generator_powers_shape={pm_s.shape}")
+                        else:
+                            over_mw = float(np.max(np.maximum(0.0, pm_s - rating_pu[None, :]))) * BASE_MVA
+                            max_pm_over_rating_mw = max(max_pm_over_rating_mw, over_mw)
+                            if over_mw > PM_RATING_TOL_MW:
+                                rating_violation_errors.append(f"{sim_id}:pm_over_nameplate_mw={over_mw:.2f}")
                         underflow = float(np.max(np.maximum(0.0, -pm_s)))
                         if underflow > 1e-9:
                             turbine_limit_errors.append(f"{sim_id}:min_pm_underflow_pu={underflow:.3e}")
@@ -693,13 +723,21 @@ def validate_dataset(
             "windows": causality_by_window,
         },
         "15_turbine_limits_and_nadir_arrest": {
-            "passed": len(turbine_limit_errors) == 0 and len(non_arresting_errors) == 0,
+            "passed": (
+                len(turbine_limit_errors) == 0
+                and len(rating_violation_errors) == 0
+                and len(non_arresting_errors) == 0
+            ),
             "raw_sim_checked": len(sim_files),
             "max_pm_excess_pu": round(max_pm_excess_pu, 12),
-            "tolerance_pu": 1e-9,
+            "tolerance_pu": PM_STATE_OVERSHOOT_TOL_PU,
+            "max_pm_over_nameplate_mw": round(max_pm_over_rating_mw, 6),
+            "nameplate_tolerance_mw": PM_RATING_TOL_MW,
+            "nameplate_violations": len(rating_violation_errors),
+            "synthetic_fast_mode_skipped": synthetic_fast_skipped,
             "turbine_limit_violations": len(turbine_limit_errors),
             "non_arresting_count": len(non_arresting_errors),
-            "errors": (turbine_limit_errors + non_arresting_errors)[:20],
+            "errors": (turbine_limit_errors + rating_violation_errors + non_arresting_errors)[:20],
         },
     }
 
@@ -774,6 +812,8 @@ def validate_dataset(
         "dataset_version": DATASET_VERSION,
         "feature_schema_version": FEATURE_SCHEMA_VERSION,
         "git_commit": _get_git_commit(),
+        **{k: v for k, v in git_state(REPO_ROOT).items() if k != "git_commit"},
+        "source_tree_sha256": source_tree_sha256(REPO_ROOT),
         "random_seed": 42,
         "generated_at_utc": dt_mod.datetime.now(dt_mod.timezone.utc).isoformat(),
         "raw_pmu_dir": _to_portable_path(pmu_dir),
@@ -792,9 +832,10 @@ def validate_dataset(
             "f_nominal_hz": f_nom,
             "security_threshold_hz": f_thresh,
             "security_threshold_basis": (
-                "CERC IEGC 2023 Annexure-2 (>= 49.50 Hz reference-contingency nadir security floor, "
-                "0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS at 49.40 Hz; Reg. 29(12) Note 2 "
-                "mandates PSP/ESS charging disconnect before Stage-1 UFR)"
+                "49.50 Hz = CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS at 49.40 Hz + 0.10 Hz nadir margin "
+                "(margin proposed in CERC's 2022 draft IEGC Explanatory Memorandum; the final code leaves "
+                "the reference-contingency inertia requirement to NLDC under Reg. 30). Reg. 29(12) Note 2 "
+                "mandates PSP/ESS charging disconnect before Stage-1 UFR."
             ),
             "pmu_fps": 50,
             "t_disturb_s": 1.0,
@@ -821,8 +862,8 @@ def validate_dataset(
         "scenario_id_loss_convention": (
             "The loss{MW} token in scenario_id denotes nominal 1.0x-load generator loss "
             "(GEN_CAPACITIES_MW[bus] * loss_fraction); actual load-scaled tripped active power "
-            "is stored in active_loss_mw (e.g., scen_gen38_loss830_ren10_ld120_000 has nominal "
-            "loss830 and actual load-scaled active_loss_mw = 996.0 MW at 1.20x load)."
+            "is stored in active_loss_mw (e.g., scen_gen38_loss830_ren10_ld110_000 has nominal "
+            "loss830 and actual load-scaled active_loss_mw = 913.0 MW at 1.10x load)."
         ),
         "total_scenarios": len(pmu_files),
         "all_passed": all_passed,
@@ -932,10 +973,12 @@ def write_dataset_quality_report(
             else:
                 n_sim_chk = int(chk_val.get("raw_sim_checked", 0))
                 max_ex = float(chk_val.get("max_pm_excess_pu", 0.0))
+                max_np = float(chk_val.get("max_pm_over_nameplate_mw", 0.0))
                 if n_sim_chk > 0:
                     detail = (
-                        f"0 violations (max(Pm - Pmax) = {max_ex:.2e} pu across "
-                        f"{n_sim_chk} raw_sim; all arrest < horizon)"
+                        f"0 violations across {n_sim_chk} raw_sim: max(Pm - S_rated) = {max_np:.2f} MW "
+                        f"vs. nameplate; max pre-clip governor overshoot = {max_ex:.2e} pu "
+                        f"(tol {PM_STATE_OVERSHOOT_TOL_PU:.0e}); all arrest < horizon"
                     )
                 else:
                     detail = "0 violations (all arrest < horizon; raw_sim not provided)"
@@ -993,11 +1036,11 @@ def write_dataset_quality_report(
         + str(
             safe_report.get(
                 "scenario_id_loss_convention",
-                "The loss{MW} token denotes nominal 1.0x-load loss; actual load-scaled outage is stored in active_loss_mw (e.g., loss830 -> 996.0 MW at 1.20x load).",
+                "The loss{MW} token denotes nominal 1.0x-load loss; actual load-scaled outage is stored in active_loss_mw (e.g., loss830 -> 913.0 MW at 1.10x load).",
             )
         ),
         "- **Generator & Governor Model (D13/D14)**: Classical 2nd-order synchronous machine (constant transient EMF `E'`) with 1st-order lag governor (`T_g = 4.20 s`, no reheat; 3 states per unit) and dispatch-relative spinning-reserve ceiling `P_max = (1 + reserve_margin) * P_m0`.",
-        "- **49.50 Hz Threshold Basis (D17)**: CERC IEGC 2023 Annexure-2 (`>= 49.50 Hz` reference-contingency nadir security floor, `0.10 Hz` above Reg. 29(12) Table 2 Stage-1 UFLS at `49.40 Hz`; Reg. 29(12) Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR).",
+        "- **49.50 Hz Threshold Basis (D17)**: `49.50 Hz` = CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS at `49.40 Hz` + `0.10 Hz` nadir margin (proposed in CERC's 2022 draft IEGC Explanatory Memorandum; the final code leaves the reference-contingency inertia requirement to NLDC under Reg. 30). Reg. 29(12) Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR.",
         "- **Raw PMU Storage & Channel Isolation (D15)**: Top-level arrays in `data/raw/*.npz` contain strictly observable PMU waveform channels (zero rotor angle/speed/power arrays), while `metadata` intentionally retains scenario provenance and evaluation audit fields (`effective_H_pre`, `effective_H_post`, `effective_H_sum`, `active_loss_mw`, `nominal_loss_mw`, `ground_truth_nadir`, `ground_truth_t_nadir`) that `FeatureExtractor` never accesses when computing the 14 PMU features.",
         "",
     ])

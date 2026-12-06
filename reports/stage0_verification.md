@@ -1,5 +1,7 @@
 # Stage 0 Baseline, Discrepancy, Reference & Design Verification Report
 
+> **Historical record.** This report audits the baseline at `efd4907`, before the audit-fixes and final-audit-fixes branches. Its numbers describe that baseline and are superseded; the current verification is `reports/final_verification.md`.
+
 - **Repository**: `/Users/akshat/Desktop/btp-early-pmu-fsa`
 - **Baseline Commit**: `efd490703cf7869bc0b3912b183821013c8c5192` (`main`)
 - **Working Branch**: `audit-fixes` (created cleanly from `efd4907`; working tree verified clean before writing this report)

@@ -87,7 +87,7 @@ def export_dataset_and_calibration_tables(
             },
             {
                 "Parameter / Dimension": "System Frequency & Threshold",
-                "Specification": "50.0 Hz nominal, 49.50 Hz security floor (CERC IEGC 2023 Annexure-2; 0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS 49.40 Hz)",
+                "Specification": "50.0 Hz nominal, 49.50 Hz security threshold (0.10 Hz above CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS 49.40 Hz)",
                 "Notes": f"Regional Bus-39 inertia H_39 = 42.0 s (pre-fault H_tot = {h_regional:.1f} s); Reg. 29(12) Note 2 mandates PSP/ESS disconnect before Stage-1 UFR",
             },
             {
@@ -132,8 +132,8 @@ def export_dataset_and_calibration_tables(
             ("val", "id", "ID Validation (RES <= 30%, Load 0.90-1.10x)", df_feat["partition"] == "val"),
             ("test", "id", "ID Held-Out Test (RES <= 30%, Load 0.90-1.10x)", df_feat["partition"] == "test"),
             ("ood_test", "ood_res", "OOD-RES (RES 40-50%, Load 0.90-1.10x)", df_feat["ood_type"] == "ood_res"),
-            ("ood_test", "ood_load", "OOD-Load (RES <= 30%, Load {0.80, 1.20}x)", df_feat["ood_type"] == "ood_load"),
-            ("ood_test", "ood_combined", "OOD-Combined (RES 40-50%, Load {0.80, 1.20}x)", df_feat["ood_type"] == "ood_combined"),
+            ("ood_test", "ood_load", "OOD-Load (RES <= 30%, Load {0.70, 0.80}x)", df_feat["ood_type"] == "ood_load"),
+            ("ood_test", "ood_combined", "OOD-Combined (RES 40-50%, Load {0.70, 0.80}x)", df_feat["ood_type"] == "ood_combined"),
             ("ood_test (all)", "all_ood", "All OOD Test Combined", df_feat["partition"] == "ood_test"),
             ("total", "all", "Full Dataset Total", np.ones(len(df_feat), dtype=bool)),
         ]
@@ -359,7 +359,7 @@ def main(args=None) -> int:
         ]
         _run_cmd(eval_cmd)
 
-    # Stage 4B: Reserve-Adequacy Sweep across 10%, 15%, 20%, Unlimited
+    # Stage 4B: Reserve-Adequacy Sweep across 10%, 15%, 20%, nameplate only
     if not parsed.skip_reserve_study and (PROJECT_ROOT / "scripts" / "run_reserve_study.py").exists():
         res_cmd = [
             py, str(PROJECT_ROOT / "scripts" / "run_reserve_study.py"),

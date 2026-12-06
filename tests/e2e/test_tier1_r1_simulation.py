@@ -264,7 +264,7 @@ def test_f5_scenario_batch_metadata_49_5hz_labeling_and_dataset_validator(
         gen_buses=[30, 35],
         loss_fractions=[1.0, 0.40],
         penetrations=[0.10, 0.40],
-        load_scales=[1.00, 1.20],
+        load_scales=[1.00, 1.10],
         max_scenarios=6,
         inject_noise=True,
         return_raw=True,

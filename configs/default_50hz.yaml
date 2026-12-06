@@ -18,7 +18,7 @@ n_scenarios: 750
 gen_buses: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
 loss_fractions: [1.0, 0.70, 0.40]
 penetrations: [0.10, 0.20, 0.30, 0.40, 0.50]
-load_scales: [0.80, 0.90, 1.00, 1.10, 1.20]
+load_scales: [0.70, 0.80, 0.90, 1.00, 1.10]  # >1.10x is not N-1 secure within unit nameplate ratings
 
 # Scenario-level disjoint partitioning
 train_ratio: 0.55

@@ -5,6 +5,10 @@ across ``delay_ms in [0, 40, 80, 120, 160, 200] ms``, comparing:
 1. Nominal frequency reference (``f_ref = 50.000 Hz``), and
 2. Measured pre-event 1 s baseline (``f_ref = mean(f_sys_pmu[t_event - 1.0, t_event))``),
 under both clean (``0 mHz``) and realistic IEEE C37.118 steady-state PMU noise (``5 mHz``, 5 trials).
+
+The deployed models are trained on delay-0 windows only. A delay-augmented Calibrated Ridge (Platt),
+trained and calibrated on train/val windows at every swept delay, is evaluated alongside them to
+measure how much of the delay degradation is train/serve misalignment.
 """
 
 from __future__ import annotations
@@ -217,6 +221,48 @@ class DetectionDelayBenchmark:
 
         return resolved
 
+    def _fit_delay_augmented_ridge(
+        self,
+        train_scens: List[Dict[str, Any]],
+        val_scens: List[Dict[str, Any]],
+        baseline_mode: str,
+        ridge_alpha: float,
+    ) -> CalibratedRidgeClassifier:
+        """Calibrated Ridge (Platt) trained on windows at EVERY swept delay, not only delay 0.
+
+        Train windows from the train split at each delay in ``self.delays_ms`` are stacked; Platt
+        calibration uses the val split's windows at the same delays. Test and OOD windows are never
+        touched, so the comparison with the delay-0 model is leakage-free.
+        """
+        def _stack(scens: List[Dict[str, Any]]) -> Tuple[np.ndarray, np.ndarray]:
+            Xs, ys = [], []
+            for d in self.delays_ms:
+                b = extract_delayed_features_batch(
+                    scens, delay_ms=d, t_obs=self.t_obs, baseline_mode=baseline_mode, f_nominal=self.f_nominal
+                )
+                if b["n_eligible"]:
+                    Xs.append(b["X"])
+                    ys.append(b["y_nadir"])
+            return np.vstack(Xs), np.concatenate(ys)
+
+        X_tr, y_tr = _stack(train_scens)
+        has_va = bool(val_scens)
+        m = CalibratedRidgeClassifier(
+            method="platt",
+            threshold=self.threshold_hz,
+            alpha=float(ridge_alpha),
+            random_state=self.seed,
+            cv_folds=5,
+            fit_full_after_cal=has_va,
+        )
+        ys_tr = (y_tr >= self.threshold_hz).astype(int)
+        if has_va:
+            X_va, y_va = _stack(val_scens)
+            m.fit(X_tr, y_tr, ys_tr, X_cal=X_va, y_cal=y_va)
+        else:
+            m.fit(X_tr, y_tr, ys_tr)
+        return m
+
     def run(
         self,
         scenarios: List[Dict[str, Any]],
@@ -234,6 +280,10 @@ class DetectionDelayBenchmark:
         model_bundle = self._resolve_or_fit_models(
             train_raw, val_raw, models=models, ridge_alpha=ridge_alpha
         )
+        aug_models = {
+            b_mode: self._fit_delay_augmented_ridge(train_raw, val_raw, b_mode, ridge_alpha)
+            for b_mode in baseline_modes
+        }
         noise_helper = MeasurementNoiseBenchmark(
             t_obs=self.t_obs, threshold=self.threshold_hz, f_nominal=self.f_nominal, seed=self.seed
         )
@@ -284,7 +334,12 @@ class DetectionDelayBenchmark:
                     id_ref = id_batches[0]
                     ood_ref = ood_batches[0] if ood_batches else None
 
-                    for m_key, (m_label, m_obj) in model_bundle.items():
+                    bundle_b = dict(model_bundle)
+                    bundle_b["calibrated_ridge_platt_aug"] = (
+                        "Calibrated Ridge (Platt, delay-augmented)",
+                        aug_models[b_mode],
+                    )
+                    for m_key, (m_label, m_obj) in bundle_b.items():
                         id_trial_m: List[Dict[str, float]] = []
                         for b in id_batches:
                             if b["n_eligible"] == 0:

@@ -4,15 +4,27 @@
 from __future__ import annotations
 
 import base64
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FIG_DIR = PROJECT_ROOT / "results" / "figures"
-HTML_OUT = Path("/tmp/btp_complete_project_guide.html")
+HTML_OUT = Path(tempfile.gettempdir()) / "btp_complete_project_guide.html"
 PDF_OUT = PROJECT_ROOT / "BTP_Complete_Project_Guide.pdf"
-CHROME_BIN = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def _find_chrome() -> str:
+    """CHROME_BIN if set, else the same cross-platform search scripts/build_pdfs.py uses."""
+    env = os.environ.get("CHROME_BIN")
+    if env:
+        return env
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_pdfs import find_chrome  # noqa: E402
+
+    return find_chrome()
 
 
 def _img_uri(filename: str) -> str:
@@ -268,10 +280,10 @@ def build_html() -> str:
   <div class="meta-grid">
     <div><strong>Mentor:</strong> Dr. Deepak Kumar Gupta</div>
     <div><strong>Team Members:</strong> Aditya Jha, Akshat Jain, Arshdeep Singh, Raj Bathla</div>
-    <div><strong>Grid Standard:</strong> 50.0 Hz Nominal | 49.50 Hz IEGC Floor | 50 &amp; 25 fps PMU</div>
+    <div><strong>Grid Standard:</strong> 50.0 Hz Nominal | 49.50 Hz Threshold (IEGC Stage-1 + 0.10 Hz) | 50 &amp; 25 fps PMU</div>
     <div><strong>Production Dataset:</strong> 750 Disjoint Scenarios (270 ID + 480 OOD)</div>
-    <div><strong>Verification Suite:</strong> 15/15 Data Checks &amp; 274/274 Tests PASS</div>
-    <div><strong>Online Frame Budget:</strong> 2.75 ms (13.8%) Ridge | 3.29 ms (16.4%) GBDT of 20 ms Frame</div>
+    <div><strong>Verification Suite:</strong> 15/15 Data Checks &amp; 304/304 Tests PASS</div>
+    <div><strong>Online Frame Budget:</strong> 0.80 ms (4.0%) Ridge | 0.90 ms (4.5%) GBDT of 20 ms Frame</div>
   </div>
 </div>
 
@@ -282,20 +294,20 @@ def build_html() -> str:
 
 <div class="kpi-row">
   <div class="kpi">
-    <div class="val">3.1 / 6.0 mHz</div>
-    <div class="lbl">Calibrated Ridge ID / OOD MAE<br>(LOGO 4.1 mHz | GBDT 8.1 mHz)</div>
+    <div class="val">3.0 / 5.6 mHz</div>
+    <div class="lbl">Calibrated Ridge ID / OOD MAE<br>(LOGO 4.3 mHz | GBDT 7.9 mHz)</div>
   </div>
   <div class="kpi">
-    <div class="val">0.0179 Hz</div>
-    <div class="lbl">95% LW Split Conformal PI (ID)<br>(0.0258 Hz OOD; ~37&times; sharper)</div>
+    <div class="val">0.0208 Hz</div>
+    <div class="lbl">95% LW Split Conformal PI (ID)<br>(0.0246 Hz OOD)</div>
   </div>
   <div class="kpi">
-    <div class="val">0/52 &amp; 0/480</div>
+    <div class="val">0/52 &amp; 1/480</div>
     <div class="lbl">ID &amp; OOD Missed Emergencies<br>OOF-Locked &tau;=0.66 (Zero Test Tuning)</div>
   </div>
   <div class="kpi">
-    <div class="val">13.8% / 16.4%</div>
-    <div class="lbl">Of 20 ms 50-fps PMU Frame<br>(Ridge 2.75 ms | GBDT 3.29 ms)</div>
+    <div class="val">4.0% / 4.5%</div>
+    <div class="lbl">Of 20 ms 50-fps PMU Frame<br>(Ridge 0.80 ms | GBDT 0.90 ms)</div>
   </div>
 </div>
 
@@ -304,8 +316,8 @@ def build_html() -> str:
 <h3>1.1 Intuitive Physics &amp; Regulatory Security Floor (50.0 Hz Standard)</h3>
 <ul>
   <li><strong>Grid Frequency (50.0 Hz = 314.16 rad/s):</strong> In a 50.0 Hz AC grid, synchronous turbine-generator rotors spin in electro-mechanical lockstep. When active generation balances load plus network losses, frequency rests at <code>50.0000 Hz</code>.</li>
-  <li><strong>Generator Trips &amp; Rotational Inertia Displacement:</strong> Following a sudden generator outage at <code>t<sub>0</sub> = 1.0 s</code> (<code>80&ndash;1,200 MW</code>), kinetic energy is immediately extracted from online synchronous rotors. Under Approach B co-located constant-PQ grid-following (GFL) converter displacement (<code>10%&ndash;50%</code> RES, <code>H<sub>vir</sub> = 0</code>), total system inertia <code>H<sub>tot</sub></code> shrinks from <code>324.7 s</code> down to <code>163.6 s</code>, driving faster initial ROCOF and deeper frequency nadirs (<code>48.21&ndash;49.91 Hz</code>) within <code>1.78&ndash;2.70 s</code> post-trip.</li>
-  <li><strong>Exact CERC IEGC 2023 Attribution [6]:</strong> Under CERC (Indian Electricity Grid Code) Regulations, 2023, <strong>Reg. 29(12) Table 2</strong> sets the default Stage-1 Under-Frequency Load Shedding (UFLS) setting at <strong><code>49.40 Hz</code></strong> (and <strong>Reg. 29(12) Note 2</strong> mandates automatic disconnection of pumped-storage hydro plants in pumping mode and ESS in charging mode before Stage-1 UFR). <strong>Annexure-2</strong> specifies that the frequency nadir for the reference contingency shall remain <strong><code>&ge; 49.50 Hz</code></strong> — a <code>0.10 Hz</code> security margin above Stage-1 UFLS. Accordingly, contingencies with <code>f<sub>nadir</sub> &ge; 49.50 Hz</code> are labelled <strong>Secure (1)</strong> and excursions below <code>49.50 Hz</code> are labelled <strong>Insecure (0)</strong>.</li>
+  <li><strong>Generator Trips &amp; Rotational Inertia Displacement:</strong> Following a sudden generator outage at <code>t<sub>0</sub> = 1.0 s</code> (<code>70&ndash;1,100 MW</code>), kinetic energy is immediately extracted from online synchronous rotors. Under Approach B co-located constant-PQ grid-following (GFL) converter displacement (<code>10%&ndash;50%</code> RES, <code>H<sub>vir</sub> = 0</code>), total system inertia <code>H<sub>tot</sub></code> shrinks from <code>324.7 s</code> down to <code>163.6 s</code>, driving faster initial ROCOF and deeper frequency nadirs (<code>48.20&ndash;49.92 Hz</code>) within <code>1.94&ndash;3.07 s</code> post-trip.</li>
+  <li><strong>Exact CERC IEGC 2023 Attribution [6]:</strong> Under CERC (Indian Electricity Grid Code) Regulations, 2023, <strong>Reg. 29(12)</strong> sets the default Stage-1 Under-Frequency Load Shedding (UFLS) setting at <strong><code>49.40 Hz</code></strong> (and <strong>Reg. 29(12) Note 2</strong> mandates automatic disconnection of pumped-storage hydro plants in pumping mode and ESS in charging mode before Stage-1 UFR). We add a <code>0.10 Hz</code> nadir margin above Stage-1, the margin CERC proposed in its 2022 draft Explanatory Memorandum, giving the <strong><code>49.50 Hz</code></strong> security threshold; the final code leaves the reference-contingency inertia requirement to NLDC (Reg. 30). Accordingly, contingencies with <code>f<sub>nadir</sub> &ge; 49.50 Hz</code> are labelled <strong>Secure (1)</strong> and excursions below <code>49.50 Hz</code> are labelled <strong>Insecure (0)</strong>.</li>
 </ul>
 
 <div class="fig-box">
@@ -315,9 +327,9 @@ def build_html() -> str:
 
 <h3>1.2 Validated Research Gap &amp; Thesis Framing</h3>
 <ol>
-  <li><strong>Time-domain ODE simulation is too slow for bulk online screening:</strong> Integrating a <code>10 s</code> 30-state dynamic trajectory takes <code>159.38 ms</code> median on desktop CPU (<code>796.9%</code> of one <code>20 ms</code> 50-fps PMU frame), whereas sub-second screening must complete well within a single PMU frame.</li>
-  <li><strong>Prior ML nadir studies often default to black-box trees or neural nets without testing structural generalization or physical linearity:</strong> Using our 10-regressor / 9-classifier benchmark, primary grouped CV (<code>LOGO</code>/<code>LOLO</code>/<code>LORO</code>), and a 4-margin spinning-reserve sweep, we prove that under N-1 adequate spinning reserve (<code>20%</code>), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> beats every tree ensemble (Holm <code>p = 0.0018</code>) and avoids MLP's severe <code>LOGO</code> collapse — while trees overtake linear models only when severe reserve deficits (<code>10%</code>) trigger widespread governor saturation.</li>
-  <li><strong>Operational screening demands leakage-free uncertainty, safety calibration, and imperfection audits:</strong> Our framework replaces wide heuristic intervals with genuine finite-sample split conformal bounds (Lei et al. [29]), locks asymmetric safety threshold <code>&tau;</code> strictly on OOF validation data (zero test tuning), resolves the clean-vs.-matched PMU noise confound, and bounds online trigger latency via a <code>0&ndash;200 ms</code> detection-delay sweep.</li>
+  <li><strong>Time-domain ODE simulation is too slow for bulk online screening:</strong> Integrating a <code>10 s</code> 30-state dynamic trajectory takes <code>52.31 ms</code> median on desktop CPU (<code>261.6%</code> of one <code>20 ms</code> 50-fps PMU frame), whereas sub-second screening must complete well within a single PMU frame.</li>
+  <li><strong>Prior ML nadir studies often default to black-box trees or neural nets without testing structural generalization or physical linearity:</strong> Using our 10-regressor / 9-classifier benchmark, primary grouped CV (<code>LOGO</code>/<code>LOLO</code>/<code>LORO</code>), and a 4-margin spinning-reserve sweep, we show that under ample, nameplate-capped spinning reserve (<code>20%</code>), physics-informed <strong>Calibrated Ridge + Locally-Weighted Split Conformal Prediction</strong> beats every tree ensemble (Holm <code>p = 0.0018</code>) and avoids MLP's severe <code>LOGO</code> collapse — while trees overtake linear models only when severe reserve deficits (<code>10%</code>) trigger widespread governor saturation.</li>
+  <li><strong>Operational screening demands leakage-free uncertainty, safety calibration, and imperfection audits:</strong> Our framework replaces wide heuristic intervals with finite-sample split conformal bounds (Lei et al. [29]), locks asymmetric safety threshold <code>&tau;</code> strictly on OOF validation data (zero test tuning), resolves the clean-vs.-matched PMU noise confound, and bounds online trigger latency via a <code>0&ndash;200 ms</code> detection-delay sweep.</li>
 </ol>
 
 <h2>2. Word-by-Word Mapping From Project Title to Codebase</h2>
@@ -333,7 +345,7 @@ def build_html() -> str:
   <tbody>
     <tr>
       <td><strong>Early</strong></td>
-      <td>Restricts inputs strictly to pre-nadir window <code>[t<sub>0</sub>, t<sub>0</sub> + T<sub>obs</sub>]</code>, retaining <code>1.28 s</code> mean lead time (min <code>0.78 s</code>) at <code>T<sub>obs</sub> = 1.0 s</code> (<code>100%</code> causal across <code>0.5&ndash;1.5 s</code>).</td>
+      <td>Restricts inputs strictly to pre-nadir window <code>[t<sub>0</sub>, t<sub>0</sub> + T<sub>obs</sub>]</code>, retaining <code>1.29 s</code> mean lead time (min <code>0.94 s</code>) at <code>T<sub>obs</sub> = 1.0 s</code> (<code>100%</code> causal across <code>0.5&ndash;1.5 s</code>).</td>
       <td><code>src/pmu_fsa/features/window_slicer.py</code></td>
     </tr>
     <tr>
@@ -353,7 +365,7 @@ def build_html() -> str:
     </tr>
     <tr>
       <td><strong>Multi-Area Power Systems</strong></td>
-      <td>IEEE 39-bus 10-machine 50.0 Hz network (<code>H<sub>39</sub> = 42.0 s</code> regional default), NR AC power flow, N-1 <code>20%</code> valve saturation with anti-windup, and complete/partial Kron outage physics.</td>
+      <td>IEEE 39-bus 10-machine 50.0 Hz network (<code>H<sub>39</sub> = 42.0 s</code> regional default), NR AC power flow, <code>20%</code> nameplate-capped valve saturation with anti-windup, and complete/partial Kron outage physics.</td>
       <td><code>src/pmu_fsa/simulation/ieee39_data.py</code>,<br><code>dynamic_engine.py</code></td>
     </tr>
     <tr>
@@ -366,11 +378,11 @@ def build_html() -> str:
 
 <h2>3. Deep-Dive: 50.0 Hz Power-System Physics, Valve Saturation &amp; PMU Layer</h2>
 
-<h3>3.1 IEEE 39-Bus 50.0 Hz Formulation, NR Power Flow &amp; N-1 Reserve Ceiling</h3>
+<h3>3.1 IEEE 39-Bus 50.0 Hz Formulation, NR Power Flow &amp; Reserve Ceiling Capped at Nameplate</h3>
 <ul>
   <li><strong>Regional Bus-39 Default (<code>macro_intertie = False</code>):</strong> Bus 39 (<code>G10</code>, <code>1,000 MW</code>, <code>1,200 MVA</code>) uses regional thermal inertia <code>H<sub>39</sub> = 42.0 s</code> (<code>X'<sub>d</sub> = 0.0400 pu</code>), giving pre-fault <code>H<sub>tot</sub> = 324.7 s</code> on <code>S<sub>base</sub> = 100 MVA</code>.</li>
-  <li><strong>Exact Newton-Raphson AC Power Flow Initialization:</strong> Across all 5 load scales (<code>0.80&ndash;1.20&times;</code> of nominal <code>6,150.1 MW</code> / <code>1,408.9 MVAR</code>), <code>solve_power_flow()</code> converges to <code>&lt; 10<sup>&minus;11</sup> pu</code> mismatch so pre-fault <code>P<sub>m0</sub> = P<sub>e</sub>(t<sub>0</sub><sup>&minus;</sup>)</code> with <code>0.0000 Hz</code> flat-run drift.</li>
-  <li><strong>Machine-Base 5% Droop, N-1 Valve Saturation &amp; Anti-Windup:</strong> Each unit uses classical 2nd-order swing dynamics + 1st-order lag governor (<code>3</code> states/unit, <code>T<sub>g</sub> = 4.20 s</code>, no reheat) with system-base droop <code>R<sub>sys,i</sub> = 0.05&middot;(100 / S<sub>mva,i</sub>)</code>. Because the largest single generator (<code>1,000 MW</code> at Bus 39) represents <code>1,000 / 6,192.8 MW = 16.1%</code> of base generation, we enforce an N-1 adequate spinning-reserve ceiling <code>P<sub>max,i</sub> = (1 + 0.20)&middot;|P<sub>m0,i</sub>|</code> with governor anti-windup. Across all <code>750</code> contingencies, <code>185</code> scenarios engage valve ceilings, <code>0</code> fail to arrest, and Check 15 confirms <code>max(P<sub>m</sub> &minus; P<sub>max</sub>) = 0.0 pu</code> (<code>0</code> violations).</li>
+  <li><strong>Exact Newton-Raphson AC Power Flow Initialization:</strong> Across all 5 load scales (<code>0.70&ndash;1.10&times;</code> of nominal <code>6,150.1 MW</code> / <code>1,408.9 MVAR</code>), <code>solve_power_flow()</code> converges to <code>&lt; 10<sup>&minus;11</sup> pu</code> mismatch so pre-fault <code>P<sub>m0</sub> = P<sub>e</sub>(t<sub>0</sub><sup>&minus;</sup>)</code> with <code>0.0000 Hz</code> flat-run drift.</li>
+  <li><strong>Machine-Base 5% Droop, Nameplate-Capped Valve Saturation &amp; Anti-Windup:</strong> Each unit uses classical 2nd-order swing dynamics + 1st-order lag governor (<code>3</code> states/unit, <code>T<sub>g</sub> = 4.20 s</code>, no reheat) with system-base droop <code>R<sub>sys,i</sub> = 0.05&middot;(100 / S<sub>mva,i</sub>)</code>. Because the largest single generator (<code>1,000 MW</code> at Bus 39) represents <code>1,000 / 6,192.8 MW = 16.1%</code> of base generation, we enforce a spinning-reserve ceiling <code>P<sub>max,i</sub> = min((1 + 0.20)&middot;|P<sub>m0,i</sub>|, S<sub>i</sub>)</code>, never above the unit's nameplate rating <code>S<sub>i</sub></code>, with governor anti-windup. Across all <code>750</code> contingencies, <code>272</code> scenarios engage valve ceilings, <code>0</code> fail to arrest, and Check 15 confirms <code>max(P<sub>m</sub> &minus; P<sub>max</sub>) = 0.0 pu</code> (<code>0</code> violations).</li>
   <li><strong>Complete vs. Partial Kron Outage Physics:</strong> At <code>t<sub>0</sub> = 1.0 s</code>, complete trips (<code>&eta; = 1.0</code>) remove unit <code>j</code> from post-fault Kron matrix <code>Y<sub>red,post</sub></code>, voltage reconstruction <code>K<sub>post</sub></code>, and COI inertia <code>H<sub>post</sub></code> (<code>P<sub>e,post,j</sub> = 0.0 MW</code>); partial outages (<code>0.70, 0.40</code>) scale unit parameters by <code>1 &minus; &eta;</code>.</li>
 </ul>
 
@@ -389,7 +401,7 @@ def build_html() -> str:
 <h3>3.2 Strict Simulator/PMU Firewall, PMU-COI Gap &amp; Causal 5-Point OLS ROCOF</h3>
 <ul>
   <li><strong>Channel Isolation (<code>data/raw_sim/</code> vs. <code>data/raw/</code>):</strong> Internal ODE rotor states stay strictly in <code>data/raw_sim/*.npz</code>. <code>FeatureExtractor</code> reads only observable PMU channels in <code>data/raw/*.npz</code> and reconstructs area-weighted frequency <code>f<sub>sys,pmu</sub>(t) = (9&mu;<sub>A1</sub> + 15&mu;<sub>A2</sub> + 15&mu;<sub>A3</sub>)/39</code>.</li>
-  <li><strong>Quantified PMU-vs.-COI Gap:</strong> Across all <code>750</code> scenarios, observable <code>f<sub>sys,pmu</sub>(t)</code> tracks hidden inertia-weighted COI within <code>3.41 mHz</code> mean window RMSE (<code>1.98 mHz</code> ID nadir diff; dense ODE vs. 50-fps grid sampling delta <code>0.0069 mHz</code>).</li>
+  <li><strong>Quantified PMU-vs.-COI Gap:</strong> Across all <code>750</code> scenarios, observable <code>f<sub>sys,pmu</sub>(t)</code> tracks hidden inertia-weighted COI within <code>3.17 mHz</code> mean window RMSE (<code>2.00 mHz</code> ID nadir diff; dense ODE vs. 50-fps grid sampling delta <code>0.0056 mHz</code>).</li>
   <li><strong>Causal 5-Point Backward OLS ROCOF:</strong> Closed-form backward OLS slope over past/present samples only (<code>0.1&middot;fps&middot;[2(f<sub>n</sub>&minus;f<sub>n-4</sub>) + f<sub>n-1</sub>&minus;f<sub>n-3</sub>]</code>) reduces noise variance by <strong><code>99.97%</code></strong> relative to 2-point finite differences (<code>0.001616</code> vs. <code>4.6421</code>, ratio <code>0.0003</code>).</li>
 </ul>
 
@@ -428,7 +440,7 @@ def build_html() -> str:
   </tbody>
 </table>
 
-<p><strong>750-Scenario Disjoint Partitioning &amp; Strict Tuning:</strong> <code>10</code> buses &times; <code>3</code> loss fractions (<code>1.0, 0.70, 0.40</code>) &times; <code>5</code> RES levels (<code>10%&ndash;50%</code>) &times; <code>5</code> load scales (<code>0.80&ndash;1.20&times;</code>) = <strong>750 scenarios</strong> (<code>303</code> Secure, <code>447</code> Insecure). Deterministic MD5 hashing yields <strong>270 ID scenarios</strong> (<code>148 train</code>, <code>70 val</code>, <code>52 held-out test</code>) and <strong>480 OOD scenarios</strong> (<code>180 ood_res</code> + <code>180 ood_load</code> + <code>120 ood_combined</code>). Every tunable baseline (<code>13</code> models) is selected strictly on <code>train &rarr; val</code>; safety threshold <code>&tau;</code> is locked on OOF <code>N=218</code>; conformal calibration uses disjoint <code>val</code> (<code>N=70</code>); held-out <code>test</code> and <code>ood_test</code> are evaluated once.</p>
+<p><strong>750-Scenario Disjoint Partitioning &amp; Strict Tuning:</strong> <code>10</code> buses &times; <code>3</code> loss fractions (<code>1.0, 0.70, 0.40</code>) &times; <code>5</code> RES levels (<code>10%&ndash;50%</code>) &times; <code>5</code> load scales (<code>0.70&ndash;1.10&times;</code>) = <strong>750 scenarios</strong> (<code>329</code> Secure, <code>421</code> Insecure). Deterministic MD5 hashing yields <strong>270 ID scenarios</strong> (<code>148 train</code>, <code>70 val</code>, <code>52 held-out test</code>) and <strong>480 OOD scenarios</strong> (<code>180 ood_res</code> + <code>180 ood_load</code> + <code>120 ood_combined</code>). Every tunable baseline (<code>13</code> models) is selected strictly on <code>train &rarr; val</code>; safety threshold <code>&tau;</code> is locked on OOF <code>N=218</code>; conformal calibration uses disjoint <code>val</code> (<code>N=70</code>); held-out <code>test</code> and <code>ood_test</code> are evaluated once.</p>
 
 <h2>5. Verified 750-Scenario Experimental Results (50.0 Hz)</h2>
 
@@ -447,31 +459,31 @@ def build_html() -> str:
     </tr>
   </thead>
   <tbody>
-    <tr><td>Constant Mean Baseline</td><td>0.2319</td><td>210.4</td><td>252.6</td><td>-0.0117</td><td>[0.1759, 0.2517]</td><td>&mdash;</td><td>0.0018*</td></tr>
-    <tr><td>Physics SFR (Zero-Fit Closed-Form)</td><td>0.1119</td><td>124.6</td><td>152.8</td><td>0.6299</td><td>[0.1030, 0.1503]</td><td>170.7</td><td>0.0018*</td></tr>
-    <tr><td>Decision Tree (CART)</td><td>0.0131</td><td>10.9</td><td>15.0</td><td>0.9964</td><td>[0.0082, 0.0138]</td><td>23.0</td><td>0.0018*</td></tr>
-    <tr><td>Random Forest (200 Trees)</td><td>0.0102</td><td>8.9</td><td>13.1</td><td>0.9973</td><td>[0.0065, 0.0117]</td><td>22.0</td><td>0.0018*</td></tr>
-    <tr><td>HistGradientBoosting (sklearn)</td><td>0.0142</td><td>8.6</td><td>11.5</td><td>0.9979</td><td>[0.0066, 0.0107]</td><td>27.7</td><td>0.0018*</td></tr>
-    <tr><td>Gradient Boosting (GBDT)</td><td>0.0097</td><td>8.1</td><td>12.2</td><td>0.9976</td><td>[0.0060, 0.0108]</td><td>19.0</td><td>0.0018*</td></tr>
-    <tr><td>Poly Swing Surrogate</td><td>0.0034</td><td>4.1</td><td>5.5</td><td>0.9995</td><td>[0.0031, 0.0051]</td><td>6.3</td><td>0.1146 (NS)</td></tr>
-    <tr><td>SVR (RBF)</td><td>0.0109</td><td>4.0</td><td>7.8</td><td>0.9990</td><td>[0.0025, 0.0060]</td><td>65.9</td><td>0.3125 (NS)</td></tr>
-    <tr class="highlight-row"><td>Ridge Linear Regression (Proposed)</td><td>0.0032</td><td>3.1</td><td>4.2</td><td>0.9997</td><td>[0.0024, 0.0039]</td><td>6.0</td><td>Reference</td></tr>
-    <tr><td>MLP Regressor (Collapses on LOGO!)</td><td>0.0031</td><td>2.6</td><td>3.5</td><td>0.9998</td><td>[0.0020, 0.0033]</td><td>7.9</td><td>0.2515 (NS)</td></tr>
+    <tr><td>Constant Mean Baseline</td><td>0.2321</td><td>210.6</td><td>252.7</td><td>-0.0116</td><td>[0.1761, 0.2517]</td><td>&mdash;</td><td>0.0018*</td></tr>
+    <tr><td>Physics SFR (Zero-Fit Closed-Form)</td><td>0.1117</td><td>124.5</td><td>152.6</td><td>0.6311</td><td>[0.1030, 0.1501]</td><td>116.7</td><td>0.0018*</td></tr>
+    <tr><td>Decision Tree (CART)</td><td>0.0153</td><td>13.0</td><td>21.0</td><td>0.9930</td><td>[0.0093, 0.0183]</td><td>25.3</td><td>0.0018*</td></tr>
+    <tr><td>Random Forest (200 Trees)</td><td>0.0108</td><td>8.7</td><td>13.1</td><td>0.9973</td><td>[0.0063, 0.0116]</td><td>20.1</td><td>0.0018*</td></tr>
+    <tr><td>HistGradientBoosting (sklearn)</td><td>0.0140</td><td>9.0</td><td>11.9</td><td>0.9978</td><td>[0.0070, 0.0111]</td><td>24.5</td><td>0.0018*</td></tr>
+    <tr><td>Gradient Boosting (GBDT)</td><td>0.0093</td><td>7.9</td><td>11.9</td><td>0.9978</td><td>[0.0059, 0.0105]</td><td>17.2</td><td>0.0018*</td></tr>
+    <tr><td>Poly Swing Surrogate</td><td>0.0037</td><td>4.2</td><td>5.7</td><td>0.9995</td><td>[0.0032, 0.0053]</td><td>5.1</td><td>0.0318*</td></tr>
+    <tr><td>SVR (RBF)</td><td>0.0108</td><td>4.0</td><td>8.0</td><td>0.9990</td><td>[0.0025, 0.0061]</td><td>48.2</td><td>0.4335 (NS)</td></tr>
+    <tr class="highlight-row"><td>Ridge Linear Regression (Proposed)</td><td>0.0036</td><td>3.0</td><td>3.9</td><td>0.9998</td><td>[0.0022, 0.0037]</td><td>5.6</td><td>Reference</td></tr>
+    <tr><td>MLP Regressor (Collapses on LOGO!)</td><td>0.0033</td><td>3.2</td><td>4.3</td><td>0.9997</td><td>[0.0025, 0.0040]</td><td>5.7</td><td>0.6239 (NS)</td></tr>
   </tbody>
 </table>
 
 <div class="callout-amber">
   <strong>Core Negative Result (Statistically Verified via Holm-Adjusted Sign-Flip Tests):</strong>
-  On the N-1 adequate <code>20%</code> reserve benchmark, <strong>Ridge Linear Regression</strong> (<code>3.1 mHz</code> ID, <code>6.0 mHz</code> OOD) significantly outperforms every tree model — GBDT (<code>8.1 / 19.0 mHz</code>), HistGradientBoosting (<code>8.6 / 27.7 mHz</code>), RF (<code>8.9 / 22.0 mHz</code>), and DT (<code>10.9 mHz</code>) — all with Holm <code>p = 0.0018</code> on ID and <code>p = 0.0018</code> on OOD. Meanwhile, MLP (<code>2.6 mHz</code> ID) is <em>not significantly different</em> from Ridge on ID (Holm <code>p = 0.2515</code>) or OOD (Holm <code>p = 0.7199</code>), and collapses under Leave-One-Generator-Out CV (Section 5.3).
+  On the nameplate-capped <code>20%</code> reserve benchmark, <strong>Ridge Linear Regression</strong> (<code>3.0 mHz</code> ID, <code>5.6 mHz</code> OOD) significantly outperforms every tree model — GBDT (<code>7.9 / 17.2 mHz</code>), HistGradientBoosting (<code>9.0 / 24.5 mHz</code>), RF (<code>8.7 / 20.1 mHz</code>), and DT (<code>13.0 mHz</code>) — all with Holm <code>p = 0.0018</code> on ID and <code>p = 0.0018</code> on OOD. Meanwhile, MLP (<code>3.2 mHz</code> ID) stays close to Ridge: the ID difference is not statistically significant (Holm <code>p = 0.6239</code>) and the OOD difference is not statistically significant (Holm <code>p = 0.4933</code>; practical effect negligible (<5 mHz; below typical PMU frequency noise floor)), yet it collapses under Leave-One-Generator-Out CV (Section 5.3).
 </div>
 
 <div class="fig-box">
   <img src="__IMG_FIG06__" alt="Regression model comparison across all 10 models">
-  <div class="fig-cap"><strong>Figure 4 (<code>fig06_regression_model_comparison.png</code>):</strong> Held-out ID test error across all 10 tuned regressors (<code>N=52</code>, <code>T<sub>obs</sub>=1.0 s</code>) with 95% bootstrap CIs, comparing zero-fit Physics SFR (<code>124.6 mHz</code>), tree ensembles (<code>8.1&ndash;10.9 mHz</code>), and smooth Ridge/MLP/Poly models (<code>2.6&ndash;4.1 mHz</code>).</div>
+  <div class="fig-cap"><strong>Figure 4 (<code>fig06_regression_model_comparison.png</code>):</strong> Held-out ID test error across all 10 tuned regressors (<code>N=52</code>, <code>T<sub>obs</sub>=1.0 s</code>) with 95% bootstrap CIs, comparing zero-fit Physics SFR (<code>124.5 mHz</code>), tree ensembles (<code>7.9&ndash;13.0 mHz</code>), and smooth Ridge/MLP/Poly models (<code>3.2&ndash;4.2 mHz</code>).</div>
 </div>
 
 <h3>5.2 Reserve-Adequacy Regime Crossover Across Four Spinning-Reserve Margins</h3>
-<p>To explain <em>physically</em> why linear Ridge beats nonlinear tree ensembles on our <code>20%</code> benchmark, we re-simulated all <code>750</code> scenarios across four spinning-reserve margins (<code>10%</code>, <code>15%</code>, <code>20%</code>, and <code>Unlimited</code>) relative to the N-1 minimum reserve (<code>1,000 / 6,192.8 MW = 16.1%</code>):</p>
+<p>To explain <em>physically</em> why linear Ridge beats nonlinear tree ensembles on our <code>20%</code> benchmark, we re-simulated all <code>750</code> scenarios across four spinning-reserve margins (<code>10%</code>, <code>15%</code>, <code>20%</code>, and nameplate only) relative to the largest-unit share (<code>1,000 / 6,192.8 MW = 16.1%</code>):</p>
 
 <table>
   <thead>
@@ -488,16 +500,16 @@ def build_html() -> str:
     </tr>
   </thead>
   <tbody>
-    <tr><td><strong>10% (Deficit)</strong></td><td>541</td><td><strong>65</strong></td><td>45.31 Hz</td><td>105.5 / 152.1 mHz</td><td><strong>38.1</strong> / 156.8 mHz</td><td><strong>35.3</strong> / 159.8 mHz</td><td>153.6 / 208.5 mHz</td><td><strong>2.77&times; (Trees win)</strong></td></tr>
-    <tr><td>15% (Borderline)</td><td>343</td><td>3</td><td>47.70 Hz</td><td><strong>3.3 / 10.9 mHz</strong></td><td>8.0 / 24.3 mHz</td><td>8.8 / 27.2 mHz</td><td>124.4 / 168.7 mHz</td><td>0.41&times; (Linear wins)</td></tr>
-    <tr class="highlight-row"><td>20% (N-1 Design Pt.)</td><td>185</td><td>0</td><td>48.21 Hz</td><td>3.1 / 6.0 mHz</td><td>8.1 / 19.0 mHz</td><td>8.6 / 22.0 mHz</td><td>124.6 / 170.7 mHz</td><td>0.38&times; (Linear wins)</td></tr>
-    <tr><td>Unlimited (No Cap)</td><td>0</td><td>0</td><td>48.26 Hz</td><td>3.1 / 5.6 mHz</td><td>8.4 / 18.5 mHz</td><td>8.6 / 21.5 mHz</td><td>124.6 / 171.2 mHz</td><td>0.37&times; (Linear wins)</td></tr>
+    <tr><td><strong>10% (Deficit)</strong></td><td>564</td><td><strong>95</strong></td><td>45.31 Hz</td><td>108.6 / 167.8 mHz</td><td><strong>43.2</strong> / 147.0 mHz</td><td><strong>38.9</strong> / 154.4 mHz</td><td>152.8 / 192.1 mHz</td><td><strong>2.51&times; (Trees win)</strong></td></tr>
+    <tr><td>15% (Borderline)</td><td>404</td><td>8</td><td>47.43 Hz</td><td><strong>3.3 / 17.8 mHz</strong></td><td>8.0 / 28.5 mHz</td><td>8.5 / 31.7 mHz</td><td>124.3 / 118.9 mHz</td><td>0.41&times; (Linear wins)</td></tr>
+    <tr class="highlight-row"><td>20% (Design Pt.)</td><td>272</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.6 mHz</td><td>7.9 / 17.2 mHz</td><td>8.3 / 20.1 mHz</td><td>124.5 / 116.7 mHz</td><td>0.38&times; (Linear wins)</td></tr>
+    <tr><td>Nameplate only</td><td>92</td><td>0</td><td>48.20 Hz</td><td>3.0 / 5.0 mHz</td><td>7.7 / 16.6 mHz</td><td>8.4 / 19.5 mHz</td><td>124.5 / 117.4 mHz</td><td>0.39&times; (Linear wins)</td></tr>
   </tbody>
 </table>
 
 <div class="fig-box">
   <img src="__IMG_FIG15__" alt="Reserve adequacy sweep and saturation-driven regime crossover">
-  <div class="fig-cap"><strong>Figure 5 (<code>fig15_reserve_adequacy_sweep.png</code>):</strong> (a) Regime crossover between linear Ridge and nonlinear trees (GBDT, RF) as spinning reserve crosses the N-1 minimum (<code>16.1%</code>). (b) Saturated scenarios (<code>541 &rarr; 185 &rarr; 0</code>), non-arresting events (<code>65 &rarr; 0</code>), and lowest system nadir across all 4 margins.</div>
+  <div class="fig-cap"><strong>Figure 5 (<code>fig15_reserve_adequacy_sweep.png</code>):</strong> (a) Regime crossover between linear Ridge and nonlinear trees (GBDT, RF) as spinning reserve drops below the largest-unit share (<code>16.1%</code>). (b) Saturated scenarios (<code>564 &rarr; 272 &rarr; 0</code>), non-arresting events (<code>95 &rarr; 0</code>), and lowest system nadir across all 4 margins.</div>
 </div>
 
 <h3>5.3 Primary Grouped Cross-Validation (LOGO, LOLO, LORO; N = 270)</h3>
@@ -515,19 +527,19 @@ def build_html() -> str:
     </tr>
   </thead>
   <tbody>
-    <tr class="highlight-row"><td>Ridge Linear (Proposed)</td><td>4.1 mHz (12.9, G38)</td><td>3.9 mHz (5.8)</td><td>3.1 mHz (4.0)</td><td>0.9994</td><td>Best across all 3 grouped CV schemes</td></tr>
-    <tr><td>Poly Swing Surrogate</td><td>4.4 mHz (9.3, G38)</td><td>6.0 mHz (8.4)</td><td>3.6 mHz (4.1)</td><td>0.9994</td><td>Smooth global extrapolation</td></tr>
-    <tr><td>Gradient Boosting (GBDT)</td><td>11.2 mHz (42.9, G30)</td><td>22.1 mHz (42.6)</td><td>8.8 mHz (12.4)</td><td>0.9914</td><td>Leaf quantization under unseen trips</td></tr>
-    <tr><td>Random Forest / HistGBDT</td><td>12.7 / 14.0 mHz</td><td>26.4 / 30.3 mHz</td><td>9.7 / 11.8 mHz</td><td>0.9887</td><td>Degrades on held-out G30 / loss 1.0</td></tr>
-    <tr><td><strong>MLP Regressor</strong></td><td><strong>32.5 mHz (141.4, G39!)</strong></td><td><strong>50.1 mHz (88.0)</strong></td><td>10.2 mHz (12.1)</td><td><strong>0.8677</strong></td><td>Memorizes bus signatures; collapses!</td></tr>
-    <tr><td>SVR (RBF)</td><td>19.3 mHz (73.1, G39)</td><td>58.9 mHz (141.0)</td><td>9.2 mHz (20.1)</td><td>0.9737</td><td>RBF kernel loses support on G39</td></tr>
-    <tr><td>Physics SFR (Zero-Fit)</td><td>109.7 mHz (257.4, G39)</td><td>109.7 mHz (144.5)</td><td>109.7 mHz (128.0)</td><td>0.7055</td><td>Zero-fit analytical anchor</td></tr>
+    <tr class="highlight-row"><td>Ridge Linear (Proposed)</td><td>4.3 mHz (14.4, G38)</td><td>4.4 mHz (6.2)</td><td>3.3 mHz (4.2)</td><td>0.9993</td><td>Best across all 3 grouped CV schemes</td></tr>
+    <tr><td>Poly Swing Surrogate</td><td>4.7 mHz (10.9, G38)</td><td>5.8 mHz (8.8)</td><td>3.7 mHz (4.3)</td><td>0.9993</td><td>Smooth global extrapolation</td></tr>
+    <tr><td>Gradient Boosting (GBDT)</td><td>11.6 mHz (42.6, G30)</td><td>22.0 mHz (42.3)</td><td>8.8 mHz (11.9)</td><td>0.9907</td><td>Leaf quantization under unseen trips</td></tr>
+    <tr><td>Random Forest / HistGBDT</td><td>13.0 / 14.3 mHz</td><td>26.4 / 30.3 mHz</td><td>10.0 / 12.1 mHz</td><td>0.9881</td><td>Degrades on held-out G30 / loss 1.0</td></tr>
+    <tr><td><strong>MLP Regressor</strong></td><td><strong>52.5 mHz (245.5, G39!)</strong></td><td><strong>32.8 mHz (48.3)</strong></td><td>9.0 mHz (12.2)</td><td><strong>0.5806</strong></td><td>Memorizes bus signatures; collapses!</td></tr>
+    <tr><td>SVR (RBF)</td><td>19.6 mHz (73.5, G39)</td><td>59.1 mHz (141.5)</td><td>9.3 mHz (20.4)</td><td>0.9731</td><td>RBF kernel loses support on G39</td></tr>
+    <tr><td>Physics SFR (Zero-Fit)</td><td>109.5 mHz (257.4, G39)</td><td>109.5 mHz (144.0)</td><td>109.5 mHz (127.7)</td><td>0.7080</td><td>Zero-fit analytical anchor</td></tr>
   </tbody>
 </table>
 
 <div class="fig-box">
   <img src="__IMG_FIG16__" alt="Grouped CV generalization across LOGO, LOLO, and LORO">
-  <div class="fig-cap"><strong>Figure 6 (<code>fig16_grouped_cv_generalization.png</code>):</strong> (a) Pooled MAE with 95% t-CIs and worst-fold markers across LOGO/LOLO/LORO. (b) Per-generator LOGO MAE showing MLP exploding to <code>141.4 mHz</code> on held-out <code>G39</code> while Ridge stays under <code>12.9 mHz</code> across all 10 units. (c) Grouped CV classification Brier scores &amp; missed-insecure counts.</div>
+  <div class="fig-cap"><strong>Figure 6 (<code>fig16_grouped_cv_generalization.png</code>):</strong> (a) Pooled MAE with 95% t-CIs and worst-fold markers across LOGO/LOLO/LORO. (b) Per-generator LOGO MAE showing MLP exploding to <code>245.5 mHz</code> on held-out <code>G39</code> while Ridge stays under <code>14.4 mHz</code> across all 10 units. (c) Grouped CV classification Brier scores &amp; missed-insecure counts.</div>
 </div>
 
 <h3>5.4 Security Classification (9 Models), Per-Bin Calibration &amp; Validation-Locked Safety Threshold</h3>
@@ -548,18 +560,18 @@ def build_html() -> str:
     <tr><td>Logistic Regression</td><td>0.0078</td><td>0.9767</td><td>0.9930</td><td>0.0219</td><td>0.0238</td><td>&mdash;</td><td>1/31</td></tr>
     <tr><td>Decision Tree</td><td>0.0063</td><td>0.9767</td><td>0.9773</td><td>0.0192</td><td>0.0192</td><td>&mdash;</td><td>1/31</td></tr>
     <tr><td>Random Forest</td><td>0.0084</td><td>0.9767</td><td>1.0000</td><td>0.0077</td><td>0.0228</td><td>&mdash;</td><td>1/31</td></tr>
-    <tr><td>Uncalibrated GBDT</td><td>0.0138</td><td>0.9767</td><td>0.9773</td><td>0.0191</td><td>0.0196</td><td>0.0299 / 0.0268</td><td>1/31</td></tr>
+    <tr><td>Uncalibrated GBDT</td><td>0.0138</td><td>0.9767</td><td>0.9773</td><td>0.0191</td><td>0.0196</td><td>0.0205 / 0.0174</td><td>1/31</td></tr>
     <tr><td>HistGradientBoosting (sklearn)</td><td>0.0143</td><td>0.9767</td><td>0.9989</td><td>0.0106</td><td>0.0063</td><td>&mdash;</td><td>1/31</td></tr>
-    <tr><td>Calibrated GBDT (Platt)</td><td>0.0065</td><td>0.9767</td><td>0.9955</td><td>0.0170</td><td>0.0282</td><td>0.0092 / 0.0225</td><td>1/31</td></tr>
-    <tr><td>Calibrated GBDT (Isotonic)</td><td>0.0143</td><td>0.9767</td><td>0.9728</td><td>0.0209</td><td>0.0271</td><td>0.0077 / 0.0069</td><td>1/31</td></tr>
-    <tr class="highlight-row"><td>Calibrated Ridge (Platt, Proposed)</td><td>0.0049</td><td>1.0000</td><td>1.0000</td><td>0.0070</td><td>0.0290</td><td>0.0074 / 0.0200</td><td>0/31</td></tr>
-    <tr class="highlight-row"><td>Calibrated Ridge (Isotonic, Proposed)</td><td>0.0049</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0033 / 0.0041</td><td>0/31</td></tr>
+    <tr><td>Calibrated GBDT (Platt)</td><td>0.0058</td><td>0.9767</td><td>0.9955</td><td>0.0156</td><td>0.0282</td><td>0.0116 / 0.0213</td><td>1/31</td></tr>
+    <tr><td>Calibrated GBDT (Isotonic)</td><td>0.0036</td><td>0.9767</td><td>0.9955</td><td>0.0145</td><td>0.0161</td><td>0.0095 / 0.0113</td><td>1/31</td></tr>
+    <tr class="highlight-row"><td>Calibrated Ridge (Platt, Proposed)</td><td>0.0048</td><td>1.0000</td><td>1.0000</td><td>0.0069</td><td>0.0291</td><td>0.0102 / 0.0216</td><td>0/31</td></tr>
+    <tr class="highlight-row"><td>Calibrated Ridge (Isotonic, Proposed)</td><td>0.0047</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0035 / 0.0053</td><td>0/31</td></tr>
   </tbody>
 </table>
 
 <div class="callout">
   <strong>Zero Test Tuning on Safety Threshold &tau;:</strong>
-  Rather than picking <code>&tau;</code> on test data, we select <code>&tau;</code> strictly on 5-fold OOF predictions (<code>N=218</code>, <code>113</code> insecure) via the zero-missed safety criterion and theoretical Bayes cost ratios (<code>5:1</code>, <code>10:1</code>). For <strong>Calibrated Ridge (Platt)</strong>, OOF-locked <strong><code>&tau;<sub>safe</sub> = 0.66</code></strong> yields <code>0</code> OOF missed (Clopper-Pearson 95% upper bound <code>&le; 2.62%</code>) and transfers directly to held-out evaluation with <strong><code>0/52</code> ID missed</strong> (<code>F<sub>1</sub> = 1.0000</code>, <code>0</code> false alarms) and <strong><code>0/480</code> OOD missed</strong> (<code>F<sub>1</sub> = 0.9886</code>, <code>4</code> false alarms).
+  Rather than picking <code>&tau;</code> on test data, we select <code>&tau;</code> strictly on 5-fold OOF predictions (<code>N=218</code>, <code>113</code> insecure) via the zero-missed safety criterion and theoretical Bayes cost ratios (<code>5:1</code>, <code>10:1</code>). For <strong>Calibrated Ridge (Platt)</strong>, OOF-locked <strong><code>&tau;<sub>safe</sub> = 0.66</code></strong> yields <code>0</code> OOF missed (Clopper-Pearson 95% upper bound <code>&le; 2.62%</code>) and transfers directly to held-out evaluation with <strong><code>0/52</code> ID missed</strong> (<code>F<sub>1</sub> = 1.0000</code>, <code>0</code> false alarms) and <strong><code>1/480</code> OOD missed</strong> (<code>F<sub>1</sub> = 0.9926</code>, <code>2</code> false alarms).
 </div>
 
 <div class="fig-box">
@@ -569,11 +581,11 @@ def build_html() -> str:
 
 <div class="fig-box">
   <img src="__IMG_FIG08__" alt="Calibration reliability curves with exact per-bin counts">
-  <div class="fig-cap"><strong>Figure 8 (<code>fig08_calibration_reliability.png</code>):</strong> Learned 5-fold cross-fit Platt sigmoid (Ridge <code>A = 74.74</code>; GBDT <code>A = 72.72</code>) and 6-knot pooled PAVA Isotonic curves (<code>N<sub>cal</sub> = 218</code>), 10-bin reliability diagram across <code>N = 532</code> held-out runs annotated with exact per-bin sample counts (max tail bin <code>n = 313</code> vs. <code>1&ndash;9</code> boundary events in interior bins), and Val/Test Brier &amp; ECE comparisons.</div>
+  <div class="fig-cap"><strong>Figure 8 (<code>fig08_calibration_reliability.png</code>):</strong> Learned 5-fold cross-fit Platt sigmoid (Ridge <code>A = 74.57</code>; GBDT <code>A = 71.95</code>) and 6-knot pooled PAVA Isotonic curves (<code>N<sub>cal</sub> = 218</code>), 10-bin reliability diagram across <code>N = 532</code> held-out runs annotated with exact per-bin sample counts (max tail bin <code>n = 284</code> vs. <code>1&ndash;9</code> boundary events in interior bins), and Val/Test Brier &amp; ECE comparisons.</div>
 </div>
 
-<h3>5.5 Genuine Split Conformal &amp; CQR Uncertainty Quantification</h3>
-<p>Replacing the earlier wide heuristic quantile interval (<code>0.66 Hz</code>), we implement finite-sample distribution-free split conformal prediction calibrated strictly on disjoint <code>val</code> (<code>N<sub>cal</sub> = 70</code>, guarantee <code>&ge; 0.9577</code>):</p>
+<h3>5.5 Split Conformal &amp; CQR Uncertainty Quantification</h3>
+<p>We implement finite-sample distribution-free split conformal prediction calibrated strictly on disjoint <code>val</code> (<code>N<sub>cal</sub> = 70</code>, guarantee <code>&ge; 0.9577</code>):</p>
 
 <table>
   <thead>
@@ -587,17 +599,17 @@ def build_html() -> str:
     </tr>
   </thead>
   <tbody>
-    <tr><td>Split Conformal Ridge (Unweighted)</td><td>96.15% / 0.0207 Hz</td><td>100.0%</td><td>81.25% / 0.0207 Hz</td><td>93.91%</td><td>+0.0% (constant)</td></tr>
-    <tr class="highlight-row"><td>Locally-Weighted Split Conformal Ridge (Proposed)</td><td>96.15% / 0.0179 Hz</td><td>100.0%</td><td>90.62% / 0.0258 Hz</td><td>93.04%</td><td>+44.1% (adaptive)</td></tr>
-    <tr><td>Split Conformal GBDT (Unweighted)</td><td>98.08% / 0.0957 Hz</td><td>100.0%</td><td>90.21% / 0.0957 Hz</td><td>100.0%</td><td>+0.0% (constant)</td></tr>
-    <tr><td>Locally-Weighted Split Conformal GBDT</td><td>96.15% / 0.0568 Hz</td><td>100.0%</td><td>90.00% / 0.0818 Hz</td><td>99.13%</td><td>+44.1% (adaptive)</td></tr>
-    <tr><td>Conformalized Quantile Regression (GBDT CQR)</td><td>96.15% / 0.2946 Hz</td><td>92.86%</td><td>88.12% / 0.3378 Hz</td><td>97.39%</td><td>+14.7% (adaptive)</td></tr>
+    <tr><td>Split Conformal Ridge (Unweighted)</td><td>100.00% / 0.0248 Hz</td><td>100.0%</td><td>88.12% / 0.0248 Hz</td><td>97.44%</td><td>+0.0% (constant)</td></tr>
+    <tr class="highlight-row"><td>Locally-Weighted Split Conformal Ridge (Proposed)</td><td>96.15% / 0.0208 Hz</td><td>100.0%</td><td>91.46% / 0.0246 Hz</td><td>94.87%</td><td>+18.3% (adaptive)</td></tr>
+    <tr><td>Split Conformal GBDT (Unweighted)</td><td>100.00% / 0.1084 Hz</td><td>100.0%</td><td>93.75% / 0.1084 Hz</td><td>100.0%</td><td>+0.0% (constant)</td></tr>
+    <tr><td>Locally-Weighted Split Conformal GBDT</td><td>100.00% / 0.0670 Hz</td><td>100.0%</td><td>92.71% / 0.0793 Hz</td><td>100.00%</td><td>+18.3% (adaptive)</td></tr>
+    <tr><td>Conformalized Quantile Regression (GBDT CQR)</td><td>96.15% / 0.3441 Hz</td><td>92.86%</td><td>92.29% / 0.3597 Hz</td><td>100.00%</td><td>+4.5% (adaptive)</td></tr>
   </tbody>
 </table>
 
 <div class="fig-box">
   <img src="__IMG_FIG10__" alt="OOD generalization breakdown and conformal widths">
-  <div class="fig-cap"><strong>Figure 9 (<code>fig10_ood_generalization.png</code>):</strong> Cross-regime OOD breakdown across <code>N = 480</code> scenarios and genuine 95% split conformal / CQR widths: Locally-Weighted Split Conformal Ridge delivers sharp <code>0.0179 Hz</code> ID and <code>0.0258 Hz</code> OOD intervals (~37&times; sharper than the legacy <code>0.66 Hz</code> heuristic).</div>
+  <div class="fig-cap"><strong>Figure 9 (<code>fig10_ood_generalization.png</code>):</strong> Cross-regime OOD breakdown across <code>N = 480</code> scenarios and 95% split conformal / CQR widths: Locally-Weighted Split Conformal Ridge delivers sharp <code>0.0208 Hz</code> ID and <code>0.0246 Hz</code> OOD intervals.</div>
 </div>
 
 <h3>5.6 Earliness Sweep, Detection-Delay Sweep, Matched-Noise PMU Study, Sparse PMUs &amp; Frame-Budget Timing</h3>
@@ -608,25 +620,25 @@ def build_html() -> str:
     <table>
       <thead><tr><th>T<sub>obs</sub></th><th>Ridge ID / OOD</th><th>GBDT ID / OOD</th><th>Mean t<sub>lead</sub></th></tr></thead>
       <tbody>
-        <tr><td><code>0.5 s</code></td><td>6.3 / 12.4 mHz</td><td>12.3 / 28.3 mHz</td><td>1.79 s</td></tr>
-        <tr class="highlight-row"><td><code>1.0 s</code></td><td>3.1 / 6.0 mHz</td><td>8.1 / 19.0 mHz</td><td>1.29 s</td></tr>
-        <tr><td><code>1.5 s</code></td><td>3.0 / 5.6 mHz</td><td>7.1 / 22.5 mHz</td><td>0.79 s</td></tr>
-        <tr><td><code>2.0 s</code></td><td>2.6 / 4.8 mHz</td><td>7.4 / 23.4 mHz</td><td>0.29 s</td></tr>
+        <tr><td><code>0.5 s</code></td><td>6.3 / 9.0 mHz</td><td>11.9 / 21.8 mHz</td><td>1.80 s</td></tr>
+        <tr class="highlight-row"><td><code>1.0 s</code></td><td>3.0 / 5.6 mHz</td><td>7.9 / 17.2 mHz</td><td>1.30 s</td></tr>
+        <tr><td><code>1.5 s</code></td><td>3.0 / 4.4 mHz</td><td>6.2 / 19.6 mHz</td><td>0.80 s</td></tr>
+        <tr><td><code>2.0 s</code></td><td>2.6 / 3.8 mHz</td><td>6.4 / 18.7 mHz</td><td>0.30 s</td></tr>
       </tbody>
     </table>
-    <p><code>T<sub>obs</sub> = 1.0 s</code> is <code>100%</code> causal (<code>750/750</code>; <code>6</code> OOD exclusions at <code>2.0 s</code>) while preserving <code>1.29 s</code> ID mean lead time.</p>
+    <p><code>T<sub>obs</sub> = 1.0 s</code> is <code>100%</code> causal (<code>750/750</code>; <code>1</code> OOD exclusions at <code>2.0 s</code>) while preserving <code>1.30 s</code> ID mean lead time.</p>
   </div>
   <div class="card">
     <h3>Matched-Noise PMU, Sparse 13/39 &amp; 25 fps</h3>
     <table>
       <thead><tr><th>Stress Condition</th><th>ID MAE / F1</th><th>OOD MAE / F1</th></tr></thead>
       <tbody>
-        <tr class="highlight-row"><td>Matched Ridge @ 5 mHz</td><td>3.6 mHz / 1.0000</td><td>5.6 mHz / 0.9944</td></tr>
-        <tr class="highlight-row"><td>Matched Ridge @ 20 mHz</td><td>4.7 mHz / 1.0000</td><td>5.8 mHz / 0.9910</td></tr>
-        <tr><td>Clean-Mis. Ridge @ 20 mHz</td><td>18.1 mHz / 0.9756</td><td>17.5 mHz / 0.9697</td></tr>
-        <tr><td>Matched GBDT @ 20 mHz</td><td>6.6 mHz / 1.0000</td><td>17.7 mHz / 0.9932</td></tr>
-        <tr><td>Sparse 13/39 PMU (33.3%)</td><td>11.1 mHz / 1.0000</td><td>24.3 mHz / 0.9858</td></tr>
-        <tr><td>Reduced 25 fps Stream</td><td>9.3 mHz / 0.9767</td><td>24.3 mHz / 0.9888</td></tr>
+        <tr class="highlight-row"><td>Matched Ridge @ 5 mHz</td><td>3.5 mHz / 1.0000</td><td>5.2 mHz / 0.9826</td></tr>
+        <tr class="highlight-row"><td>Matched Ridge @ 20 mHz</td><td>4.6 mHz / 1.0000</td><td>5.0 mHz / 0.9840</td></tr>
+        <tr><td>Clean-Mis. Ridge @ 20 mHz</td><td>20.9 mHz / 0.9705</td><td>19.8 mHz / 0.9711</td></tr>
+        <tr><td>Matched GBDT @ 20 mHz</td><td>6.5 mHz / 1.0000</td><td>15.7 mHz / 0.9831</td></tr>
+        <tr><td>Sparse 13/39 PMU (33.3%)</td><td>10.2 mHz / 1.0000</td><td>22.1 mHz / 0.9854</td></tr>
+        <tr><td>Reduced 25 fps Stream</td><td>8.0 mHz / 0.9767</td><td>19.8 mHz / 0.9831</td></tr>
       </tbody>
     </table>
   </div>
@@ -639,22 +651,22 @@ def build_html() -> str:
 
 <div class="fig-box">
   <img src="__IMG_FIG17__" alt="Event detection delay and pre-event baseline sweep">
-  <div class="fig-cap"><strong>Figure 11 (<code>fig17_detection_delay_sweep.png</code>):</strong> Sensitivity to post-trip event-detection delay (<code>0&ndash;200 ms</code>): replacing the fixed <code>50.0 Hz</code> reference with a causal <code>1 s</code> pre-event baseline halves Ridge delay error (<code>54.4 &rarr; 29.1 mHz</code> at <code>40 ms</code>; <code>227.2 &rarr; 113.6 mHz</code> at <code>200 ms</code>), incurs <code>0</code> causal exclusions, and keeps minimum lead time <code>&ge; 0.58 s</code>.</div>
+  <div class="fig-cap"><strong>Figure 11 (<code>fig17_detection_delay_sweep.png</code>):</strong> Sensitivity to post-trip event-detection delay (<code>0&ndash;200 ms</code>): replacing the fixed <code>50.0 Hz</code> reference with a causal <code>1 s</code> pre-event baseline reduces Ridge delay error (<code>65.7 &rarr; 41.6 mHz</code> at <code>40 ms</code>; <code>272.4 &rarr; 164.1 mHz</code> at <code>200 ms</code>), incurs <code>0</code> causal exclusions, and keeps minimum lead time <code>&ge; 0.74 s</code>. The violet curve is Ridge trained on delay-augmented windows (<code>4.2 mHz</code> ID at <code>200 ms</code>).</div>
 </div>
 
 <div class="fig-box">
   <img src="__IMG_FIG11__" alt="Unconfounded matched-noise PMU robustness study">
-  <div class="fig-cap"><strong>Figure 12 (<code>fig11_pmu_noise_robustness.png</code>):</strong> Unconfounded matched-noise vs. clean-mismatched evaluation (<code>0&ndash;20 mHz</code>, 5 trials). Under matched noise, Calibrated Ridge maintains <code>3.6&ndash;4.7 mHz</code> ID MAE (<code>F<sub>1</sub> = 1.0000</code>) and <code>5.6&ndash;5.8 mHz</code> OOD MAE, outperforming matched-noise GBDT at every noise level.</div>
+  <div class="fig-cap"><strong>Figure 12 (<code>fig11_pmu_noise_robustness.png</code>):</strong> Unconfounded matched-noise vs. clean-mismatched evaluation (<code>0&ndash;20 mHz</code>, 5 trials). Under matched noise, Calibrated Ridge maintains <code>3.5&ndash;4.6 mHz</code> ID MAE (<code>F<sub>1</sub> = 1.0000</code>) and <code>5.2&ndash;5.0 mHz</code> OOD MAE, outperforming matched-noise GBDT at every noise level.</div>
 </div>
 
 <div class="fig-box">
   <img src="__IMG_FIG12__" alt="Feature importance and partial PMU ablations">
-  <div class="fig-cap"><strong>Figure 13 (<code>fig12_feature_importance_and_ablation.png</code>):</strong> Permutation importance across all 14 features (<code>freq_dev_integral</code> #1 at <code>+168.4 mHz</code>, 5-seed Spearman <code>0.847</code>) alongside sparse <code>13/39</code>-bus PMU and <code>25 fps</code> ablations.</div>
+  <div class="fig-cap"><strong>Figure 13 (<code>fig12_feature_importance_and_ablation.png</code>):</strong> Permutation importance across all 14 features (<code>freq_dev_integral</code> #1 at <code>+168.7 mHz</code>, 5-seed Spearman <code>0.858</code>) alongside sparse <code>13/39</code>-bus PMU and <code>25 fps</code> ablations.</div>
 </div>
 
 <div class="fig-box">
   <img src="__IMG_FIG13__" alt="6-stage online latency vs 20 ms PMU frame budget and learning curve">
-  <div class="fig-cap"><strong>Figure 14 (<code>fig13_latency_and_learning_curve.png</code>):</strong> (a) Desktop CPU Python <code>perf_counter_ns</code> 6-stage online timing: <code>2.75 ms</code> (<code>13.8%</code> of a <code>20 ms</code> 50-fps frame) for the Ridge pipeline and <code>3.2861 ms</code> median (<code>16.4%</code>; P99 <code>4.7131 ms</code> = <code>23.6%</code>) for the GBDT pipeline. (b) Disjoint scenario-level learning curve (<code>20%&ndash;100%</code> of <code>train</code>).</div>
+  <div class="fig-cap"><strong>Figure 14 (<code>fig13_latency_and_learning_curve.png</code>):</strong> (a) Desktop CPU Python <code>perf_counter_ns</code> 6-stage online timing: <code>0.80 ms</code> (<code>4.0%</code> of a <code>20 ms</code> 50-fps frame) for the Ridge pipeline and <code>0.9032 ms</code> median (<code>4.5%</code>; P99 <code>1.7928 ms</code> = <code>9.0%</code>) for the GBDT pipeline. (b) Disjoint scenario-level learning curve (<code>20%&ndash;100%</code> of <code>train</code>).</div>
 </div>
 
 <h2>6. Declared Scope, Threats to Validity / Limitations &amp; Exact Future Work</h2>
@@ -663,7 +675,7 @@ def build_html() -> str:
   <div class="card">
     <h3>Declared Modelling Scope (Intentional Choices)</h3>
     <ul>
-      <li><strong>Electromechanical Swing &amp; Governor Model:</strong> Classical 2nd-order synchronous machine (constant transient EMF <code>E'</code>) + 1st-order lag governor (<code>R=5%</code>, <code>T<sub>g</sub>=4.20 s</code>, no reheat; <code>3</code> states/unit) with N-1 <code>20%</code> spinning-reserve ceiling <code>P<sub>max</sub>=(1+0.20)|P<sub>m0</sub>|</code> and Kron-reduced constant-impedance post-fault loads.</li>
+      <li><strong>Electromechanical Swing &amp; Governor Model:</strong> Classical 2nd-order synchronous machine (constant transient EMF <code>E'</code>) + 1st-order lag governor (<code>R=5%</code>, <code>T<sub>g</sub>=4.20 s</code>, no reheat; <code>3</code> states/unit) with <code>20%</code> spinning-reserve ceiling <code>P<sub>max</sub>=min((1+0.20)|P<sub>m0</sub>|, S<sub>rated</sub>)</code> and Kron-reduced constant-impedance post-fault loads.</li>
       <li><strong>Approach B Renewable Displacement:</strong> Co-located constant-power GFL effective inertia, damping, and droop derating across all 9 non-slack units at unchanged pre-fault bus active power, cleanly isolating inertia reduction from AC redispatch.</li>
       <li><strong>Advisory EMS Scope:</strong> Designed as a decision-support pre-nadir screening prototype, not an autonomous protection relay.</li>
     </ul>
@@ -674,7 +686,7 @@ def build_html() -> str:
       <li><strong>Online Disturbance Time (<code>t<sub>0</sub></code>):</strong> Training uses exact simulator trip timestamps; online control rooms experience trigger latency (bounded by our <code>0&ndash;200 ms</code> detection-delay sweep and causal <code>1 s</code> pre-event baseline).</li>
       <li><strong>Synthetic PMU Front-End:</strong> Additive Gaussian bus noise + causal 5-pt backward OLS omits real PDC packet jitter, GPS phase jumps, CT/PT transients, and field utility PMU recordings.</li>
       <li><strong>Single Topology &amp; ID Test Sample Size:</strong> <code>750</code> scenarios on one 39-bus system (<code>N=52</code> ID test limits power for sub-<code>5 mHz</code> gaps; supplemented by <code>N=270</code> grouped CV and <code>N=480</code> OOD).</li>
-      <li><strong>Desktop User-Space Timing:</strong> Measured via macOS Python <code>perf_counter_ns</code>, not RTOS or HIL relay certification.</li>
+      <li><strong>Desktop User-Space Timing:</strong> Measured via Python <code>perf_counter_ns</code> on a desktop CPU, not RTOS or HIL relay certification.</li>
     </ul>
   </div>
 </div>
@@ -694,7 +706,7 @@ def build_html() -> str:
 # Single Master Command (Simulation -> Extraction -> Validation -> Training -> Benchmarks -> 17 Figures -> Docs)
 .venv/bin/python3 scripts/run_all.py --config configs/default_50hz.yaml --with-figures
 
-# Fast Reproduction Reusing Existing Raw Trajectories + Full Isolated Test Suite (274 Tests)
+# Fast Reproduction Reusing Existing Raw Trajectories + Full Isolated Test Suite (304 Tests)
 .venv/bin/python3 scripts/run_all.py --config configs/default_50hz.yaml --skip-simulation --with-figures
 .venv/bin/pytest tests/ -q</pre>
 
@@ -710,17 +722,17 @@ def build_html() -> str:
     <tr>
       <td><strong>Aditya Jha</strong><br>Member 1 — Grid Physics Lead</td>
       <td><code>ieee39_data.py</code>, <code>renewables.py</code>, <code>dynamic_engine.py</code>, <code>run_reserve_study.py</code></td>
-      <td>50.0 Hz IEEE 39-bus model (<code>H<sub>39</sub>=42 s</code>), NR AC power flow (<code>&lt;10<sup>&minus;11</sup> pu</code>), machine-base 5% droop, N-1 <code>20%</code> valve saturation + anti-windup (Check 15 <code>0.0 pu</code> excess), Kron disconnection, and 4-margin reserve sweep.</td>
+      <td>50.0 Hz IEEE 39-bus model (<code>H<sub>39</sub>=42 s</code>), NR AC power flow (<code>&lt;10<sup>&minus;11</sup> pu</code>), machine-base 5% droop, <code>20%</code> nameplate-capped valve saturation + anti-windup (Check 15: <code>0</code> nameplate violations), Kron disconnection, and 4-margin reserve sweep.</td>
     </tr>
     <tr>
       <td><strong>Akshat Jain</strong><br>Member 2 — PMU &amp; Features Lead</td>
       <td><code>pmu_recorder.py</code>, <code>window_slicer.py</code>, <code>extractor.py</code>, <code>dataset_validator.py</code></td>
-      <td><code>raw_sim</code> vs. <code>raw</code> firewall, area-weighted <code>f<sub>sys,pmu</sub></code> vs. COI gap (<code>3.41 mHz</code>), causal 5-pt backward OLS ROCOF (<code>99.97%</code> variance reduction), 14 canonical features, and 15-check SHA-256 audit.</td>
+      <td><code>raw_sim</code> vs. <code>raw</code> firewall, area-weighted <code>f<sub>sys,pmu</sub></code> vs. COI gap (<code>3.17 mHz</code>), causal 5-pt backward OLS ROCOF (<code>99.97%</code> variance reduction), 14 canonical features, and 15-check SHA-256 audit.</td>
     </tr>
     <tr>
       <td><strong>Arshdeep Singh</strong><br>Member 3 — ML, Calibration &amp; Conformal Lead</td>
       <td><code>regressors.py</code>, <code>classifiers.py</code>, <code>calibrated_gb.py</code>, <code>conformal.py</code>, <code>train_models.py</code></td>
-      <td>10 regressors &amp; 9 classifiers (<code>train&rarr;val</code> tuned), proposed Calibrated Ridge Platt/6-knot PAVA Isotonic, Lei et al. LW Split Conformal (<code>0.0179 Hz</code> ID), and OOF-locked <code>&tau;=0.66</code>.</td>
+      <td>10 regressors &amp; 9 classifiers (<code>train&rarr;val</code> tuned), proposed Calibrated Ridge Platt/6-knot PAVA Isotonic, Lei et al. LW Split Conformal (<code>0.0208 Hz</code> ID), and OOF-locked <code>&tau;=0.66</code>.</td>
     </tr>
     <tr>
       <td><strong>Raj Bathla</strong><br>Member 4 — Robustness &amp; Timing Lead</td>
@@ -734,47 +746,47 @@ def build_html() -> str:
 
 <div class="qa">
   <div class="q">Q1: Why does linear Ridge beat tree ensembles (GBDT, RF, HistGBDT) on your benchmark, and why does MLP collapse under LOGO?</div>
-  <div>Two physical and statistical mechanisms explain this completely: (1) Under our N-1 adequate <code>20%</code> spinning-reserve margin and Approach B renewable scaling, primary governor response remains largely unsaturated (only <code>185/750</code> hit a ceiling, <code>0</code> non-arresting), making the map from early PMU integrals, drops, and curvature to <code>f<sub>nadir</sub></code> smooth and near-linear. Global L2 Ridge interpolates and extrapolates smoothly (<code>3.1 mHz</code> ID, <code>6.0 mHz</code> OOD, Holm <code>p = 0.0018</code> vs. GBDT <code>8.1 / 19.0 mHz</code>), whereas tree ensembles suffer axis-aligned leaf quantization and floor out at the minimum training nadir (<code>48.72 Hz</code>). Our 4-margin reserve sweep proves this crossover: when reserve drops to a <code>10%</code> deficit (<code>541/750</code> saturate, <code>65</code> fail to arrest), piecewise-nonlinear collapse makes GBDT (<code>38.1 mHz</code>) and RF (<code>35.3 mHz</code>) beat Ridge (<code>105.5 mHz</code>) by <code>2.77&times;</code>! (2) Although MLP achieves <code>2.6 mHz</code> on random ID splits (not significantly different from Ridge, Holm <code>p = 0.2515</code>), its dense hidden layers memorize generator-specific spatial signatures; under Leave-One-Generator-Out CV, MLP explodes to <strong><code>32.5 mHz</code></strong> pooled MAE (<code>141.4 mHz</code> on held-out <code>G39</code>) and <strong><code>50.1 mHz</code></strong> under LOLO, whereas Ridge stays at <strong><code>4.1 mHz</code></strong> LOGO and <strong><code>3.9 mHz</code></strong> LOLO.</div>
+  <div>Two physical and statistical mechanisms explain this completely: (1) Under our nameplate-capped <code>20%</code> spinning-reserve margin and Approach B renewable scaling, primary governor response remains largely unsaturated (only <code>272/750</code> hit a ceiling, <code>0</code> non-arresting), making the map from early PMU integrals, drops, and curvature to <code>f<sub>nadir</sub></code> smooth and near-linear. Global L2 Ridge interpolates and extrapolates smoothly (<code>3.0 mHz</code> ID, <code>5.6 mHz</code> OOD, Holm <code>p = 0.0018</code> vs. GBDT <code>7.9 / 17.2 mHz</code>), whereas tree ensembles suffer axis-aligned leaf quantization and floor out at the minimum training nadir (<code>48.70 Hz</code>). Our 4-margin reserve sweep proves this crossover: when reserve drops to a <code>10%</code> deficit (<code>564/750</code> saturate, <code>95</code> fail to arrest), piecewise-nonlinear collapse makes GBDT (<code>43.2 mHz</code>) and RF (<code>38.9 mHz</code>) beat Ridge (<code>108.6 mHz</code>) by <code>2.51&times;</code>! (2) Although MLP achieves <code>3.2 mHz</code> on random ID splits (difference from Ridge not statistically significant, Holm <code>p = 0.6239</code>), its dense hidden layers memorize generator-specific spatial signatures; under Leave-One-Generator-Out CV, MLP explodes to <strong><code>52.5 mHz</code></strong> pooled MAE (<code>245.5 mHz</code> on held-out <code>G39</code>) and <strong><code>32.8 mHz</code></strong> under LOLO, whereas Ridge stays at <strong><code>4.3 mHz</code></strong> LOGO and <strong><code>4.4 mHz</code></strong> LOLO.</div>
 </div>
 
 <div class="qa">
   <div class="q">Q2: How do you know the disturbance onset time t<sub>0</sub> online in a real control room?</div>
-  <div>We explicitly declare known simulator onset metadata <code>t<sub>0</sub> = 1.0 s</code> during training as a Threat to Validity / Limitation, and we directly bound online event-trigger sensitivity via our <code>0&ndash;200 ms</code> detection-delay sweep (Figure 11). Shifting the observation window start by <code>&Delta;t<sub>det</sub> &isin; {40, 80, 120, 160, 200} ms</code> shows that referencing drops to a causal <code>1 s</code> pre-event rolling baseline cuts Ridge error nearly in half compared to a fixed <code>50.0 Hz</code> reference (<code>54.4 &rarr; 29.1 mHz</code> at <code>40 ms</code>; <code>227.2 &rarr; 113.6 mHz</code> at <code>200 ms</code>), incurs <strong><code>0</code> causal exclusions</strong> across both ID and OOD, and preserves at least <code>0.87 s</code> ID / <code>0.58 s</code> OOD warning lead time even under a <code>200 ms</code> (10-frame) trigger delay.</div>
+  <div>We explicitly declare known simulator onset metadata <code>t<sub>0</sub> = 1.0 s</code> during training as a Threat to Validity / Limitation, and we directly bound online event-trigger sensitivity via our <code>0&ndash;200 ms</code> detection-delay sweep (Figure 11). Shifting the observation window start by <code>&Delta;t<sub>det</sub> &isin; {40, 80, 120, 160, 200} ms</code> shows that referencing drops to a causal <code>1 s</code> pre-event rolling baseline cuts Ridge error nearly in half compared to a fixed <code>50.0 Hz</code> reference (<code>65.7 &rarr; 41.6 mHz</code> at <code>40 ms</code>; <code>272.4 &rarr; 164.1 mHz</code> at <code>200 ms</code>), incurs <strong><code>0</code> causal exclusions</strong> across both ID and OOD, and preserves at least <code>0.87 s</code> ID / <code>0.74 s</code> OOD warning lead time even under a <code>200 ms</code> (10-frame) trigger delay. Retraining Ridge on delay-augmented windows cuts the <code>200 ms</code> error to <code>4.2 / 5.2 mHz</code> (ID / OOD) with <code>1</code> / <code>5</code> missed insecure cases.</div>
 </div>
 
 <div class="qa">
   <div class="q">Q3: What stops a generator's governor from exceeding its physical turbine rating during a large contingency?</div>
-  <div>Every synchronous generator includes an explicit turbine valve saturation ceiling <code>P<sub>max,i</sub> = (1 + m)&middot;|P<sub>m0,i</sub>|</code> with governor anti-windup inside <code>dynamic_engine.py</code>: the governor setpoint <code>P<sub>m0,i</sub> &minus; &Delta;&omega;<sub>i</sub>/R<sub>sys,i</sub></code> is clipped to <code>[0, P<sub>max,i</sub>]</code> before driving <code>dP<sub>m,i</sub>/dt</code>. Because the single largest contingency (<code>G10</code> at Bus 39, <code>1,000 MW</code>) equals <code>1,000 / 6,192.8 MW = 16.1%</code> of base generation, we size the primary spinning-reserve headroom to the N-1 adequate design margin <code>m = 0.20</code> (<code>20%</code>). Across all <code>750</code> scenarios, <code>185</code> realistically hit individual unit valve limits, <code>0</code> fail to arrest, and automated Quality Check 15 verifies <strong><code>max(P<sub>m</sub> &minus; P<sub>max</sub>) = 0.0 pu</code></strong> (<code>0</code> turbine-limit violations).</div>
+  <div>Every synchronous generator includes an explicit turbine valve saturation ceiling <code>P<sub>max,i</sub> = min((1 + m)&middot;|P<sub>m0,i</sub>|, S<sub>i</sub>)</code> (never above nameplate) with governor anti-windup inside <code>dynamic_engine.py</code>: the governor setpoint <code>P<sub>m0,i</sub> &minus; &Delta;&omega;<sub>i</sub>/R<sub>sys,i</sub></code> is clipped to <code>[0, P<sub>max,i</sub>]</code> before driving <code>dP<sub>m,i</sub>/dt</code>. Because the single largest contingency (<code>G10</code> at Bus 39, <code>1,000 MW</code>) equals <code>1,000 / 6,192.8 MW = 16.1%</code> of base generation, we size the primary spinning-reserve headroom to the design margin <code>m = 0.20</code> (<code>20%</code>). Across all <code>750</code> scenarios, <code>272</code> realistically hit individual unit valve limits, <code>0</code> fail to arrest, and automated Quality Check 15 verifies <strong><code>max(P<sub>m</sub> &minus; P<sub>max</sub>) = 0.0 pu</code></strong> (<code>0</code> turbine-limit violations).</div>
 </div>
 
 <div class="qa">
-  <div class="q">Q4: Why was the earlier prediction interval 0.66 Hz wide, and how is uncertainty quantified now?</div>
-  <div>The earlier pipeline relied on a heuristic blend of quantile tree bounds and OOD distance inflation that produced overly conservative <code>0.66 Hz</code> intervals — too coarse to distinguish secure from insecure contingencies around <code>49.50 Hz</code>. We replaced that heuristic completely with genuine distribution-free <strong>Locally-Weighted Split Conformal Prediction</strong> (Lei et al. [29]) calibrated strictly on disjoint <code>val</code> residuals (<code>N<sub>cal</sub> = 70</code>, finite-sample guarantee <code>&ge; 0.9577</code>) atop our Ridge regressor, benchmarked against Unweighted Split Conformal and GBDT CQR (Romano et al. [30]). Locally-Weighted Split Conformal Ridge achieves <strong><code>0.0179 Hz</code> ID width</strong> (<code>96.15%</code> coverage; <code>100.0%</code> near <code>49.50&plusmn;0.10 Hz</code>) and adaptively widens by <code>+44.1%</code> to <strong><code>0.0258 Hz</code> on OOD-All</strong> (<code>90.62%</code> coverage; <code>93.04%</code> near <code>49.50&plusmn;0.10 Hz</code>) — roughly <strong>37&times; sharper</strong> than the old <code>0.66 Hz</code> heuristic.</div>
+  <div class="q">Q4: How is prediction uncertainty quantified?</div>
+  <div>We use distribution-free <strong>Locally-Weighted Split Conformal Prediction</strong> (Lei et al. [29]) calibrated strictly on disjoint <code>val</code> residuals (<code>N<sub>cal</sub> = 70</code>, finite-sample guarantee <code>&ge; 0.9577</code>) atop our Ridge regressor, benchmarked against Unweighted Split Conformal and GBDT CQR (Romano et al. [30]). Locally-Weighted Split Conformal Ridge achieves <strong><code>0.0208 Hz</code> ID width</strong> (<code>96.15%</code> coverage; <code>100.0%</code> near <code>49.50&plusmn;0.10 Hz</code>) and adaptively widens by <code>+18.3%</code> to <strong><code>0.0246 Hz</code> on OOD-All</strong> (<code>91.46%</code> coverage; <code>94.87%</code> near <code>49.50&plusmn;0.10 Hz</code>).</div>
 </div>
 
 <div class="qa">
   <div class="q">Q5: Was the conservative safety threshold &tau; chosen by peeking at test data?</div>
-  <div>No — zero test-set tuning is used. Every operating threshold <code>&tau;</code> is selected strictly on the 5-fold out-of-fold validation predictions (<code>N = 218</code>, containing <code>113</code> insecure contingencies) via either the zero-missed safety criterion (<code>Val_Zero_Missed_Safe</code>) or analytical Bayes cost ratios (<code>5:1</code> &rarr; <code>&tau; = 0.8333</code>; <code>10:1</code> &rarr; <code>&tau; = 0.9091</code>), then locked and evaluated once on held-out ID test and OOD. For Calibrated Ridge (Platt), OOF-locked <code>&tau;<sub>safe</sub> = 0.66</code> achieves <code>0</code> OOF missed (Clopper-Pearson 95% upper bound <code>&le; 2.62%</code>) and transfers cleanly to <strong><code>0/52</code> ID missed</strong> (<code>F<sub>1</sub> = 1.0000</code>) and <strong><code>0/480</code> OOD missed</strong> (<code>F<sub>1</sub> = 0.9886</code>, only <code>4</code> false alarms).</div>
+  <div>No — zero test-set tuning is used. Every operating threshold <code>&tau;</code> is selected strictly on the 5-fold out-of-fold validation predictions (<code>N = 218</code>, containing <code>113</code> insecure contingencies) via either the zero-missed safety criterion (<code>Val_Zero_Missed_Safe</code>) or analytical Bayes cost ratios (<code>5:1</code> &rarr; <code>&tau; = 0.8333</code>; <code>10:1</code> &rarr; <code>&tau; = 0.9091</code>), then locked and evaluated once on held-out ID test and OOD. For Calibrated Ridge (Platt), OOF-locked <code>&tau;<sub>safe</sub> = 0.66</code> achieves <code>0</code> OOF missed (Clopper-Pearson 95% upper bound <code>&le; 2.62%</code>) and transfers cleanly to <strong><code>0/52</code> ID missed</strong> (<code>F<sub>1</sub> = 1.0000</code>) and <strong><code>1/480</code> OOD missed</strong> (<code>F<sub>1</sub> = 0.9926</code>, only <code>2</code> false alarms).</div>
 </div>
 
 <div class="qa">
-  <div class="q">Q6: How does the 49.50 Hz security threshold align with CERC IEGC 2023 Stage-1 UFLS (49.40 Hz) and Annexure-2?</div>
-  <div>CERC IEGC 2023 [6] draws an exact two-tier regulatory distinction: <strong>Regulation 29(12), Table 2</strong> sets the default Stage-1 UFLS tripping frequency at <strong><code>49.40 Hz</code></strong> (Stages 2&ndash;4 at <code>49.20, 49.00, 48.80 Hz</code>), and <strong>Note 2</strong> mandates automatic disconnection of pumped-storage hydro plants in pumping mode and energy storage systems in charging mode prior to Stage-1 UFR operation. <strong>Annexure-2</strong> (Primary Frequency Response Methodology) then specifies that safe, secure grid operation requires the nadir frequency for the reference contingency to stay at least <code>0.10 Hz</code> above Stage-1 UFLS — explicitly setting <strong><code>&ge; 49.50 Hz</code></strong> as the reference-contingency security floor. Our binary label <code>y = 1[f<sub>nadir</sub> &ge; 49.50 Hz]</code> implements Annexure-2 directly while preserving the <code>0.10 Hz</code> buffer above Stage-1 UFLS.</div>
+  <div class="q">Q6: How does the 49.50 Hz security threshold align with CERC IEGC 2023 Stage-1 UFLS (49.40 Hz)?</div>
+  <div>CERC IEGC 2023 [6] fixes the load-shedding stages and leaves the nadir margin to the operator: <strong>Regulation 29(12)</strong> sets the default Stage-1 UFLS tripping frequency at <strong><code>49.40 Hz</code></strong> (Stages 2&ndash;4 at <code>49.20, 49.00, 48.80 Hz</code>), and <strong>Note 2</strong> mandates automatic disconnection of pumped-storage hydro plants in pumping mode and energy storage systems in charging mode prior to Stage-1 UFR operation. Reg. 30 makes NLDC responsible for the minimum inertia that keeps the reference-contingency nadir above UFLS. CERC&rsquo;s 2022 draft Explanatory Memorandum proposed a <code>0.10 Hz</code> margin above Stage-1, i.e. a nadir of at least <strong><code>49.50 Hz</code></strong>; we adopt that value as our security threshold. Our binary label <code>y = 1[f<sub>nadir</sub> &ge; 49.50 Hz]</code> therefore keeps a <code>0.10 Hz</code> buffer above Stage-1 UFLS. (Other Indian operators use a wider margin; for example, a WRPC load-shedding report uses <code>0.20 Hz</code>.)</div>
 </div>
 
 <div class="qa">
   <div class="q">Q7: How do Ridge and GBDT behave under realistic IEEE C37.118 PMU noise (5 mHz) and severe stress (20 mHz)?</div>
-  <div>Earlier clean-trained evaluations confounded model architecture with train/test noise mismatch: a weakly regularized clean-trained Ridge model jumps to <code>209.0 mHz</code> at <code>20 mHz</code> noise (and tuned clean-mismatched Ridge rises to <code>18.1 mHz</code> ID / <code>17.5 mHz</code> OOD). In our unconfounded <strong>matched-noise study</strong> (training and testing under matched PMU noise distributions across 5 trials), Calibrated Ridge holds <strong><code>3.6 mHz</code> ID / <code>5.6 mHz</code> OOD at <code>5 mHz</code></strong> (IEEE C37.118 Class M limit) and <strong><code>4.7 mHz</code> ID (<code>F<sub>1</sub> = 1.0000</code>) / <code>5.8 mHz</code> OOD (<code>F<sub>1</sub> = 0.9910</code>) at <code>20 mHz</code> stress</strong> — outperforming matched-noise GBDT (<code>6.6 mHz</code> ID / <code>17.7 mHz</code> OOD) at every noise level, aided by spatial area averaging and <code>99.97%</code> OLS ROCOF variance reduction.</div>
+  <div>Earlier clean-trained evaluations confounded model architecture with train/test noise mismatch: a weakly regularized clean-trained Ridge model jumps to <code>262.0 mHz</code> at <code>20 mHz</code> noise (and tuned clean-mismatched Ridge rises to <code>20.9 mHz</code> ID / <code>19.8 mHz</code> OOD). In our unconfounded <strong>matched-noise study</strong> (training and testing under matched PMU noise distributions across 5 trials), Calibrated Ridge holds <strong><code>3.5 mHz</code> ID / <code>5.2 mHz</code> OOD at <code>5 mHz</code></strong> (IEEE C37.118 Class M limit) and <strong><code>4.6 mHz</code> ID (<code>F<sub>1</sub> = 1.0000</code>) / <code>5.0 mHz</code> OOD (<code>F<sub>1</sub> = 0.9840</code>) at <code>20 mHz</code> stress</strong> — outperforming matched-noise GBDT (<code>6.5 mHz</code> ID / <code>15.7 mHz</code> OOD) at every noise level, aided by spatial area averaging and <code>99.97%</code> OLS ROCOF variance reduction.</div>
 </div>
 
 <div class="qa">
-  <div class="q">Q8: Why keep a zero-fit closed-form Physics SFR baseline (124.6 mHz MAE) when Ridge achieves 3.1 mHz?</div>
-  <div>A zero-parameter analytical System Frequency Response (SFR) baseline [24], [26] provides an indispensable physical lower-complexity anchor with <em>zero training data</em>: it estimates <code>&Delta;P</code> and <code>H<sub>eff</sub></code> online from early PMU ROCOF and solves the closed-form single-area 1st-order governor nadir equation directly. Its <code>124.6 mHz</code> ID / <code>170.7 mHz</code> OOD error quantifies exactly how much accuracy is gained by moving from single-area lumped analytical approximation to multi-area spatiotemporal PMU regression (<code>3.1 / 6.0 mHz</code>, Holm <code>p = 0.0018</code>) — proving that learning from <code>14</code> wide-area synchrophasor features genuinely outperforms textbook single-area SFR.</div>
+  <div class="q">Q8: Why keep a zero-fit closed-form Physics SFR baseline (124.5 mHz MAE) when Ridge achieves 3.0 mHz?</div>
+  <div>A zero-parameter analytical System Frequency Response (SFR) baseline [24], [26] provides an indispensable physical lower-complexity anchor with <em>zero training data</em>: it estimates <code>&Delta;P</code> and <code>H<sub>eff</sub></code> online from early PMU ROCOF and solves the closed-form single-area 1st-order governor nadir equation directly. Its <code>124.5 mHz</code> ID / <code>116.7 mHz</code> OOD error quantifies exactly how much accuracy is gained by moving from single-area lumped analytical approximation to multi-area spatiotemporal PMU regression (<code>3.0 / 5.6 mHz</code>, Holm <code>p = 0.0018</code>) — showing that learning from <code>14</code> wide-area synchrophasor features outperforms textbook single-area SFR.</div>
 </div>
 
 <div class="qa">
   <div class="q">Q9: Why are the classical 2nd-order machine + 1st-order lag governor and Approach B RES scaling declared Scope choices rather than hidden bugs?</div>
-  <div>Every electromechanical benchmark trades model fidelity against controlled causal interpretability. Using a classical 2nd-order synchronous machine (constant <code>E'</code>) with a 1st-order lag governor (<code>T<sub>g</sub> = 4.20 s</code>, <code>R = 5%</code>, explicit <code>20%</code> valve ceiling with anti-windup, <code>3</code> states/unit) and Approach B co-located GFL inertia/damping/droop derating at fixed pre-fault bus power setpoints allows us to isolate inertia displacement and reserve saturation cleanly without confounding line congestion or dispatch changes. We document both choices transparently in Section 6 and <code>results/tables/limitations_and_assumptions.md</code>, verify every equation via 15 automated checks and 274 tests, and never mislabel them as reheat turbines or EMT converter models.</div>
+  <div>Every electromechanical benchmark trades model fidelity against controlled causal interpretability. Using a classical 2nd-order synchronous machine (constant <code>E'</code>) with a 1st-order lag governor (<code>T<sub>g</sub> = 4.20 s</code>, <code>R = 5%</code>, explicit <code>20%</code> valve ceiling with anti-windup, <code>3</code> states/unit) and Approach B co-located GFL inertia/damping/droop derating at fixed pre-fault bus power setpoints allows us to isolate inertia displacement and reserve saturation cleanly without confounding line congestion or dispatch changes. We document both choices transparently in Section 6 and <code>results/tables/limitations_and_assumptions.md</code>, verify every equation via 15 automated checks and 304 tests, and never mislabel them as reheat turbines or EMT converter models.</div>
 </div>
 
 <div class="qa">
@@ -794,14 +806,15 @@ def main() -> int:
     html = build_html()
     HTML_OUT.write_text(html, encoding="utf-8")
     cmd = [
-        CHROME_BIN,
+        _find_chrome(),
         "--headless",
         "--disable-gpu",
         "--no-sandbox",
-        "--user-data-dir=/tmp/chrome_pdf_doc1",
+        f"--user-data-dir={Path(tempfile.gettempdir()) / 'chrome_pdf_doc1'}",
         "--no-pdf-header-footer",
+        "--proxy-server=http://127.0.0.1:9",  # no network: every resource must be local
         f"--print-to-pdf={PDF_OUT}",
-        f"file://{HTML_OUT}",
+        HTML_OUT.resolve().as_uri(),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0 or not PDF_OUT.exists():

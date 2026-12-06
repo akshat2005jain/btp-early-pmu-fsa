@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reserve-adequacy sweep across governor headroom limits (10%, 15%, 20%, Unlimited).
+"""Reserve-adequacy sweep across governor headroom limits (10%, 15%, 20%, nameplate only).
 
 Evaluates physical frequency-nadir arrest, governor saturation, and linear vs.
 nonlinear ML generalization across the full 750-scenario IEEE 39-bus grid
@@ -46,7 +46,9 @@ from pmu_fsa.models.regressors import (
     SVRNadirRegressor,
 )
 from pmu_fsa.pipeline.run_experiments import ExperimentConfig
-from pmu_fsa.simulation.ieee39_data import GENERATOR_BUSES
+from pmu_fsa.simulation.dynamic_engine import DynamicSimulator
+from pmu_fsa.simulation.ieee39_data import DEFAULT_RESERVE_MARGIN, GENERATOR_BUSES
+from pmu_fsa.simulation.renewables import RenewablePenetrationConfig
 from pmu_fsa.simulation.scenario_generator import (
     DEFAULT_LOAD_SCALES,
     DEFAULT_LOSS_FRACTIONS,
@@ -220,7 +222,7 @@ def _df_to_markdown(df: pd.DataFrame) -> str:
 
 
 def _margin_label(rm: Optional[float]) -> str:
-    return "Unlimited" if rm is None else f"{int(round(rm * 100.0))}%"
+    return "Nameplate only" if rm is None else f"{int(round(rm * 100.0))}%"
 
 
 def _margin_key(rm: Optional[float]) -> str:
@@ -307,6 +309,96 @@ def _simulate_and_extract_worker(payload: Tuple[Dict[str, Any], Dict[str, Any]])
         "max_pm_excess_pu": float(raw_meta.get("max_pm_excess_pu", 0.0)),
         "is_non_arresting": bool(gt_t_nadir >= t_max - 0.05),
     }
+
+
+def _rating_basis_worker(payload: Tuple[str, Optional[float], Dict[str, Any], Tuple]) -> Dict[str, Any]:
+    """One scenario under a given active-power rating basis: nadir, arrest and security only."""
+    basis, rm, sim_cfg, combo = payload
+    bus, lf, p_loss_nom, p_ren, ld, _rep, scen_id, partition, _ood = combo
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        sim = DynamicSimulator(
+            load_scaling=float(ld),
+            renewable_config=RenewablePenetrationConfig(p_ren=float(p_ren)),
+            macro_intertie=bool(sim_cfg["macro_intertie"]),
+            f_nominal=float(sim_cfg["f_nominal"]),
+            security_threshold_hz=float(sim_cfg["security_threshold_hz"]),
+            reserve_margin=rm,
+            rating_basis=basis,
+        )
+        res = sim.simulate(
+            t_span=(0.0, float(sim_cfg["t_max"])),
+            t_disturb=float(sim_cfg["t_disturb"]),
+            tripped_bus=int(bus),
+            p_loss_mw=float(p_loss_nom),
+            fps=int(sim_cfg["fps"]),
+            loss_fraction=float(lf),
+        )
+    md = res["metadata"]
+    pm = np.asarray(res["generator_powers"], dtype=float)
+    ts = np.asarray(res["timestamps"], dtype=float)
+    pmax_post = np.asarray(md["Pmax_post_pu"], dtype=float)
+    post = ts >= float(sim_cfg["t_disturb"])
+    online = np.isfinite(pmax_post) & (pmax_post > 0.0)
+    saturated = bool(np.any(pm[post][:, online] >= pmax_post[online] - 1e-4)) if np.any(online) else False
+    return {
+        "scenario_id": scen_id,
+        "partition": partition,
+        "load_scale": float(ld),
+        "nadir": float(md["ground_truth_nadir"]),
+        "t_nadir": float(md["ground_truth_t_nadir"]),
+        "is_secure": int(md["is_secure"]),
+        "saturated": saturated,
+        "non_arresting": bool(float(md["ground_truth_t_nadir"]) >= float(sim_cfg["t_max"]) - 0.05),
+    }
+
+
+def _rating_basis_sensitivity(cfg: ExperimentConfig, combos: List[Tuple], workers: int) -> pd.DataFrame:
+    """Shipped MVA-nameplate limit vs. MW capability sqrt(S^2 - Q0^2) at the design reserve margin."""
+    rm = getattr(cfg, "reserve_margin", DEFAULT_RESERVE_MARGIN)
+    sim_cfg = {
+        "macro_intertie": bool(cfg.macro_intertie),
+        "f_nominal": float(cfg.f_nominal),
+        "security_threshold_hz": float(cfg.security_threshold_hz),
+        "t_max": float(cfg.t_max),
+        "t_disturb": float(cfg.t_disturb),
+        "fps": int(cfg.fps),
+    }
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    for basis in ("mva", "capability"):
+        payloads = [(basis, rm, sim_cfg, c) for c in combos]
+        if workers <= 1:
+            out[basis] = [_rating_basis_worker(p) for p in payloads]
+        else:
+            with ProcessPoolExecutor(max_workers=min(workers, len(payloads)), initializer=_init_sim_worker) as ex:
+                out[basis] = list(ex.map(_rating_basis_worker, payloads, chunksize=8))
+    base = {r["scenario_id"]: r for r in out["mva"]}
+    rows: List[Dict[str, Any]] = []
+    for basis, label in (("mva", "MVA nameplate (shipped)"), ("capability", "MW capability sqrt(S^2-Q0^2)")):
+        recs = out[basis]
+        flips = sum(1 for r in recs if r["is_secure"] != base[r["scenario_id"]]["is_secure"])
+        d_nadir = [base[r["scenario_id"]]["nadir"] - r["nadir"] for r in recs]
+        na_by_load = {}
+        for r in recs:
+            if r["non_arresting"]:
+                key = f"{r['load_scale']:.2f}"
+                na_by_load[key] = na_by_load.get(key, 0) + 1
+        rows.append({
+            "Rating_Basis": label,
+            "Rating_Basis_Key": basis,
+            "Reserve_Margin_Pct": round(100.0 * float(rm), 1) if rm is not None else "unlimited",
+            "N_Scenarios": len(recs),
+            "Secure_Count": int(sum(r["is_secure"] for r in recs)),
+            "Saturated_Scenarios": int(sum(r["saturated"] for r in recs)),
+            "Non_Arresting_Count": int(sum(r["non_arresting"] for r in recs)),
+            "Non_Arresting_At_Max_Load": int(na_by_load.get(f"{max(r['load_scale'] for r in recs):.2f}", 0)),
+            "Non_Arresting_Other_Loads": int(sum(v for k, v in na_by_load.items() if k != f"{max(r['load_scale'] for r in recs):.2f}")),
+            "Label_Flips_vs_Shipped": int(flips),
+            "Label_Flips_ID": int(sum(1 for r in recs if r["partition"] != "ood_test" and r["is_secure"] != base[r["scenario_id"]]["is_secure"])),
+            "Max_Nadir_Deepening_Hz": round(float(max(d_nadir)), 4),
+            "Lowest_Nadir_Hz": round(float(min(r["nadir"] for r in recs)), 4),
+        })
+    return pd.DataFrame(rows)
 
 
 def _try_load_existing_margin_dataset(
@@ -700,7 +792,7 @@ def _evaluate_margin(
 
 def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Reserve-Adequacy Sweep Across Governor Headroom Limits (10%, 15%, 20%, Unlimited)",
+        description="Reserve-Adequacy Sweep Across Governor Headroom Limits (10%, 15%, 20%, nameplate only)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--config", type=str, default="configs/default_50hz.yaml", help="Experiment YAML/JSON config")
@@ -791,6 +883,12 @@ def main(args: Optional[List[str]] = None) -> int:
 
     df_models.to_csv(tables_dir / "reserve_adequacy_models.csv", index=False)
     (tables_dir / "reserve_adequacy_models.md").write_text(_df_to_markdown(df_models), encoding="utf-8")
+
+    t_rb = time.perf_counter()
+    df_rb = _rating_basis_sensitivity(cfg, combos, workers)
+    df_rb.to_csv(tables_dir / "rating_basis_sensitivity.csv", index=False)
+    (tables_dir / "rating_basis_sensitivity.md").write_text(_df_to_markdown(df_rb), encoding="utf-8")
+    logger.info("Rating-basis sensitivity (MVA vs. MW capability) completed in %.1f s.", time.perf_counter() - t_rb)
 
     logger.info(
         "Reserve-adequacy study completed in %.1f s -> %s & %s",

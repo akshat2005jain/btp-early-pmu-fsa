@@ -457,7 +457,7 @@ def plot_fig01_system_and_architecture(
         0.4, 8.35, 9.2, 1.32,
         f"1. Contingency & 50.0 Hz Multi-Machine Grid ({n_total} Disjoint Scenarios)",
         f"• NR AC power flow + Kron ODEs; complete/partial (100/70/40%) trips on Buses 30–39 (t0=1.0 s)\n"
-        f"• RES displacement 10–50% & load scaling 0.80–1.20x  |  Splits: Train={n_train}, Val={n_val}, ID Test={n_test}, OOD={n_ood}",
+        f"• RES displacement 10–50% & load scaling 0.70–1.10x  |  Splits: Train={n_train}, Val={n_val}, ID Test={n_test}, OOD={n_ood}",
         "#F8FAFC", "#64748B",
     )
     _arrow(5.0, 8.32, 5.0, 7.90)
@@ -1078,7 +1078,7 @@ def plot_fig05_nadir_parity_and_residuals(
 
     regime_styles = [
         ("ood_res", "OOD-RES (40–50%)", PALETTE["red"], "o"),
-        ("ood_load", "OOD-Load (0.80x, 1.20x)", PALETTE["teal"], "s"),
+        ("ood_load", "OOD-Load (0.70x, 0.80x)", PALETTE["teal"], "s"),
         ("ood_combined", "OOD-Combined", PALETTE["violet"], "^"),
     ]
     plotted_any = False
@@ -1793,7 +1793,7 @@ def plot_fig10_ood_generalization(
             str(raw_r)
             .replace("ID Held-Out Test", "ID Test")
             .replace("OOD-RES (40-50%)", "OOD-RES\n(40–50%)")
-            .replace("OOD-Load (0.80, 1.20)", "OOD-Load\n(0.80, 1.20)")
+            .replace("OOD-Load (0.70, 0.80)", "OOD-Load\n(0.70, 0.80)")
             .replace("OOD-Combined (RES + Load)", "OOD-\nCombined")
             .replace("OOD-All", "OOD-All\nPooled")
         )
@@ -2483,7 +2483,7 @@ def plot_fig15_reserve_adequacy_sweep(
         "10%": "10%\n(Deficit)",
         "15%": "15%\n(Borderline)",
         "20%": "20%\n(Design Pt.)",
-        "Unlimited": "Unlimited\n(No Cap)",
+        "Nameplate only": "Nameplate only\n(no reserve cap)",
     }
     x_labels = [pretty_map.get(lbl, lbl) for lbl in raw_labels]
 
@@ -2835,6 +2835,7 @@ def plot_fig17_detection_delay_sweep(
         ("calibrated_ridge_platt", "pre_event_1s", 0.0, "Ridge — Pre-Event 1s", PALETTE["sky"], "o", "--"),
         ("calibrated_gb_platt", "nominal_50hz", 0.0, "GBDT — Nom. 50 Hz", PALETTE["emerald"], "s", "-"),
         ("calibrated_gb_platt", "pre_event_1s", 0.0, "GBDT — Pre-Event 1s", PALETTE["orange"], "s", "--"),
+        ("calibrated_ridge_platt_aug", "nominal_50hz", 0.0, "Ridge (delay-aug.) — Nom. 50 Hz", PALETTE["violet"], "D", "-"),
     ]
     max_a = 1.0
     for mk, bmode, n_mhz, lbl, col, mkr, ls in specs_a:

@@ -1,27 +1,27 @@
 | Predictor_Key | Method | Conformal_Family | N_Cal | Regime | Regime_Key | N_Total | Nominal_Coverage | Coverage_Overall | Mean_Width_Hz | Median_Width_Hz | Width_Change_vs_ID_Pct | N_Near_49_50_010Hz | Coverage_Near_49_50_010Hz | Mean_Width_Near_49_50_010Hz | N_Near_49_50_015Hz | Coverage_Near_49_50_015Hz | Mean_Width_Near_49_50_015Hz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0207 | 0.0207 | 0.0000 | 14 | 1.0000 | 0.0207 | 19 | 1.0000 | 0.0207 |
-| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.8125 | 0.0207 | 0.0207 | 0.0000 | 115 | 0.9391 | 0.0207 | 175 | 0.9314 | 0.0207 |
-| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8111 | 0.0207 | 0.0207 | 0.0000 | 42 | 0.9762 | 0.0207 | 59 | 0.9322 | 0.0207 |
-| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.8611 | 0.0207 | 0.0207 | 0.0000 | 48 | 0.9375 | 0.0207 | 75 | 0.9333 | 0.0207 |
-| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.7417 | 0.0207 | 0.0207 | 0.0000 | 25 | 0.8800 | 0.0207 | 41 | 0.9268 | 0.0207 |
-| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0179 | 0.0169 | 0.0000 | 14 | 1.0000 | 0.0182 | 19 | 0.8947 | 0.0166 |
-| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9062 | 0.0258 | 0.0187 | 44.1000 | 115 | 0.9304 | 0.0176 | 175 | 0.9257 | 0.0178 |
-| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.9111 | 0.0290 | 0.0227 | 61.9000 | 42 | 0.9048 | 0.0157 | 59 | 0.8814 | 0.0164 |
-| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9222 | 0.0195 | 0.0142 | 8.7000 | 48 | 0.9583 | 0.0186 | 75 | 0.9467 | 0.0185 |
-| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8750 | 0.0306 | 0.0225 | 70.5000 | 25 | 0.9200 | 0.0191 | 41 | 0.9512 | 0.0185 |
-| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 0.9808 | 0.0957 | 0.0957 | 0.0000 | 14 | 1.0000 | 0.0957 | 19 | 1.0000 | 0.0957 |
-| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9021 | 0.0957 | 0.0957 | 0.0000 | 115 | 1.0000 | 0.0957 | 175 | 1.0000 | 0.0957 |
-| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8667 | 0.0957 | 0.0957 | 0.0000 | 42 | 1.0000 | 0.0957 | 59 | 1.0000 | 0.0957 |
-| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9833 | 0.0957 | 0.0957 | 0.0000 | 48 | 1.0000 | 0.0957 | 75 | 1.0000 | 0.0957 |
-| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8333 | 0.0957 | 0.0957 | 0.0000 | 25 | 1.0000 | 0.0957 | 41 | 1.0000 | 0.0957 |
-| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0568 | 0.0535 | 0.0000 | 14 | 1.0000 | 0.0577 | 19 | 1.0000 | 0.0527 |
-| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9000 | 0.0818 | 0.0592 | 44.1000 | 115 | 0.9913 | 0.0558 | 175 | 0.9943 | 0.0563 |
-| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8611 | 0.0919 | 0.0719 | 61.9000 | 42 | 1.0000 | 0.0496 | 59 | 1.0000 | 0.0518 |
-| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9556 | 0.0617 | 0.0449 | 8.7000 | 48 | 1.0000 | 0.0589 | 75 | 1.0000 | 0.0587 |
-| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8750 | 0.0968 | 0.0712 | 70.5000 | 25 | 0.9600 | 0.0605 | 41 | 0.9756 | 0.0584 |
-| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.2946 | 0.2899 | 0.0000 | 14 | 0.9286 | 0.4052 | 19 | 0.9474 | 0.4038 |
-| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.8812 | 0.3378 | 0.3726 | 14.7000 | 115 | 0.9739 | 0.4088 | 175 | 0.9543 | 0.3920 |
-| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8389 | 0.3505 | 0.3776 | 19.0000 | 42 | 1.0000 | 0.4120 | 59 | 0.9831 | 0.3895 |
-| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9444 | 0.3157 | 0.3174 | 7.2000 | 48 | 0.9583 | 0.4049 | 75 | 0.9200 | 0.3951 |
-| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8500 | 0.3518 | 0.3724 | 19.4000 | 25 | 0.9600 | 0.4107 | 41 | 0.9756 | 0.3899 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 1.0000 | 0.0248 | 0.0248 | 0.0000 | 14 | 1.0000 | 0.0248 | 19 | 1.0000 | 0.0248 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.8812 | 0.0248 | 0.0248 | 0.0000 | 117 | 0.9744 | 0.0248 | 172 | 0.9709 | 0.0248 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8222 | 0.0248 | 0.0248 | 0.0000 | 42 | 1.0000 | 0.0248 | 59 | 0.9661 | 0.0248 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9556 | 0.0248 | 0.0248 | 0.0000 | 50 | 1.0000 | 0.0248 | 72 | 1.0000 | 0.0248 |
+| ridge_split_conformal | Split Conformal Ridge (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8583 | 0.0248 | 0.0248 | 0.0000 | 25 | 0.8800 | 0.0248 | 41 | 0.9268 | 0.0248 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.0208 | 0.0196 | 0.0000 | 14 | 1.0000 | 0.0211 | 19 | 0.8947 | 0.0193 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9146 | 0.0246 | 0.0185 | 18.3000 | 117 | 0.9487 | 0.0178 | 172 | 0.9535 | 0.0180 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.9000 | 0.0336 | 0.0263 | 61.9000 | 42 | 0.9286 | 0.0181 | 59 | 0.9153 | 0.0190 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9500 | 0.0158 | 0.0147 | -24.1000 | 50 | 1.0000 | 0.0163 | 72 | 1.0000 | 0.0162 |
+| ridge_lw_conformal | Locally-Weighted Split Conformal Ridge | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.8833 | 0.0242 | 0.0210 | 16.5000 | 25 | 0.8800 | 0.0205 | 41 | 0.9268 | 0.0197 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | ID Test | id_test | 52 | 0.9500 | 1.0000 | 0.1084 | 0.1084 | 0.0000 | 14 | 1.0000 | 0.1084 | 19 | 1.0000 | 0.1084 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9375 | 0.1084 | 0.1084 | 0.0000 | 117 | 1.0000 | 0.1084 | 172 | 1.0000 | 0.1084 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8833 | 0.1084 | 0.1084 | 0.0000 | 42 | 1.0000 | 0.1084 | 59 | 1.0000 | 0.1084 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9889 | 0.1084 | 0.1084 | 0.0000 | 50 | 1.0000 | 0.1084 | 72 | 1.0000 | 0.1084 |
+| gbdt_split_conformal | Split Conformal GBDT (Unweighted) | split | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.9417 | 0.1084 | 0.1084 | 0.0000 | 25 | 1.0000 | 0.1084 | 41 | 1.0000 | 0.1084 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | ID Test | id_test | 52 | 0.9500 | 1.0000 | 0.0670 | 0.0631 | 0.0000 | 14 | 1.0000 | 0.0681 | 19 | 1.0000 | 0.0622 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9271 | 0.0793 | 0.0597 | 18.3000 | 117 | 1.0000 | 0.0576 | 172 | 1.0000 | 0.0581 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8944 | 0.1085 | 0.0849 | 61.9000 | 42 | 1.0000 | 0.0585 | 59 | 1.0000 | 0.0612 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9667 | 0.0509 | 0.0474 | -24.1000 | 50 | 1.0000 | 0.0525 | 72 | 1.0000 | 0.0524 |
+| gbdt_lw_conformal | Locally-Weighted Split Conformal GBDT | locally_weighted | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.9167 | 0.0781 | 0.0676 | 16.5000 | 25 | 1.0000 | 0.0661 | 41 | 1.0000 | 0.0636 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | ID Test | id_test | 52 | 0.9500 | 0.9615 | 0.3441 | 0.3327 | 0.0000 | 14 | 0.9286 | 0.4843 | 19 | 0.9474 | 0.4827 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-All | ood_all | 480 | 0.9500 | 0.9229 | 0.3597 | 0.3637 | 4.5000 | 117 | 1.0000 | 0.4853 | 172 | 0.9884 | 0.4730 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-RES | ood_res | 180 | 0.9500 | 0.8722 | 0.4014 | 0.4329 | 16.7000 | 42 | 1.0000 | 0.4847 | 59 | 1.0000 | 0.4613 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Load | ood_load | 180 | 0.9500 | 0.9833 | 0.3235 | 0.3249 | -6.0000 | 50 | 1.0000 | 0.4872 | 72 | 0.9722 | 0.4821 |
+| gbdt_cqr | Conformalized Quantile Regression (GBDT CQR) | cqr | 70 | OOD-Combined | ood_combined | 120 | 0.9500 | 0.9083 | 0.3516 | 0.3366 | 2.2000 | 25 | 1.0000 | 0.4826 | 41 | 1.0000 | 0.4740 |

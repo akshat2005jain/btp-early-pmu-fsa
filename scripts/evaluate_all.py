@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -106,8 +107,8 @@ def _generate_fallback_50hz_scenarios(seed: int = 42) -> List[Dict[str, Any]]:
         *[("val", "id", 0.10 + (i % 3) * 0.10, 0.90 + (i % 3) * 0.10, 380.0 + (i % 3) * 200.0) for i in range(6)],
         *[("test", "id", 0.10 + (i % 3) * 0.10, 0.90 + (i % 3) * 0.10, 360.0 + (i % 4) * 190.0) for i in range(6)],
         *[("ood_test", "ood_res", 0.40 + (i % 2) * 0.10, 1.00, 450.0 + (i % 3) * 200.0) for i in range(4)],
-        *[("ood_test", "ood_load", 0.20, 0.80 if i % 2 == 0 else 1.20, 500.0 + (i % 2) * 250.0) for i in range(2)],
-        *[("ood_test", "ood_combined", 0.45, 1.20, 600.0 + i * 150.0) for i in range(2)],
+        *[("ood_test", "ood_load", 0.20, 0.80 if i % 2 == 0 else 0.70, 500.0 + (i % 2) * 250.0) for i in range(2)],
+        *[("ood_test", "ood_combined", 0.45, 0.70, 600.0 + i * 150.0) for i in range(2)],
     ]
 
     scenarios: List[Dict[str, Any]] = []
@@ -315,7 +316,7 @@ def _export_limitations_table(tables_dir: Path) -> None:
         {
             "Category": "Computational Benchmarking",
             "Limitation": (
-                f"Desktop macOS user-space Python timing (time.perf_counter_ns); demonstrates {lat_summary}, "
+                f"Desktop {platform.system()} user-space Python timing (time.perf_counter_ns); demonstrates {lat_summary}, "
                 "not RTOS or hardware-in-the-loop relay certification."
             ),
         },
@@ -337,7 +338,7 @@ def _export_reference_tables(tables_dir: Path, scenarios: List[Dict[str, Any]], 
         {"Parameter": "Renewable Representation", "Value": "Approach B: Co-located GFL inertia/damping/droop derating", "Source": "renewables.py"},
         {"Parameter": "Generator & Governor Model", "Value": "Classical 2nd-order sync machine + 1st-order lag governor (5% droop, T_g=4.20 s, no reheat; 3 states/unit); GFL droop disabled", "Source": "dynamic_engine.py / renewables.py"},
         {"Parameter": "PMU Reporting Rate & ROCOF", "Value": "50 fps (dt=20 ms), area-weighted f_sys_pmu & causal 5-point backward OLS ROCOF", "Source": "pmu_recorder.py"},
-        {"Parameter": "Contingency Security Floor", "Value": f">= {threshold:.2f} Hz (0.10 Hz above 49.40 Hz Stage-1 UFLS; PSP/ESS disconnect prior to Stage-1 UFR)", "Source": "CERC IEGC 2023 Annexure-2 & Reg. 29(12) Table 2 / Note 2"},
+        {"Parameter": "Contingency Security Floor", "Value": f">= {threshold:.2f} Hz (0.10 Hz above 49.40 Hz Stage-1 UFLS; PSP/ESS disconnect prior to Stage-1 UFR)", "Source": "CERC IEGC 2023 Reg. 29(12) & Note 2; 0.10 Hz margin from CERC 2022 draft IEGC Explanatory Memorandum"},
     ])
     _save_table(sys_df, tables_dir, "system_configuration")
 

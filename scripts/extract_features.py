@@ -21,7 +21,13 @@ import numpy as np
 import pandas as pd
 
 from pmu_fsa.features import extractor as extractor_mod
-from pmu_fsa.features.extractor import DESCRIPTIVE_FEATURE_NAMES, FeatureExtractor
+from pmu_fsa.features.extractor import (
+    DESCRIPTIVE_FEATURE_NAMES,
+    TARGET_HZ_DECIMALS,
+    TARGET_TIME_DECIMALS,
+    FeatureExtractor,
+    _quantize_target,
+)
 from pmu_fsa.simulation.dataset_validator import (
     validate_dataset,
     write_dataset_quality_report,
@@ -230,7 +236,7 @@ def extract_for_window(
         ood_type = str(raw_meta.get("ood_type") or classify_ood_regime(p_ren, ld_scale))
         partition = str(raw_meta.get("partition") or assign_scenario_partition(p_ren, ld_scale, scen_id))
         disturbed_gen = int(raw_meta.get("disturbed_gen", 0))
-        act_loss_mw = float(raw_meta.get("active_loss_mw", 0.0))
+        act_loss_mw = _quantize_target(float(raw_meta.get("active_loss_mw", 0.0)), TARGET_HZ_DECIMALS)
         nom_cap = GEN_CAPACITIES_MW.get(disturbed_gen, 500.0)
         loss_frac = float(
             raw_meta.get(
@@ -239,12 +245,15 @@ def extract_for_window(
             )
         )
         t0 = float(raw_meta.get("t_disturb", 1.0))
-        gt_nadir = float(raw_meta.get("ground_truth_nadir", y_nadir_raw[idx]))
-        gt_t_nadir = float(raw_meta.get("ground_truth_t_nadir", float("nan")))
+        # Labels are quantised like the features (see extractor.TARGET_*_DECIMALS) so last-bit
+        # platform differences in the ODE solution cannot change a tree split or an MLP fit.
+        gt_nadir = _quantize_target(float(raw_meta.get("ground_truth_nadir", y_nadir_raw[idx])), TARGET_HZ_DECIMALS)
+        gt_t_nadir_raw = float(raw_meta.get("ground_truth_t_nadir", float("nan")))
+        gt_t_nadir = _quantize_target(gt_t_nadir_raw, TARGET_TIME_DECIMALS)
         t_end = t0 + float(t_obs)
         if math.isfinite(gt_t_nadir):
-            lead_s = float(gt_t_nadir - t_end)
-            prior_to_nadir = bool(t_end < gt_t_nadir - 1e-6)
+            lead_s = _quantize_target(gt_t_nadir - t_end, TARGET_TIME_DECIMALS)
+            prior_to_nadir = bool(t_end < gt_t_nadir_raw - 1e-6)
         else:
             lead_s = float("nan")
             prior_to_nadir = True

@@ -17,9 +17,9 @@
 6. **`[17]` (Dropped from Paper Bibliography)**: **P. Sarajčev, A. Kunac, G. Petrović, and M. Despalatović** (Feb. 2021, Zenodo, doi: `10.5281/zenodo.4521886`) is a real short-circuit transient stability assessment (TSA) dataset rather than a frequency-nadir dataset and was never individually cited in the paper text; removed from the active paper bibliography.
 7. **CERC IEGC 2023 Exact Provisions (D17)**:
    - **Reg. 30(1)–(2)**: Nominal frequency `50.000 Hz`, normal allowable band `49.900–50.050 Hz`.
-   - **Reg. 29(12), Table 2**: Default Stage-1 UFLS setting is **`49.40 Hz`** (Stages 2–4: `49.20`, `49.00`, `48.80 Hz`).
+   - **Reg. 29(12)**: Default Stage-1 UFLS setting is **`49.40 Hz`** (Stages 2–4: `49.20`, `49.00`, `48.80 Hz`).
    - **Reg. 29(12), Note 2 (verbatim)**: *"Pumped storage hydro plants operating in pumping mode or ESS operating in charging mode shall be automatically disconnected before the first stage of UFR."*
-   - **Annexure-2 (Primary Frequency Response Methodology, verbatim)**: *"The safe, secure and reliable operation of grid requires that the nadir frequency should be at least 0.1 Hz above the first stage of under frequency load shedding scheme. This implies that the nadir frequency shall be above or 49.5 Hz (considering first stage of under frequency load shedding setting as 49.4 Hz) for the reference contingency event..."*
+   - **49.50 Hz threshold (corrected attribution)**: the final IEGC 2023 does not fix a nadir margin; Reg. 30 makes NLDC responsible for the minimum inertia that keeps the reference-contingency nadir above UFLS. The 0.1 Hz margin (nadir at or above 49.5 Hz with Stage-1 at 49.4 Hz) is from CERC's 2022 draft IEGC Explanatory Memorandum; an earlier version of this file wrongly labelled that text as verbatim Annexure-2. Reg. 30 band, Reg. 29(12) stages and Note 2 cross-checked against the IIT Kanpur CER IEGC-2023 training deck (https://cer.iitk.ac.in/assets/downloads/CBP/presentation/Day2/IEGC_2023.pdf); the CERC and e-Gazette servers were unreachable on 2026-12-06.
 
 ---
 
@@ -60,7 +60,7 @@
 28. **[M5] (`liu2022kpec`)**: X. Liu, J. Xie, X. Fang, H. Yuan, B. Wang, H. Wu, and J. Tan, "A comparison of machine learning methods for frequency nadir estimation in power systems," in *Proc. IEEE Kansas Power Energy Conf. (KPEC)*, Manhattan, KS, USA, Apr. 2022, pp. 1–5, doi: `10.1109/KPEC54747.2022.9814724`. *(NREL/CP-6A40-82116; OSTI ID 1868052.)*
 29. **[M7a] (`lei2018conformal`)**: J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, and L. Wasserman, "Distribution-free predictive inference for regression," *J. Amer. Statist. Assoc.*, vol. 113, no. 523, pp. 1094–1111, Jul. 2018, doi: `10.1080/01621459.2017.1307116`.
 30. **[M7b] (`romano2019cqr`)**: Y. Romano, E. Patterson, and E. J. Candès, "Conformalized quantile regression," in *Adv. Neural Inf. Process. Syst. (NeurIPS)*, vol. 32, pp. 3543–3553, Dec. 2019 (`arXiv:1905.03222`).
-31. **[M8] (`holm1979stepdown`)**: S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979, doi: `10.2307/4615733`.
+31. **[M8] (`holm1979stepdown`)**: S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979, JSTOR stable URL: `https://www.jstor.org/stable/4615733` (no DOI is registered; `10.2307/4615733` returns 404).
 32. **[M9] (`iec_ieee_60255_118_1_2018`)**: *IEEE/IEC International Standard—Measuring Relays and Protection Equipment—Part 118-1: Synchrophasor for Power Systems—Measurements*, IEC/IEEE 60255-118-1-2018, Dec. 2018, doi: `10.1109/IEEESTD.2018.8577045`.
 
 ---
