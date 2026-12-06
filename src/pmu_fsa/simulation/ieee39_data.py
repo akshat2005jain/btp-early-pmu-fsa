@@ -6,9 +6,9 @@ from typing import Dict, List, Any, Tuple
 BASE_MVA: float = 100.0
 NOMINAL_FREQ: float = 50.0
 OMEGA_0: float = 2.0 * math.pi * NOMINAL_FREQ
-# CERC IEGC 2023 Annexure-2 reference-contingency nadir security floor (>= 49.50 Hz,
-# 0.10 Hz above Reg. 29(12) Table 2 Stage-1 UFLS at 49.40 Hz; Note 2 mandates PSP/ESS
-# charging auto-disconnection before Stage-1 UFR).
+# Security threshold: CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS (49.40 Hz) plus a 0.10 Hz nadir
+# margin, the margin proposed in CERC's 2022 draft IEGC Explanatory Memorandum (the final code
+# leaves the reference-contingency inertia requirement to NLDC under Reg. 30).
 SECURITY_THRESHOLD_HZ: float = 49.50
 PHYSICAL_FREQ_BOUNDS: Tuple[float, float] = (45.0, 50.5)
 # Default N-1 primary spinning-reserve margin on committed pre-fault dispatch:

@@ -181,7 +181,7 @@ def main(args=None) -> int:
 
         for i in range(parsed.n_scenarios):
             pen = [0.10, 0.20, 0.30, 0.40, 0.50][i % 5]
-            ld = [0.90, 1.00, 1.10, 0.80, 1.20][(i // 2) % 5]
+            ld = [0.90, 1.00, 1.10, 0.80, 0.70][(i // 2) % 5]
             lf = [0.40, 1.00, 0.70][i % 3]
             gen_bus = 30 + (i % 10)
             loss_mw = 600.0 * lf
@@ -234,10 +234,12 @@ def main(args=None) -> int:
                 "software_versions": sw_versions,
             }
             raw_meta = dict(meta)
-            pmax_val = float("inf") if reserve_margin is None else 10.0 * (1.0 + reserve_margin)
-            raw_meta["Pmax_pre_pu"] = [pmax_val] * 10
-            raw_meta["Pmax_post_pu"] = [pmax_val] * 10
-            raw_meta["max_pm_excess_pu"] = 0.0
+            # --fast produces analytic test curves, not machine dynamics: there is no turbine
+            # trajectory to check, so mark the record and let the validator skip check 15(a/b).
+            raw_meta["synthetic_fast_mode"] = True
+            raw_meta["Pmax_pre_pu"] = None
+            raw_meta["Pmax_post_pu"] = None
+            raw_meta["max_pm_excess_pu"] = None
             raw_traj = {
                 "timestamps": timestamps,
                 "generator_deltas": np.zeros((n_samples, 10)),

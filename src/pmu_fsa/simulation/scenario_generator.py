@@ -25,6 +25,7 @@ from pmu_fsa.simulation.ieee39_data import (
 from pmu_fsa.simulation.renewables import RenewablePenetrationConfig
 from pmu_fsa.simulation.dynamic_engine import DynamicSimulator
 from pmu_fsa.simulation.pmu_recorder import PMUNoiseConfig, PMURecorder
+from pmu_fsa.quantize import TARGET_HZ_DECIMALS, TARGET_TIME_DECIMALS, quantize_target
 
 
 GEN_CAPACITIES_MW: Dict[int, float] = {
@@ -33,7 +34,7 @@ GEN_CAPACITIES_MW: Dict[int, float] = {
 
 DEFAULT_LOSS_FRACTIONS: List[float] = [1.0, 0.70, 0.40]
 DEFAULT_PENETRATIONS: List[float] = [0.10, 0.20, 0.30, 0.40, 0.50]
-DEFAULT_LOAD_SCALES: List[float] = [0.80, 0.90, 1.00, 1.10, 1.20]
+DEFAULT_LOAD_SCALES: List[float] = [0.70, 0.80, 0.90, 1.00, 1.10]
 
 
 def parse_reserve_margin(value: Union[None, float, int, str]) -> Optional[float]:
@@ -198,7 +199,7 @@ def create_scenario_id(
     Convention (D22): the ``loss{MW}`` token encodes the nominal 1.0x-load loss
     ``GEN_CAPACITIES_MW[gen_bus] * loss_fraction`` (so scenario IDs remain stable
     across load scales). Actual load-scaled tripped active power is stored in
-    ``metadata["active_loss_mw"]`` (e.g., ``scen_gen38_loss830_ren10_ld120_000``
+    ``metadata["active_loss_mw"]`` (e.g., ``scen_gen38_loss830_ren10_ld110_000``
     has nominal 1.0x-load loss 830 MW and actual load-scaled loss 996.0 MW).
     """
     return (
@@ -481,8 +482,10 @@ class ScenarioGenerator:
             raw_meta["ground_truth_nadir"] = float(coi_post[coi_idx])
             raw_meta["ground_truth_t_nadir"] = float(t_post[coi_idx])
 
-        gt_nadir = float(raw_meta["ground_truth_nadir"])
-        gt_t_nadir = float(raw_meta["ground_truth_t_nadir"])
+        # Labels are rounded where they are created (see pmu_fsa.quantize) so every consumer sees
+        # values that are identical on every operating system.
+        gt_nadir = quantize_target(raw_meta["ground_truth_nadir"], TARGET_HZ_DECIMALS)
+        gt_t_nadir = quantize_target(raw_meta["ground_truth_t_nadir"], TARGET_TIME_DECIMALS)
         sampled_50fps_nadir = float(raw_meta.get("sampled_50fps_nadir", gt_nadir))
         sampled_50fps_t_nadir = float(raw_meta.get("sampled_50fps_t_nadir", gt_t_nadir))
         dense_nadir_delta_hz = float(
@@ -490,7 +493,7 @@ class ScenarioGenerator:
         )
         dense_nadir_refined = bool(raw_meta.get("dense_nadir_refined", False))
         is_sec = int(gt_nadir >= self.security_threshold_hz)
-        act_loss_mw = float(raw_meta.get("active_loss_mw", p_loss_nom))
+        act_loss_mw = quantize_target(raw_meta.get("active_loss_mw", p_loss_nom), TARGET_HZ_DECIMALS)
         act_loss_pu = float(raw_meta.get("active_loss_pu", act_loss_mw / BASE_MVA))
         p_ren_req = float(raw_meta.get("p_ren_requested", renewable_penetration))
         p_ren_real = float(raw_meta.get("p_ren_realized", renewable_penetration))

@@ -41,7 +41,7 @@ DOMAIN_AND_CONFIG_ALLOWLIST: Set[str] = {
     "1", "2", "4", "5", "6", "7", "8", "11", "12", "13", "14", "16", "17", "18", "20", "21", "22",
     "23", "24", "25", "26", "27", "28", "29", "345", "138",
     "50", "50.0", "50.000", "50.0000", "49.5", "49.50", "49.40", "49.49", "45.0", "50.5", "48.5",
-    "49.900", "50.050", "49.00", "48.80",  # CERC IEGC 2023 Reg. 30 & Reg. 29(12) Table 2 UFLS stages
+    "49.900", "50.050", "49.00", "48.80",  # CERC IEGC 2023 Reg. 30 & Reg. 29(12) UFLS stages
     "100", "100.0", "350", "650", "700",
     "800", "1000", "1,000", "1200", "1,200",
     "314.159", "314.16",  # omega_0 = 2 * pi * 50 Hz
@@ -193,9 +193,12 @@ def test_summary_json_schema_completeness_and_no_nan_inf():
     assert ds["ood"] == 480
     assert ds["n_features"] == 14
     assert ds["validation_checks_passed"] == ds["validation_checks_total"] == 15
-    assert ds["max_pm_excess_pu"] == 0.0
+    assert 0.0 <= ds["max_pm_excess_pu"] <= ds["max_pm_excess_tolerance_pu"]
+    assert ds["max_pm_over_nameplate_mw"] == 0.0
+    assert ds["nameplate_violations"] == 0
     assert ds["saturated_scenario_count"] > 0
-    assert ds["check14_exclusions_t2_0s"] == 6
+    man_chk14 = json.loads((PROJECT_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))["checks"]["14_pre_nadir_causality_audit"]
+    assert ds["check14_exclusions_t2_0s"] == int(man_chk14["windows"]["2.0s"]["n_violating"])
     for split_key in ("train", "val", "test", "train_val", "ood_res", "ood_load", "ood_combined", "ood_all", "total"):
         assert split_key in ds["splits"], f"dataset.splits missing '{split_key}'"
     for k in ("min_hz", "max_hz", "mean_hz", "median_hz"):
@@ -366,22 +369,30 @@ def test_deliberate_mutation_binding_propagates_and_triggers_drift_and_token_fai
     # Numeric-token consistency check on stale un-rerendered docs against mutated summary MUST FAIL on all 4 docs
     stale_texts = {out_rel: (stale_out / out_rel).read_text(encoding="utf-8") for _, out_rel in DOC_TARGETS}
     untraced_stale = find_untraced_numeric_tokens(mutated, stale_texts)
-    assert set(untraced_stale.keys()) == {out_rel for _, out_rel in DOC_TARGETS}, (
-        f"Expected numeric-token check to fail on all 4 stale docs after mutation; failed only on: {untraced_stale}"
+    # A stale original value can only be flagged if it is not ALSO some other value in the mutated
+    # summary (e.g. a GBDT MAE of 7.9 mHz that equals the RF MAE). Compute exactly which stale
+    # original tokens are untraceable, and require every one of them to be flagged. The byte-for-byte
+    # drift check above already covers all 4 docs regardless of such coincidences.
+    traced_after = set(DOMAIN_AND_CONFIG_ALLOWLIST)
+    _collect_summary_numeric_tokens(mutated, traced_after)
+    orig_values = (
+        (orig_frame_pct, (1, 2)),
+        (orig_lat_ms, (2, 3, 4)),
+        (original_summary["latency"]["variants"]["gbdt_plus_cal_gbdt"]["median_total_ms"], (2, 3, 4)),
+        (original_summary["regression"]["models"]["gbdt"]["test_mae_hz"], (3, 4)),
+        (original_summary["regression"]["models"]["gbdt"]["test_mae_mhz"], (1, 2)),
     )
-    # Specifically confirm stale original latency / frame fraction values were flagged
-    orig_frame_1f = f"{orig_frame_pct:.1f}"
-    orig_frame_2f = f"{orig_frame_pct:.2f}"
-    orig_lat_2f = f"{orig_lat_ms:.2f}"
-    orig_lat_3f = f"{orig_lat_ms:.3f}"
-    orig_lat_4f = f"{orig_lat_ms:.4f}"
-    for out_rel, bad_tokens in untraced_stale.items():
-        assert any(
-            t in bad_tokens
-            for t in (orig_frame_1f, orig_frame_2f, orig_lat_2f, orig_lat_3f, orig_lat_4f)
-        ), (
-            f"Expected mutated original latency/frame token flagged in {out_rel}, got {bad_tokens}"
-        )
+    orig_tokens = {f"{v:.{d}f}" for v, ds in orig_values for d in ds}
+    expected_flags = {}
+    for out_rel, text in stale_texts.items():
+        present = _extract_doc_numeric_tokens(out_rel, text)
+        exp = {t for t in orig_tokens if t in present and t not in traced_after}
+        if exp:
+            expected_flags[out_rel] = exp
+    assert expected_flags, "Mutation is vacuous: no stale original token is untraceable in any doc"
+    for out_rel, exp in expected_flags.items():
+        flagged = set(untraced_stale.get(out_rel, []))
+        assert exp <= flagged, f"Stale tokens {sorted(exp - flagged)} not flagged in {out_rel}"
 
     # 2. Re-render all 4 templates using mutated summary into tmp_path/fresh_out
     fresh_out = tmp_path / "fresh_out"
@@ -493,10 +504,11 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
     # D22: scenario_id_loss_convention recorded in manifest.json and dataset_quality_report.md
     manifest = json.loads((PROJECT_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
     assert "scenario_id_loss_convention" in manifest
-    assert "996" in manifest["scenario_id_loss_convention"]
+    assert "913" in manifest["scenario_id_loss_convention"]
     dq_txt = (PROJECT_ROOT / "results" / "dataset_quality_report.md").read_text(encoding="utf-8")
-    assert "PASS with 6 documented exclusions at T_obs=2.0s" in dq_txt
-    assert "loss830" in dq_txt and "996" in dq_txt
+    n_excl = int(manifest["checks"]["14_pre_nadir_causality_audit"]["windows"]["2.0s"]["n_violating"])
+    assert f"PASS with {n_excl} documented exclusion" in dq_txt
+    assert "loss830" in dq_txt and "913" in dq_txt
 
     # D20 + Verified Reference Registry
     ref_json_path = PROJECT_ROOT / "docs" / "references_verified.json"
@@ -513,3 +525,41 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
     }
     assert required_ids.issubset(ref_ids), f"Missing required verified refs: {required_ids - ref_ids}"
     assert "A. Brown" not in (PROJECT_ROOT / "docs" / "IEEE_BTP_Research_Paper.md").read_text(encoding="utf-8")
+
+
+def test_prose_significance_claims_match_holm_flags():
+    """The rendered prose states these significance outcomes in words; fail if a regeneration flips any."""
+    summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+    st = summary["statistics"]
+    for model in ("gbdt", "rf", "lgbm", "dt", "physics_sfr", "mean", "analytical"):
+        assert st["regression_vs_ridge_id"][model]["significant_holm_005"] is True, model
+    for model in ("gbdt", "rf", "lgbm", "dt", "svr", "physics_sfr", "analytical"):
+        assert st["regression_vs_ridge_ood"][model]["significant_holm_005"] is True, model
+    # Ridge-vs-MLP/SVR outcomes are worded from the flag itself ({{...:sig}}), because MLP sits
+    # within the noise of Ridge and its test can fall either side of alpha. The prose does claim
+    # MLP stays "within a few mHz" of Ridge on OOD-All and that the gap is practically negligible.
+    ood_mlp = st["regression_vs_ridge_ood"]["mlp"]
+    assert abs(ood_mlp["delta_mae_mhz"]) < 5.0
+    assert ood_mlp["practical_significance"].startswith("negligible")
+    # Paper: Poly Swing beats Ridge on OOD-All (lower MAE), Ridge beats Poly Swing on ID
+    ood_an = st["regression_vs_ridge_ood"]["analytical"]
+    assert ood_an["baseline_score"] < ood_an["reference_score"]
+    id_an = st["regression_vs_ridge_id"]["analytical"]
+    assert id_an["baseline_score"] > id_an["reference_score"]
+    cls = st["classification_vs_platt_id"]
+    assert cls["calibrated_ridge_iso"]["significant_holm_005"] is True
+    assert cls["calibrated_ridge_platt"]["significant_holm_005"] is False
+    assert all(
+        not v["significant_holm_005"] for k, v in cls.items()
+        if k not in ("calibrated_ridge_iso", "calibrated_gb_platt")
+    )
+
+
+def test_sig_word_spec_follows_the_flag():
+    import render_docs
+
+    summary = {"a": {"yes": True, "no": False, "num": 0.5}}
+    text, _ = render_docs.render_template_text("{{a.yes:sig}} / {{a.no:sig}}", summary)
+    assert text == "statistically significant / not statistically significant"
+    with pytest.raises(ValueError):
+        render_docs.render_template_text("{{a.num:sig}}", summary)

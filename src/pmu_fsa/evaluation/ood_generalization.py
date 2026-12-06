@@ -308,7 +308,7 @@ class OODGeneralizationBenchmark:
             ood_res_eval = self._evaluate_subset("OOD-RES (40-50%)", X_res, y_res, ys_res, reg, clf)
 
             X_ld, y_ld, ys_ld = _extract_np(ood_load_scens)
-            ood_load_eval = self._evaluate_subset("OOD-Load (0.80, 1.20)", X_ld, y_ld, ys_ld, reg, clf)
+            ood_load_eval = self._evaluate_subset("OOD-Load (0.70, 0.80)", X_ld, y_ld, ys_ld, reg, clf)
 
             X_cb, y_cb, ys_cb = _extract_np(ood_comb_scens)
             ood_comb_eval = self._evaluate_subset("OOD-Combined (RES + Load)", X_cb, y_cb, ys_cb, reg, clf)

@@ -7,6 +7,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import minimize_scalar
 
+from pmu_fsa.quantize import TARGET_HZ_DECIMALS, TARGET_TIME_DECIMALS, quantize_target
 from pmu_fsa.simulation.ieee39_data import (
     BASE_MVA,
     DEFAULT_RESERVE_MARGIN,
@@ -303,8 +304,12 @@ class DynamicSimulator:
         f_nominal: float = NOMINAL_FREQ,
         security_threshold_hz: float = SECURITY_THRESHOLD_HZ,
         reserve_margin: Optional[float] = DEFAULT_RESERVE_MARGIN,
+        rating_basis: str = "mva",
     ):
         self.load_scaling = float(load_scaling)
+        if rating_basis not in ("mva", "capability"):
+            raise ValueError(f"rating_basis must be 'mva' or 'capability', got {rating_basis!r}")
+        self.rating_basis = rating_basis
         self.renewable_config = renewable_config or RenewablePenetrationConfig(p_ren=0.0)
         self.macro_intertie = bool(macro_intertie)
         self.f_nominal = float(f_nominal)
@@ -419,10 +424,32 @@ class DynamicSimulator:
         )
         self.has_ren_droop = bool(np.any(self.inv_R_ren > 0.0))
         self.H_tot = float(np.sum(self.H))
+        # Turbine ceiling: dispatch-relative spinning reserve (1 + m)|Pm0|, never above the unit's
+        # active-power rating. rating_basis="mva" (default, used for every shipped result) takes the
+        # MVA nameplate as the MW limit (unity power factor). rating_basis="capability" uses the MW
+        # capability at the pre-fault reactive output, sqrt(S^2 - Q0^2); it is run as a sensitivity
+        # study by scripts/run_reserve_study.py. reserve_margin=None means "no dispatch-relative
+        # limit": the ceiling is then the rating alone.
+        self.S_rating_pu = self.S_mva / BASE_MVA
+        q0_pu = np.asarray(self.Q_gen_solved_mvar, dtype=float) / BASE_MVA
+        self.P_capability_pu = np.sqrt(np.maximum(self.S_rating_pu ** 2 - q0_pu ** 2, 0.0))
+        self.P_rating_pu = self.S_rating_pu if self.rating_basis == "mva" else self.P_capability_pu
         if self.reserve_margin is None:
-            self.Pmax = np.full(self.n_gen, np.inf, dtype=float)
+            pmax_reserve = np.full(self.n_gen, np.inf, dtype=float)
         else:
-            self.Pmax = (1.0 + float(self.reserve_margin)) * np.abs(self.Pm0)
+            pmax_reserve = (1.0 + float(self.reserve_margin)) * np.abs(self.Pm0)
+        self.Pmax = np.minimum(pmax_reserve, self.P_rating_pu)
+        over_rating = np.abs(self.Pm0) > self.P_rating_pu + 1e-9
+        self.pm0_over_rating_buses = [int(self.gen_buses[i]) for i in np.flatnonzero(over_rating)]
+        if self.pm0_over_rating_buses:
+            warnings.warn(
+                f"Pre-fault dispatch exceeds the active-power rating ({self.rating_basis}) "
+                f"at generator buses {self.pm0_over_rating_buses} (load_scaling={self.load_scaling}); "
+                "this operating point is infeasible within unit ratings. Ceiling held at Pm0 for those units.",
+                UserWarning,
+                stacklevel=2,
+            )
+            self.Pmax = np.maximum(self.Pmax, np.abs(self.Pm0))
         self.Pmin = np.zeros(self.n_gen, dtype=float)
 
     def _build_post_disturbance_kron(
@@ -844,7 +871,7 @@ class DynamicSimulator:
                 _coi_eval,
                 bounds=(sub_lo, sub_hi),
                 method="bounded",
-                options={"xatol": 1e-6},
+                options={"xatol": 1e-10},  # tight: t_nadir reproducible across platforms
             )
             cand_t = float(opt.x)
             cand_f = float(_coi_eval(cand_t))
@@ -1129,8 +1156,17 @@ class DynamicSimulator:
         Pm_traj_raw = y_traj[2 * m : 3 * m, :].T
         Pmax_t = np.where(post_mask[:, None], Pmax_post[None, :], self.Pmax[None, :])
         Pmin_t = np.where(post_mask[:, None], Pmin_post[None, :], self.Pmin[None, :])
+        # Measured BEFORE clipping: how far the governor integrator state overshoots its ceiling
+        # (anti-windup with a variable-step solver allows a small overshoot between steps). The
+        # mechanical power applied to the rotor is always the clipped value.
+        max_pm_excess_pu = (
+            float(np.max(np.maximum(0.0, Pm_traj_raw - Pmax_t))) if Pm_traj_raw.size else 0.0
+        )
         Pm_traj = np.clip(Pm_traj_raw, Pmin_t, Pmax_t)
-        max_pm_excess_pu = float(np.max(np.maximum(0.0, Pm_traj - Pmax_t))) if Pm_traj.size else 0.0
+        # Applied mechanical power versus the active-power rating (independent of Pmax).
+        max_pm_over_rating_pu = (
+            float(np.max(np.maximum(0.0, Pm_traj - self.P_rating_pu[None, :]))) if Pm_traj.size else 0.0
+        )
 
         Pe_traj = np.zeros_like(Pm_traj)
         pre_mask = ~post_mask
@@ -1206,9 +1242,16 @@ class DynamicSimulator:
             sampled_nadir = float(self.f_nominal)
             bus_min_nadir = float(self.f_nominal)
 
+        # Round the labels once, here, so every consumer sees values identical on every OS
+        # (see pmu_fsa.quantize; last-bit ODE differences otherwise change tree splits downstream).
+        ground_truth_nadir = quantize_target(ground_truth_nadir, TARGET_HZ_DECIMALS)
+        ground_truth_t_nadir = quantize_target(ground_truth_t_nadir, TARGET_TIME_DECIMALS)
+
         dense_nadir_delta_hz = float(max(0.0, sampled_nadir - ground_truth_nadir))
         is_secure = int(ground_truth_nadir >= self.security_threshold_hz)
-        active_loss_val = float(actual_loss_mw) if tripped_bus is not None else 0.0
+        active_loss_val = (
+            quantize_target(actual_loss_mw, TARGET_HZ_DECIMALS) if tripped_bus is not None else 0.0
+        )
 
         metadata: Dict[str, Any] = {
             "disturbed_gen": int(tripped_bus) if tripped_bus is not None else 0,
@@ -1228,6 +1271,11 @@ class DynamicSimulator:
             "Pmax_pre_pu": [float(x) for x in self.Pmax],
             "Pmax_post_pu": [float(x) for x in Pmax_post],
             "max_pm_excess_pu": max_pm_excess_pu,
+            "S_rating_pu": [float(x) for x in self.S_rating_pu],
+            "P_capability_pu": [float(x) for x in self.P_capability_pu],
+            "rating_basis": self.rating_basis,
+            "max_pm_over_rating_pu": max_pm_over_rating_pu,
+            "pm0_over_rating_buses": list(self.pm0_over_rating_buses),
             "power_flow_converged": bool(self.pf_diagnostics["converged"]),
             "power_flow_max_mismatch_pu": float(self.pf_diagnostics["max_mismatch_pu"]),
             "pre_fault_total_gen_mw": float(self.pf_diagnostics["total_gen_mw"]),

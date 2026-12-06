@@ -815,7 +815,7 @@ def extract_features(
         angle_divergence_max = 0.0
         tie_line_angle_excursion = 0.0
 
-    return {
+    return _quantize_features({
         "rocof_init": rocof_init,
         "rocof_peak_neg": rocof_peak_neg,
         "rocof_end": rocof_end,
@@ -830,7 +830,23 @@ def extract_features(
         "tie_line_angle_excursion": tie_line_angle_excursion,
         "freq_curvature_init": freq_curvature_init,
         "freq_curvature_mean": freq_curvature_mean,
-    }
+    })
+
+
+# Cross-platform reproducibility: see pmu_fsa.quantize. Every feature and label is rounded so the
+# feature matrix and targets are bit-identical across operating systems.
+from pmu_fsa.quantize import (  # noqa: E402
+    FEATURE_ABS_DECIMALS,
+    FEATURE_SIG_DIGITS,
+    TARGET_HZ_DECIMALS,
+    TARGET_TIME_DECIMALS,
+    quantize_feature as _quantize_value,
+    quantize_target as _quantize_target,
+)
+
+
+def _quantize_features(feats: Dict[str, float]) -> Dict[str, float]:
+    return {k: _quantize_value(v) for k, v in feats.items()}
 
 
 def extract_features_from_scenario(
@@ -957,7 +973,9 @@ class FeatureExtractor:
 
             w_meta = dict(w.metadata)
             eff_f0 = float(w_meta.get("f_nominal", self.f_nominal))
-            nadir = float(w_meta.get("ground_truth_nadir", eff_f0 - 0.5))
+            # Targets are quantised (see TARGET_*_DECIMALS) so last-bit platform differences
+            # cannot change a tree split or an MLP trajectory downstream.
+            nadir = _quantize_target(float(w_meta.get("ground_truth_nadir", eff_f0 - 0.5)), TARGET_HZ_DECIMALS)
             default_thresh = float(w_meta.get("f_threshold_hz", eff_f0 - 0.5))
             is_sec = int(w_meta.get("is_secure", 1 if nadir >= default_thresh else 0))
 
@@ -970,7 +988,7 @@ class FeatureExtractor:
                 w_meta.get("ood_type", "ood" if partition_val == "ood_test" else "id")
             )
             t_nadir_raw = w_meta.get("ground_truth_t_nadir", None)
-            t_nadir_val = float(t_nadir_raw) if t_nadir_raw is not None else float("nan")
+            t_nadir_val = _quantize_target(float(t_nadir_raw), TARGET_TIME_DECIMALS) if t_nadir_raw is not None else float("nan")
 
             y_nadir_list.append(nadir)
             y_secure_list.append(is_sec)
@@ -980,7 +998,7 @@ class FeatureExtractor:
                 "ood_type": ood_type_val,
                 "disturbed_gen": w_meta.get("disturbed_gen", 0),
                 "loss_fraction": float(w_meta.get("loss_fraction", 1.0)),
-                "active_loss_mw": float(w_meta.get("active_loss_mw", 0.0)),
+                "active_loss_mw": _quantize_target(float(w_meta.get("active_loss_mw", 0.0)), TARGET_HZ_DECIMALS),
                 "renewable_penetration": req_ren,
                 "p_ren_realized": realized_ren,
                 "load_scale": float(w_meta.get("load_scale", 1.0)),
@@ -989,7 +1007,7 @@ class FeatureExtractor:
                 "ground_truth_nadir": nadir,
                 "ground_truth_t_nadir": t_nadir_val,
                 "is_prior_to_nadir": bool(w_meta.get("is_prior_to_nadir", True)),
-                "lead_time_s": float(w_meta.get("lead_time_s", float("nan"))),
+                "lead_time_s": _quantize_target(float(w_meta.get("lead_time_s", float("nan"))), TARGET_TIME_DECIMALS),
                 "is_secure": is_sec,
             })
 

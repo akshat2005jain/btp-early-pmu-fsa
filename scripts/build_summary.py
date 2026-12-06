@@ -29,6 +29,7 @@ import sklearn
 from pmu_fsa.evaluation.noise_stress import MeasurementNoiseBenchmark
 from pmu_fsa.models.calibration_metrics import compute_calibration_metrics
 from pmu_fsa.pipeline.run_experiments import ExperimentConfig
+from pmu_fsa.provenance import git_state, source_tree_sha256
 from pmu_fsa.simulation.ieee39_data import GENERATOR_DATA, LOAD_DATA
 from pmu_fsa.simulation.renewables import (
     DEFAULT_DISPLACED_BUSES,
@@ -74,6 +75,7 @@ REQUIRED_TABLES: Tuple[str, ...] = (
     "multiseed_stability.csv",
     "multiseed_rank_stability.csv",
     "reserve_adequacy_sweep.csv",
+    "rating_basis_sensitivity.csv",
     "reserve_adequacy_models.csv",
     "measurement_noise_matched.csv",
     "threshold_sweep_safety.csv",
@@ -176,7 +178,7 @@ CLASSIFIER_NAME_TO_KEY: Dict[str, str] = {
 OOD_REGIME_NAME_TO_KEY: Dict[str, str] = {
     "ID Held-Out Test": "id_test",
     "OOD-RES (40-50%)": "ood_res",
-    "OOD-Load (0.80, 1.20)": "ood_load",
+    "OOD-Load (0.70, 0.80)": "ood_load",
     "OOD-Combined (RES + Load)": "ood_combined",
     "OOD-All": "ood_all",
 }
@@ -343,6 +345,37 @@ def _collect_test_counts(
     return {"test_count": total, "unit_test_count": unit, "e2e_test_count": e2e}
 
 
+def _rating_envelope(load_scale: float, reserve_margin: Optional[float]) -> Dict[str, Any]:
+    """Pre-fault dispatch vs. nameplate at one load scale (no simulation: power flow only).
+
+    rated_headroom_mw = sum_i (Pmax_i - Pm0_i) with Pmax_i = min((1+m)Pm0_i, S_i).
+    n_minus_1_covered_within_rating is True when the other units' rated headroom is at least
+    the largest unit's pre-fault output, i.e. a full trip of that unit can be replaced in MW.
+    """
+    import warnings as _w
+    from pmu_fsa.simulation.dynamic_engine import DynamicSimulator
+
+    with _w.catch_warnings():
+        _w.simplefilter("ignore", UserWarning)
+        sim = DynamicSimulator(load_scaling=float(load_scale), reserve_margin=reserve_margin)
+    pm0 = np.abs(sim.Pm0) * 100.0
+    head = (sim.Pmax - np.abs(sim.Pm0)) * 100.0
+    i_big = int(np.argmax(pm0))
+    head_excl = float(np.sum(head) - head[i_big])
+    return {
+        "load_scale": float(load_scale),
+        "dispatch_mw": round(float(np.sum(pm0)), 1),
+        "nameplate_total_mva": round(float(np.sum(sim.S_mva)), 1),
+        "rated_headroom_mw": round(float(np.sum(head)), 1),
+        "largest_unit_bus": int(sim.gen_buses[i_big]),
+        "largest_unit_mw": round(float(pm0[i_big]), 1),
+        "headroom_excl_largest_mw": round(head_excl, 1),
+        "n_minus_1_covered_within_rating": bool(head_excl >= float(pm0[i_big]) - 1e-6),
+        "units_over_rating": [int(b) for b in sim.pm0_over_rating_buses],
+        "n_units_over_rating": len(sim.pm0_over_rating_buses),
+    }
+
+
 def _scan_raw_sim_saturation(raw_sim_dir: Path, manifest: Dict[str, Any]) -> Tuple[int, float]:
     check15 = manifest.get("checks", {}).get("15_turbine_limits_and_nadir_arrest", {})
     if not check15:
@@ -446,6 +479,13 @@ def _parse_stat_table(df: pd.DataFrame, table_label: str) -> Dict[str, Dict[str,
             "significant_holm_005": bool(row["significant_holm_005"]),
             "practical_significance": str(row["practical_significance"]),
         }
+        # Display labels derived from the Holm flag so documents cannot mislabel significance.
+        p_txt = format(entry["p_holm"], ".4f")
+        entry["p_holm_label_md"] = f"**{p_txt}**" if entry["significant_holm_005"] else f"{p_txt} (n.s.)"
+        entry["p_holm_label_star"] = f"{p_txt}*" if entry["significant_holm_005"] else f"{p_txt} (NS)"
+        entry["p_holm_label_html"] = (
+            f"<strong>{p_txt}</strong>" if entry["significant_holm_005"] else f"{p_txt} (n.s.)"
+        )
         if entry["metric"] == "mae":
             entry["delta_mae_hz"] = delta
             entry["delta_mae_mhz"] = round(delta * 1000.0, 2)
@@ -744,6 +784,8 @@ def build_summary(
         "git_commit_short": _git_output(project_root, ["rev-parse", "--short", "HEAD"]),
         "git_commit_full": _git_output(project_root, ["rev-parse", "HEAD"]),
         "git_branch": _git_output(project_root, ["rev-parse", "--abbrev-ref", "HEAD"]),
+        "git_source_dirty": git_state(project_root)["git_source_dirty"],
+        "source_tree_sha256": source_tree_sha256(project_root),
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "reserve_margin": reserve_margin_out,
         "reserve_margin_pct": reserve_margin_pct,
@@ -957,6 +999,9 @@ def build_summary(
         "validation_checks_total": checks_total,
         "all_checks_passed": bool(manifest["all_passed"]),
         "max_pm_excess_pu": max_pm_excess_pu,
+        "max_pm_excess_tolerance_pu": float(check15["tolerance_pu"]),
+        "max_pm_over_nameplate_mw": float(check15["max_pm_over_nameplate_mw"]),
+        "nameplate_violations": int(check15["nameplate_violations"]),
         "turbine_limit_violations": int(check15["turbine_limit_violations"]),
         "non_arresting_count": int(check15["non_arresting_count"]),
         "saturated_scenario_count": int(sat_count),
@@ -1742,10 +1787,35 @@ def build_summary(
         }
 
     largest_gen_mw = max(float(g["P_mw"]) for g in GENERATOR_DATA)
+    rm_cfg = getattr(cfg, "reserve_margin", 0.20)
+    envelope = {
+        f"ld{int(round(float(ld) * 100)):03d}": _rating_envelope(float(ld), rm_cfg)
+        for ld in sorted(float(x) for x in cfg.load_scales)
+    }
+    covered = [v["load_scale"] for v in envelope.values() if v["n_minus_1_covered_within_rating"]]
+    excluded_ld120 = _rating_envelope(1.20, rm_cfg)
     reserve_study: Dict[str, Any] = {
         "n_minus_1_min_reserve_pct": round(100.0 * largest_gen_mw / base_gen_mw, 1),
         "chosen_design_margin_pct": reserve_margin_pct,
         "margins": reserve_margins_summary,
+        "rating_envelope": envelope,
+        "n_minus_1_covered_max_load_scale": max(covered) if covered else None,
+        "excluded_ld120": excluded_ld120,
+        "rating_basis": {
+            str(r["Rating_Basis_Key"]).strip(): {
+                "label": str(r["Rating_Basis"]).strip(),
+                "secure_count": int(r["Secure_Count"]),
+                "saturated_scenarios": int(r["Saturated_Scenarios"]),
+                "non_arresting_count": int(r["Non_Arresting_Count"]),
+                "non_arresting_at_max_load": int(r["Non_Arresting_At_Max_Load"]),
+                "non_arresting_other_loads": int(r["Non_Arresting_Other_Loads"]),
+                "label_flips": int(r["Label_Flips_vs_Shipped"]),
+                "label_flips_id": int(r["Label_Flips_ID"]),
+                "max_nadir_deepening_hz": float(r["Max_Nadir_Deepening_Hz"]),
+                "lowest_nadir_hz": float(r["Lowest_Nadir_Hz"]),
+            }
+            for _, r in tables["rating_basis_sensitivity.csv"].iterrows()
+        },
     }
 
     # --- 14B. Validation-Selected Safety Thresholds (Task 5.3) ---
