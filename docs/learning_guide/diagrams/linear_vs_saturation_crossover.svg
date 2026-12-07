@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 236" width="820" height="236" role="img" aria-label="Physical Regime Crossover Between 20% and 10% Spinning Reserve">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#133b5c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0e7490"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="820" height="236" rx="8" fill="#fbfdff" stroke="#d2dde8" stroke-width="1.2"/>
+
+  <text x="410" y="24" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#0f2942">
+    Physical Explanation of Model Selection: Why Ridge Leads at 20% Reserve &amp; Trees Overtake at 10%
+  </text>
+
+  <!-- Left panel: 20% Reserve -->
+  <rect x="24" y="44" width="372" height="178" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+  <text x="210" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#065f46">
+    Regime 1: Ample 20% Reserve (Primary Benchmark)
+  </text>
+  <text x="210" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.4" fill="#1e293b">
+    272/750 hit a cap • 0 non-arresting • Min nadir 48.1983 Hz
+  </text>
+  <!-- Smooth linear curve sketch -->
+  <line x1="60" y1="158" x2="360" y2="158" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="60" y1="96" x2="60" y2="158" stroke="#64748b" stroke-width="1.2"/>
+  <path d="M 68 104 L 348 152" fill="none" stroke="#047857" stroke-width="2.6"/>
+  <path d="M 68 106 L 130 106 L 130 120 L 200 120 L 200 134 L 270 134 L 270 144 L 348 144" fill="none" stroke="#b45309" stroke-width="1.7" stroke-dasharray="4,3"/>
+  <text x="210" y="176" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.2" font-weight="700" fill="#047857">
+    Near-affine physics ⇒ Ridge extrapolates smoothly (3.0 ID / 5.6 OOD mHz)
+  </text>
+  <text x="210" y="193" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.9" fill="#475569">
+    Trees pay staircase leaf-floor penalty (GBDT 7.9 ID / 17.2 OOD mHz)
+  </text>
+  <text x="210" y="210" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" font-weight="700" fill="#065f46">
+    Ridge / GBDT ID MAE Ratio = 0.38×  (Linear Wins!)
+  </text>
+
+  <!-- Right panel: 10% Reserve -->
+  <rect x="424" y="44" width="372" height="178" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="610" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#991b1b">
+    Regime 2: Starved 10% Reserve (Below 16.1% N−1 Unit)
+  </text>
+  <text x="610" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.4" fill="#1e293b">
+    564/750 saturated • 95 non-arresting • Min nadir 45.3096 Hz
+  </text>
+  <!-- Piecewise kinked curve sketch -->
+  <line x1="460" y1="158" x2="760" y2="158" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="460" y1="96" x2="460" y2="158" stroke="#64748b" stroke-width="1.2"/>
+  <path d="M 468 103 L 605 117 L 748 156" fill="none" stroke="#b91c1c" stroke-width="2.6"/>
+  <line x1="468" y1="99" x2="748" y2="146" stroke="#047857" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <circle cx="605" cy="117" r="4.5" fill="#b91c1c"/>
+  <text x="652" y="114" font-family="Helvetica,Arial,sans-serif" font-size="8.6" font-weight="700" fill="#991b1b">Valve saturation kink!</text>
+  <text x="610" y="176" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.2" font-weight="700" fill="#991b1b">
+    Hard kinks break linearity ⇒ Ridge jumps to 108.6 mHz ID!
+  </text>
+  <text x="610" y="193" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.9" fill="#475569">
+    Trees capture piecewise kinks: RF 36.4, HGB 37.9, GBDT 43.2 mHz ID
+  </text>
+  <text x="610" y="210" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" font-weight="700" fill="#991b1b">
+    Ridge / GBDT ID MAE Ratio = 2.51×  (Nonlinear Trees Win ID!)
+  </text>
+
+</svg>

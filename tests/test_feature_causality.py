@@ -283,7 +283,7 @@ class TestCausalityAndZeroLeakage:
         self,
         base_dynamic_scenario: Dict[str, Any],
     ) -> None:
-        """D15: Verify FeatureExtractor computes all 14 features solely from observable PMU
+        """Verify FeatureExtractor computes all 14 features solely from observable PMU
         waveforms and never reads simulator audit metadata (effective_H_*, active_loss_mw,
         Pmax_*, ground_truth_nadir, etc.) even when those keys are stored in data/raw/*.npz."""
         extractor = FeatureExtractor(f_nominal=50.0)

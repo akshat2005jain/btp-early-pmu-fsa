@@ -42,7 +42,7 @@ from pmu_fsa.models.regressors import (
     AnalyticalSwingNadirRegressor,
     DecisionTreeNadirRegressor,
     GradientBoostingNadirRegressor,
-    LightGBMNadirRegressor,
+    HistGradientBoostingNadirRegressor,
     LinearNadirRegressor,
     MeanNadirRegressor,
     RandomForestNadirRegressor,
@@ -121,9 +121,16 @@ class ExperimentConfig:
     load_scales: List[float] = field(default_factory=lambda: list(DEFAULT_LOAD_SCALES))
     window_lengths: List[float] = field(default_factory=lambda: [0.5, 1.0, 1.5, 2.0])
     noise_levels: List[float] = field(default_factory=lambda: [0.0, 0.005, 0.01, 0.02, 0.05])
+    train_ratio: float = 0.55
+    val_ratio: float = 0.25
+    test_ratio: float = 0.20
+    model_type: str = "all"
+    calibration: str = "platt"
     raw_data_dir: str = "data/raw"
     raw_sim_dir: str = "data/raw_sim"
     processed_data_dir: str = "data/processed"
+    manifest_file: str = "data/manifest.json"
+    dataset_report_file: str = "results/dataset_quality_report.md"
     models_dir: str = "models"
     output_dir: str = "results"
     tables_dir: str = "results/tables"
@@ -172,6 +179,14 @@ class ExperimentConfig:
             data = {}
 
         valid_fields = set(cls.__dataclass_fields__.keys())
+        unknown_keys = sorted(k for k in data.keys() if k not in valid_fields)
+        if unknown_keys:
+            import warnings
+            warnings.warn(
+                f"Ignoring unrecognized ExperimentConfig keys in {p}: {unknown_keys}",
+                UserWarning,
+                stacklevel=2,
+            )
         filtered = {k: v for k, v in data.items() if k in valid_fields}
         return cls(**filtered)
 
@@ -200,6 +215,10 @@ class ExperimentPipeline:
                 self.config.raw_sim_dir = str(base / f"{raw_p.name}_sim")
             if self.config.processed_data_dir == "data/processed":
                 self.config.processed_data_dir = str(base / "processed")
+            if self.config.manifest_file == "data/manifest.json":
+                self.config.manifest_file = str(base / "manifest.json")
+            if self.config.dataset_report_file == "results/dataset_quality_report.md":
+                self.config.dataset_report_file = str(base / "results" / "dataset_quality_report.md")
             if self.config.models_dir == "models":
                 self.config.models_dir = str(base / "models")
             if self.config.output_dir in ("results", "results/"):
@@ -303,7 +322,7 @@ class ExperimentPipeline:
             np.savez_compressed(w_out, **payload)
             if self.config.save_csv and isinstance(meta_df, pd.DataFrame):
                 pd.concat([X_df.reset_index(drop=True), meta_df.reset_index(drop=True)], axis=1).to_csv(
-                    w_out.with_suffix(".csv"), index=False
+                    w_out.with_suffix(".csv"), index=False, lineterminator="\n"
                 )
 
             if abs(w - self.config.t_obs) < 1e-4:
@@ -368,7 +387,7 @@ class ExperimentPipeline:
                 ("dt", lambda: DecisionTreeNadirRegressor(max_depth=5, random_state=self.config.seed)),
                 ("rf", lambda: RandomForestNadirRegressor(n_estimators=100, random_state=self.config.seed)),
                 ("gbdt", lambda: GradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed)),
-                ("lgbm", lambda: LightGBMNadirRegressor(n_estimators=100, random_state=self.config.seed)),
+                ("lgbm", lambda: HistGradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed)),
             ):
                 m_val = builder().fit(X_tr, yn_tr)
                 val_reg_maes[rk] = float(m_val.evaluate(X_va, yn_va)["mae"])
@@ -379,7 +398,7 @@ class ExperimentPipeline:
         self.trained_models["dt"] = DecisionTreeNadirRegressor(max_depth=5, random_state=self.config.seed).fit(X_fit, yn_fit)
         self.trained_models["rf"] = RandomForestNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
         self.trained_models["gbdt"] = GradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
-        self.trained_models["lgbm"] = LightGBMNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
+        self.trained_models["lgbm"] = HistGradientBoostingNadirRegressor(n_estimators=100, random_state=self.config.seed).fit(X_fit, yn_fit)
 
         best_rk = min(val_reg_maes, key=val_reg_maes.get) if val_reg_maes else "gbdt"
         self.trained_models["best_regressor"] = self.trained_models[best_rk]
@@ -444,7 +463,7 @@ class ExperimentPipeline:
         )
         sens_res = sens_bench.run(self.scenarios)
         df_sens = sens_bench.to_dataframe(sens_res) if hasattr(sens_bench, "to_dataframe") else pd.DataFrame(sens_res["results"], columns=sens_res["columns"])
-        df_sens.to_csv(tables_dir / "window_sensitivity.csv", index=False)
+        df_sens.to_csv(tables_dir / "window_sensitivity.csv", index=False, lineterminator="\n")
         (tables_dir / "window_sensitivity.md").write_text(sens_bench.to_markdown(sens_res), encoding="utf-8")
 
         ood_bench = OODGeneralizationBenchmark(
@@ -454,7 +473,7 @@ class ExperimentPipeline:
         )
         ood_res = ood_bench.run(self.scenarios, regressor=reg, classifier=clf)
         df_ood = ood_bench.to_dataframe(ood_res)
-        df_ood.to_csv(tables_dir / "ood_generalization.csv", index=False)
+        df_ood.to_csv(tables_dir / "ood_generalization.csv", index=False, lineterminator="\n")
         (tables_dir / "ood_generalization.md").write_text(ood_bench.to_markdown(ood_res), encoding="utf-8")
 
         noise_bench = MeasurementNoiseBenchmark(
@@ -465,7 +484,7 @@ class ExperimentPipeline:
         )
         noise_res = noise_bench.run(self.scenarios, regressor=reg, classifier=clf)
         df_noise = noise_bench.to_dataframe(noise_res) if hasattr(noise_bench, "to_dataframe") else pd.DataFrame(noise_res["results"], columns=noise_res["columns"])
-        df_noise.to_csv(tables_dir / "measurement_noise.csv", index=False)
+        df_noise.to_csv(tables_dir / "measurement_noise.csv", index=False, lineterminator="\n")
         (tables_dir / "measurement_noise.md").write_text(noise_bench.to_markdown(noise_res), encoding="utf-8")
 
         lat_bench = LatencyBenchmark()
@@ -479,7 +498,7 @@ class ExperimentPipeline:
             measure_simulation=False,
         )
         flat_lat = {k: v for k, v in lat_res.items() if not isinstance(v, (dict, list))}
-        pd.DataFrame([flat_lat]).to_csv(tables_dir / "latency_profile.csv", index=False)
+        pd.DataFrame([flat_lat]).to_csv(tables_dir / "latency_profile.csv", index=False, lineterminator="\n")
         (tables_dir / "latency_profile.md").write_text(lat_bench.to_markdown(lat_res), encoding="utf-8")
 
         self.benchmark_reports = {

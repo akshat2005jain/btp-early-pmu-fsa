@@ -6,7 +6,7 @@
 | rf | Random Forest | regression | val_mae_hz | 8 | {"max_depth": null, "min_samples_leaf": 1, "n_estimators": 200} | {"max_depth": 10, "min_samples_leaf": 1, "n_estimators": 100} | 0.0108 | 0.0115 | 0.0008 |
 | gbdt | Gradient Boosting (GBDT) | regression | val_mae_hz | 12 | {"learning_rate": 0.08, "max_depth": 4, "n_estimators": 200} | {"learning_rate": 0.08, "max_depth": 4, "n_estimators": 100} | 0.0093 | 0.0093 | 0.0000 |
 | lgbm | HistGradientBoosting (sklearn) | regression | val_mae_hz | 8 | {"learning_rate": 0.08, "max_depth": 6, "min_child_samples": 5, "n_estimators": 100, "num_leaves": 31} | {"learning_rate": 0.08, "max_depth": 5, "min_child_samples": 5, "n_estimators": 100, "num_leaves": 15} | 0.0140 | 0.0157 | 0.0017 |
-| mlp | MLP Regressor | regression | val_mae_hz | 9 | {"alpha": 0.01, "hidden_layer_sizes": [64, 64]} | {"alpha": 0.01, "hidden_layer_sizes": [64, 32]} | 0.0033 | 0.0035 | 0.0002 |
+| mlp | MLP Regressor | regression | val_mae_hz | 9 | {"alpha": 0.01, "hidden_layer_sizes": [64, 64]} | {"alpha": 0.01, "hidden_layer_sizes": [64, 32]} | 0.0027 | 0.0034 | 0.0006 |
 | svr | SVR (RBF) | regression | val_mae_hz | 9 | {"C": 10.0, "epsilon": 0.001, "gamma": "scale"} | {"C": 10.0, "epsilon": 0.005, "gamma": "scale"} | 0.0108 | 0.0125 | 0.0018 |
 | logistic_clf | Logistic Regression | classification | val_brier_score | 8 | {"C": 100.0, "class_weight": null} | {"C": 1.0, "class_weight": "balanced"} | 0.0078 | 0.0123 | 0.0046 |
 | dt_clf | Decision Tree | classification | val_brier_score | 8 | {"max_depth": 3, "min_samples_leaf": 3} | {"max_depth": 5, "min_samples_leaf": 1} | 0.0063 | 0.0143 | 0.0079 |

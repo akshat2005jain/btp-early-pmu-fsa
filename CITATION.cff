@@ -3,9 +3,9 @@ title: "Early PMU-Based Prediction of Frequency Nadir and Security Status in Ren
 message: "If you use this software, benchmark dataset, or methodology, please cite it using the metadata from this file."
 type: software
 version: "0.2.0"
-date-released: "2026-12-05"
+date-released: "2026-12-06"
 license: MIT
-repository-code: "https://github.com/akshat2005jain/btp-early-pmu-fsa"
+repository-code: "https://github.com/btp-early-pmu-fsa/btp-early-pmu-fsa"
 abstract: >-
   Reproducible 50 Hz IEEE 39-bus multi-area power system simulation, synthetic
   IEEE C37.118 PMU emulation, strictly causal pre-nadir feature extraction,

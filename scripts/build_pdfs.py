@@ -77,19 +77,31 @@ def print_to_pdf(chrome: str, html_path: Path, pdf_path: Path, budget_ms: int = 
 PAPER_HTML = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>IEEE BTP Research Paper</title>
 <style>
-@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
-body { font-family: "Times New Roman", Times, serif; font-size: 9.6pt; line-height: 1.32; color: #000; }
-#doc { column-count: 2; column-gap: 7mm; text-align: justify; hyphens: auto; }
-#doc > h1:first-child { column-span: all; text-align: center; font-size: 19pt; margin: 0 0 3mm; }
-h1 { font-size: 13pt; } h2 { font-size: 10.5pt; text-transform: uppercase; text-align: center; margin: 4mm 0 2mm; }
-h3 { font-size: 9.8pt; font-style: italic; margin: 3mm 0 1mm; }
-p { margin: 0 0 1.6mm; } ul, ol { margin: 0 0 1.6mm; padding-left: 5mm; }
-img { max-width: 100%; display: block; margin: 2mm auto; break-inside: avoid; }
-table { width: 100%; border-collapse: collapse; font-size: 7pt; margin: 2mm 0; break-inside: avoid; }
-th, td { border-top: 0.4pt solid #000; border-bottom: 0.4pt solid #000; padding: 0.6mm 0.8mm; text-align: center; }
-code { font-family: Consolas, "Courier New", monospace; font-size: 8pt; word-break: break-word; }
-pre { white-space: pre-wrap; font-size: 7.5pt; }
-mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; }
+@page { size: A4; margin: 15mm 13mm 15mm 13mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; }
+body { font-family: "Times New Roman", Times, serif; font-size: 9.4pt; line-height: 1.30; color: #000; }
+#doc { column-count: 2; column-gap: 6.5mm; text-align: justify; hyphens: auto; overflow-wrap: break-word; }
+#doc > h1:first-child { column-span: all; text-align: center; font-size: 18pt; line-height: 1.18; margin: 0 0 2.5mm; }
+#doc > p:nth-of-type(1) { column-span: all; text-align: center; margin: 0 0 2.5mm; }
+#doc > hr:first-of-type { column-span: all; border: 0; border-top: 0.6pt solid #444; margin: 1.5mm 0 3mm; }
+h1 { font-size: 12.5pt; }
+h2 { font-size: 10.2pt; text-transform: uppercase; text-align: center; margin: 3.5mm 0 1.8mm; break-after: avoid; }
+h3 { font-size: 9.6pt; font-style: italic; margin: 2.5mm 0 1mm; break-after: avoid; }
+p { margin: 0 0 1.5mm; overflow-wrap: break-word; }
+ul, ol { margin: 0 0 1.5mm; padding-left: 4.5mm; }
+li { margin-bottom: 0.8mm; overflow-wrap: break-word; }
+img { max-width: 100%; height: auto; display: block; margin: 1.8mm auto; break-inside: avoid; }
+p.table-caption { column-span: all; text-align: center; margin: 2.8mm 0 1mm; font-size: 8.4pt; break-after: avoid; }
+table { column-span: all; width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7.0pt; line-height: 1.2; margin: 0 0 2.8mm; break-inside: avoid; }
+table.wide-table { font-size: 6.2pt; }
+th, td { border-top: 0.4pt solid #000; border-bottom: 0.4pt solid #000; padding: 0.55mm 0.55mm; text-align: center; overflow-wrap: anywhere; word-break: break-word; }
+th:first-child, td:first-child { text-align: left; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 7.8pt; overflow-wrap: anywhere; word-break: break-word; }
+pre { white-space: pre-wrap; font-size: 7.4pt; overflow-wrap: anywhere; }
+mjx-container { max-width: 100%; }
+mjx-container[display="true"] { display: block; max-width: 100%; overflow: hidden; text-align: center; margin: 1.5mm 0; }
+mjx-container svg { max-width: 100%; height: auto; }
 </style>
 <script>window.MathJax = { tex: { inlineMath: [["$", "$"]], displayMath: [["$$", "$$"]] },
   svg: { fontCache: "global" }, startup: { typeset: false } };</script>
@@ -103,7 +115,17 @@ const math = [];
 let txt = SRC.replace(/\$\$[\s\S]+?\$\$|\$[^\$\n]+?\$/g, m => { math.push(m); return "@@MATH" + (math.length - 1) + "@@"; });
 let html = marked.parse(txt);
 html = html.replace(/@@MATH(\d+)@@/g, (_, i) => math[+i].replace(/&/g, "&amp;").replace(/</g, "&lt;"));
-document.getElementById("doc").innerHTML = html;
+const doc = document.getElementById("doc");
+doc.innerHTML = html;
+// Span table captions with their full-width tables and compact tables with >= 9 columns.
+for (const tbl of doc.querySelectorAll("table")) {
+  const ncols = tbl.querySelectorAll("thead th").length;
+  if (ncols >= 9) tbl.classList.add("wide-table");
+  const prev = tbl.previousElementSibling;
+  if (prev && prev.tagName === "P" && /^\s*Table\s+[IVX0-9]+/i.test(prev.textContent || "")) {
+    prev.classList.add("table-caption");
+  }
+}
 MathJax.startup.promise.then(() => MathJax.typesetPromise());
 </script></body></html>
 """

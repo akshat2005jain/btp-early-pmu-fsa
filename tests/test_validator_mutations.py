@@ -13,7 +13,11 @@ from typing import Callable, Dict
 import numpy as np
 import pytest
 
-from pmu_fsa.simulation.dataset_validator import EXPECTED_CANONICAL_14_FEATURES, validate_dataset
+from pmu_fsa.simulation.dataset_validator import (
+    EXPECTED_CANONICAL_14_FEATURES,
+    validate_dataset,
+    write_dataset_quality_report,
+)
 from pmu_fsa.simulation.ieee39_data import SECURITY_THRESHOLD_HZ
 from pmu_fsa.simulation.scenario_generator import ScenarioGenerator, export_raw_and_pmu_scenario
 
@@ -176,6 +180,41 @@ def _drop_sim_file(root: Path) -> None:
     sorted((root / "raw_sim").glob("*.npz"))[0].unlink()
 
 
+def _pm_exceeds_pmax_below_nameplate(root: Path) -> None:
+    """Mutate applied Pm above Pmax_post_pu while staying strictly below S_mva nameplate."""
+    for fp in sorted((root / "raw_sim").glob("*.npz")):
+        payload, meta = _load(fp)
+        pmax_post = np.asarray(meta["Pmax_post_pu"], dtype=float)
+        s_rating = np.asarray(meta["S_rating_pu"], dtype=float)
+        candidates = np.flatnonzero((pmax_post > 0.0) & (pmax_post + 0.05 < s_rating))
+        if candidates.size > 0:
+            j = int(candidates[0])
+            pm = np.array(payload["generator_powers"], dtype=float, copy=True)
+            pm[-1, j] = 0.5 * (float(pmax_post[j]) + float(s_rating[j]))
+            assert pm[-1, j] > pmax_post[j] + 1e-3 and pm[-1, j] < s_rating[j] - 1e-3
+            payload["generator_powers"] = pm
+            _save(fp, payload, meta)
+            return
+    raise AssertionError("No candidate unit with Pmax_post_pu < S_rating_pu found in clean_dataset")
+
+
+def _pm_exceeds_capability_below_nameplate(root: Path) -> None:
+    """Mutate a capability-basis scenario so Pm > P_capability_pu while Pm < S_rating_pu."""
+    fp = sorted((root / "raw_sim").glob("*.npz"))[0]
+    payload, meta = _load(fp)
+    pmax_post = np.asarray(meta["Pmax_post_pu"], dtype=float)
+    s_rating = np.asarray(meta["S_rating_pu"], dtype=float)
+    j = int(np.flatnonzero(pmax_post > 0.0)[0])
+    # Set capability below nameplate and push Pm above capability while staying <= Pmax & < S_rating.
+    p_cap = np.array(meta["P_capability_pu"], dtype=float, copy=True)
+    pm = np.array(payload["generator_powers"], dtype=float, copy=True)
+    p_cap[j] = max(0.1, float(pm[-1, j]) - 0.10)
+    assert p_cap[j] < float(pm[-1, j]) < float(s_rating[j])
+    meta["rating_basis"] = "capability"
+    meta["P_capability_pu"] = [float(x) for x in p_cap]
+    _save(fp, payload, meta)
+
+
 CASES = [
     ("1_duplicate_scenario_ids", _mut_pmu(_rename_id), N_SCEN),
     ("2_missing_scenarios", _drop_sim_file, N_SCEN),
@@ -191,6 +230,7 @@ CASES = [
     ("12_canonical_14_feature_ordering", _mut_processed(_reorder_features), N_SCEN),
     ("13_physical_target_bounds", _mut_pmu(_nadir_out_of_bounds), N_SCEN),
     ("14_pre_nadir_causality_audit", _mut_pmu(_nadir_inside_window), N_SCEN),
+    ("15_turbine_limits_and_nadir_arrest", _pm_exceeds_pmax_below_nameplate, N_SCEN),
 ]
 
 
@@ -202,3 +242,27 @@ def test_each_validator_check_can_fail(clean_dataset: Path, tmp_path: Path, chec
     rep = _run(work, expected_n)
     assert rep["checks"][check_key]["passed"] is False, rep["checks"][check_key]
     assert rep["all_passed"] is False
+
+
+def test_check15_capability_violation_and_fast_mode_markdown(clean_dataset: Path, tmp_path: Path):
+    work_cap = tmp_path / "ds_cap"
+    shutil.copytree(clean_dataset, work_cap)
+    _pm_exceeds_capability_below_nameplate(work_cap)
+    rep_cap = _run(work_cap, N_SCEN)
+    chk15 = rep_cap["checks"]["15_turbine_limits_and_nadir_arrest"]
+    assert chk15["passed"] is False
+    assert chk15["nameplate_violations"] >= 1
+    assert any("pm_over_capability_mw" in e for e in chk15["errors"])
+
+    work_fast = tmp_path / "ds_fast"
+    shutil.copytree(clean_dataset, work_fast)
+    fp = sorted((work_fast / "raw_sim").glob("*.npz"))[0]
+    payload, meta = _load(fp)
+    meta["synthetic_fast_mode"] = True
+    _save(fp, payload, meta)
+    rep_fast = _run(work_fast, N_SCEN)
+    assert rep_fast["checks"]["15_turbine_limits_and_nadir_arrest"]["synthetic_fast_mode_skipped"] == 1
+    md_path = tmp_path / "quality.md"
+    man_path = tmp_path / "manifest.json"
+    write_dataset_quality_report(rep_fast, md_path, man_path)
+    assert "synthetic_fast_mode_skipped=1" in md_path.read_text(encoding="utf-8")

@@ -6,14 +6,15 @@ from typing import Dict, List, Any, Tuple
 BASE_MVA: float = 100.0
 NOMINAL_FREQ: float = 50.0
 OMEGA_0: float = 2.0 * math.pi * NOMINAL_FREQ
-# Security threshold: CERC IEGC 2023 Reg. 29(12) Stage-1 UFLS (49.40 Hz) plus a 0.10 Hz nadir
-# margin, the margin proposed in CERC's 2022 draft IEGC Explanatory Memorandum (the final code
-# leaves the reference-contingency inertia requirement to NLDC under Reg. 30).
+# Security threshold: CERC (IEGC) Regulations, 2023 (No. L-1/265/2022/CERC, Gazette No. 488):
+# Reg. 30(1)-(2) (50.000 Hz nominal, 49.900-50.050 Hz band), Reg. 29(12) Table 2 Stage-1 UFLS
+# at 49.40 Hz (& Note 2 PSP/ESS auto-disconnect prior to Stage-1 UFR), and Annexure-2 Clause 6(b)
+# (incorporated by Reg. 30(10)(f): reference-contingency nadir >= 49.50 Hz, >= 0.10 Hz above Stage-1).
 SECURITY_THRESHOLD_HZ: float = 49.50
 PHYSICAL_FREQ_BOUNDS: Tuple[float, float] = (45.0, 50.5)
 # Default N-1 primary spinning-reserve margin on committed pre-fault dispatch:
 # largest single unit (Bus 39, 1,000 MW) is 16.1% of 6,192.8 MW base synchronous
-# dispatch, rounded up to 20% headroom so every N-1 contingency arrests cleanly.
+# dispatch, rounded up to 20% headroom so every N-1 contingency arrests.
 DEFAULT_RESERVE_MARGIN: float = 0.20
 N_BUSES: int = 39
 N_GENERATORS: int = 10

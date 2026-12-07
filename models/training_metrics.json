@@ -1,7 +1,7 @@
 {
   "feature_schema_version": "2.0.0",
-  "git_commit": "acd8939ec842ed00e30a78e5dcbb70a76cacf7dc",
-  "features_sha256": "0012e28f7e8d442393c731d6a1f1ea865a1107f9256063a14fe95e87a3d0acb4",
+  "git_commit": "7b4d41d5915bc1ca5388e6d089ed35c288a50f6b",
+  "features_sha256": "4670dd13c668ac97c26a9b87959539d249f227f670c04bedae2b95296a30f4e0",
   "protocol": "strict_metadata_partitions",
   "equalized_train_val_refit": true,
   "seed": 42,
@@ -1149,8 +1149,8 @@
           ],
           "alpha": 0.01
         },
-        "best_val_mae_hz": 0.003334,
-        "default_val_mae_hz": 0.003527,
+        "best_val_mae_hz": 0.002743,
+        "default_val_mae_hz": 0.003373,
         "candidates": [
           {
             "candidate_idx": 0,
@@ -1160,9 +1160,9 @@
               ],
               "alpha": 0.0001
             },
-            "val_mae_hz": 0.004042,
-            "val_rmse_hz": 0.005848,
-            "val_r2": 0.999541,
+            "val_mae_hz": 0.004132,
+            "val_rmse_hz": 0.005949,
+            "val_r2": 0.999525,
             "selected": false
           },
           {
@@ -1173,9 +1173,9 @@
               ],
               "alpha": 0.001
             },
-            "val_mae_hz": 0.003841,
-            "val_rmse_hz": 0.005848,
-            "val_r2": 0.999541,
+            "val_mae_hz": 0.003843,
+            "val_rmse_hz": 0.005922,
+            "val_r2": 0.999529,
             "selected": false
           },
           {
@@ -1186,9 +1186,9 @@
               ],
               "alpha": 0.01
             },
-            "val_mae_hz": 0.003601,
-            "val_rmse_hz": 0.005223,
-            "val_r2": 0.999634,
+            "val_mae_hz": 0.003704,
+            "val_rmse_hz": 0.005442,
+            "val_r2": 0.999602,
             "selected": false
           },
           {
@@ -1228,9 +1228,9 @@
               ],
               "alpha": 0.01
             },
-            "val_mae_hz": 0.003527,
-            "val_rmse_hz": 0.004983,
-            "val_r2": 0.999667,
+            "val_mae_hz": 0.003373,
+            "val_rmse_hz": 0.005182,
+            "val_r2": 0.999639,
             "selected": false
           },
           {
@@ -1270,9 +1270,9 @@
               ],
               "alpha": 0.01
             },
-            "val_mae_hz": 0.003334,
-            "val_rmse_hz": 0.004799,
-            "val_r2": 0.999691,
+            "val_mae_hz": 0.002743,
+            "val_rmse_hz": 0.004044,
+            "val_r2": 0.99978,
             "selected": true
           }
         ]
@@ -2094,13 +2094,15 @@
   },
   "val_selected_best_regressor": "mlp",
   "val_selected_best_classifier": "calibrated_gb_iso",
+  "recommended_regressor": "linear",
+  "recommended_classifier": "calibrated_ridge_platt",
   "calibration_method": "platt",
-  "effective_calibration_method": "isotonic",
+  "effective_calibration_method": "platt",
   "calibration_fallback_used": false,
   "n_cal": 218,
   "software_versions": {
-    "python": "3.9.25",
-    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.9.6",
+    "platform": "macOS-26.6.1-x86_64-i386-64bit",
     "numpy": "2.0.2",
     "scipy": "1.13.1",
     "scikit_learn": "1.6.1",
@@ -2173,12 +2175,12 @@
         "p95_ae": 0.04548
       },
       "mlp": {
-        "mae": 0.00333,
-        "rmse": 0.0048,
-        "r2": 0.99969,
-        "bias": -0.00027,
-        "median_ae": 0.00214,
-        "p95_ae": 0.00971
+        "mae": 0.00274,
+        "rmse": 0.00404,
+        "r2": 0.99978,
+        "bias": -0.00029,
+        "median_ae": 0.00171,
+        "p95_ae": 0.00843
       },
       "svr": {
         "mae": 0.0108,
@@ -2263,7 +2265,7 @@
           0.1761,
           0.2517
         ],
-        "infer_ms": 0.0004
+        "infer_ms": 0.0015
       },
       "physics_sfr": {
         "mae": 0.1245,
@@ -2276,7 +2278,7 @@
           0.103,
           0.1501
         ],
-        "infer_ms": 0.0006
+        "infer_ms": 0.0027
       },
       "analytical": {
         "mae": 0.0042,
@@ -2289,7 +2291,7 @@
           0.0032,
           0.0053
         ],
-        "infer_ms": 0.0041
+        "infer_ms": 0.0214
       },
       "linear": {
         "mae": 0.003,
@@ -2302,7 +2304,7 @@
           0.0022,
           0.0037
         ],
-        "infer_ms": 0.0033
+        "infer_ms": 0.0144
       },
       "dt": {
         "mae": 0.013,
@@ -2315,7 +2317,7 @@
           0.0093,
           0.0183
         ],
-        "infer_ms": 0.004
+        "infer_ms": 0.0106
       },
       "rf": {
         "mae": 0.0087,
@@ -2328,7 +2330,7 @@
           0.0063,
           0.0116
         ],
-        "infer_ms": 0.1724
+        "infer_ms": 0.7433
       },
       "gbdt": {
         "mae": 0.0079,
@@ -2341,7 +2343,7 @@
           0.0059,
           0.0105
         ],
-        "infer_ms": 0.0109
+        "infer_ms": 0.0289
       },
       "lgbm": {
         "mae": 0.009,
@@ -2354,20 +2356,20 @@
           0.007,
           0.0111
         ],
-        "infer_ms": 0.0286
+        "infer_ms": 0.0529
       },
       "mlp": {
-        "mae": 0.0032,
-        "rmse": 0.0043,
-        "bias": -0.0006,
-        "median_ae": 0.0024,
-        "p95_ae": 0.0074,
-        "r2": 0.9997,
+        "mae": 0.0027,
+        "rmse": 0.0036,
+        "bias": -0.0007,
+        "median_ae": 0.0021,
+        "p95_ae": 0.0077,
+        "r2": 0.9998,
         "mae_ci95": [
-          0.0025,
-          0.004
+          0.0021,
+          0.0034
         ],
-        "infer_ms": 0.0086
+        "infer_ms": 0.0262
       },
       "svr": {
         "mae": 0.004,
@@ -2380,7 +2382,7 @@
           0.0025,
           0.0061
         ],
-        "infer_ms": 0.014
+        "infer_ms": 0.0463
       }
     },
     "classification": {
@@ -2521,22 +2523,22 @@
         "platt_b": -396.0
       },
       "calibrated_gb": {
-        "Model": "Proposed Calibrated GBDT (Isotonic)",
-        "Val Brier": 0.0036,
+        "Model": "Proposed Calibrated GBDT (Platt)",
+        "Val Brier": 0.0058,
         "Precision": 0.9545,
         "Recall": 1.0,
         "F1": 0.9767,
         "PR-AUC": 0.9955,
         "ROC-AUC": 0.9969,
-        "Brier": 0.0145,
-        "ECE": 0.0161,
-        "MCE": 0.3073,
+        "Brier": 0.0156,
+        "ECE": 0.0282,
+        "MCE": 0.3032,
         "FNR_insecure": 0.0323,
         "Missed_Insecure": 1,
         "FPR_secure": 0.0,
-        "Effective_Calibration": "isotonic",
-        "requested_method": "isotonic",
-        "effective_method": "isotonic",
+        "Effective_Calibration": "platt",
+        "requested_method": "platt",
+        "effective_method": "platt",
         "fallback_used": false,
         "fallback_reason": null,
         "n_cal": 218,
@@ -2544,9 +2546,9 @@
         "conformal_protocol": "split_conformal_disjoint_val",
         "conformal_n_cal": 70,
         "conformal_q95_hz": 0.05421,
-        "isotonic_knots": 6,
-        "platt_a": 8.0,
-        "platt_b": -396.0
+        "isotonic_knots": 0,
+        "platt_a": 71.95455,
+        "platt_b": -3561.33327
       },
       "calibrated_ridge_platt": {
         "Model": "Calibrated Ridge (Platt)",
@@ -2607,22 +2609,22 @@
         "alpha": 0.0001
       },
       "calibrated_ridge": {
-        "Model": "Calibrated Ridge (Isotonic)",
-        "Val Brier": 0.0047,
+        "Model": "Calibrated Ridge (Platt)",
+        "Val Brier": 0.0048,
         "Precision": 1.0,
         "Recall": 1.0,
         "F1": 1.0,
         "PR-AUC": 1.0,
         "ROC-AUC": 1.0,
-        "Brier": 0.0,
-        "ECE": 0.0,
-        "MCE": 0.0,
+        "Brier": 0.0069,
+        "ECE": 0.0291,
+        "MCE": 0.3615,
         "FNR_insecure": 0.0,
         "Missed_Insecure": 0,
         "FPR_secure": 0.0,
-        "Effective_Calibration": "isotonic",
-        "requested_method": "isotonic",
-        "effective_method": "isotonic",
+        "Effective_Calibration": "platt",
+        "requested_method": "platt",
+        "effective_method": "platt",
         "fallback_used": false,
         "fallback_reason": null,
         "n_cal": 218,
@@ -2630,9 +2632,9 @@
         "conformal_protocol": "split_conformal_disjoint_val",
         "conformal_n_cal": 70,
         "conformal_q95_hz": 0.01242,
-        "isotonic_knots": 6,
-        "platt_a": 8.0,
-        "platt_b": -396.0,
+        "isotonic_knots": 0,
+        "platt_a": 74.56933,
+        "platt_b": -3690.90745,
         "alpha": 0.0001
       }
     }
@@ -2871,7 +2873,7 @@
       0.1761,
       0.2517
     ],
-    "infer_ms": 0.0004
+    "infer_ms": 0.0015
   },
   "physics_sfr": {
     "mae": 0.1245,
@@ -2884,7 +2886,7 @@
       0.103,
       0.1501
     ],
-    "infer_ms": 0.0006
+    "infer_ms": 0.0027
   },
   "analytical": {
     "mae": 0.0042,
@@ -2897,7 +2899,7 @@
       0.0032,
       0.0053
     ],
-    "infer_ms": 0.0041
+    "infer_ms": 0.0214
   },
   "linear": {
     "mae": 0.003,
@@ -2910,7 +2912,7 @@
       0.0022,
       0.0037
     ],
-    "infer_ms": 0.0033
+    "infer_ms": 0.0144
   },
   "dt": {
     "mae": 0.013,
@@ -2923,7 +2925,7 @@
       0.0093,
       0.0183
     ],
-    "infer_ms": 0.004
+    "infer_ms": 0.0106
   },
   "rf": {
     "mae": 0.0087,
@@ -2936,7 +2938,7 @@
       0.0063,
       0.0116
     ],
-    "infer_ms": 0.1724
+    "infer_ms": 0.7433
   },
   "gbdt": {
     "mae": 0.0079,
@@ -2949,7 +2951,7 @@
       0.0059,
       0.0105
     ],
-    "infer_ms": 0.0109
+    "infer_ms": 0.0289
   },
   "lgbm": {
     "mae": 0.009,
@@ -2962,20 +2964,20 @@
       0.007,
       0.0111
     ],
-    "infer_ms": 0.0286
+    "infer_ms": 0.0529
   },
   "mlp": {
-    "mae": 0.0032,
-    "rmse": 0.0043,
-    "bias": -0.0006,
-    "median_ae": 0.0024,
-    "p95_ae": 0.0074,
-    "r2": 0.9997,
+    "mae": 0.0027,
+    "rmse": 0.0036,
+    "bias": -0.0007,
+    "median_ae": 0.0021,
+    "p95_ae": 0.0077,
+    "r2": 0.9998,
     "mae_ci95": [
-      0.0025,
-      0.004
+      0.0021,
+      0.0034
     ],
-    "infer_ms": 0.0086
+    "infer_ms": 0.0262
   },
   "svr": {
     "mae": 0.004,
@@ -2988,7 +2990,7 @@
       0.0025,
       0.0061
     ],
-    "infer_ms": 0.014
+    "infer_ms": 0.0463
   },
   "logistic_clf": {
     "Model": "Logistic Regression",
@@ -3127,22 +3129,22 @@
     "platt_b": -396.0
   },
   "calibrated_gb": {
-    "Model": "Proposed Calibrated GBDT (Isotonic)",
-    "Val Brier": 0.0036,
+    "Model": "Proposed Calibrated GBDT (Platt)",
+    "Val Brier": 0.0058,
     "Precision": 0.9545,
     "Recall": 1.0,
     "F1": 0.9767,
     "PR-AUC": 0.9955,
     "ROC-AUC": 0.9969,
-    "Brier": 0.0145,
-    "ECE": 0.0161,
-    "MCE": 0.3073,
+    "Brier": 0.0156,
+    "ECE": 0.0282,
+    "MCE": 0.3032,
     "FNR_insecure": 0.0323,
     "Missed_Insecure": 1,
     "FPR_secure": 0.0,
-    "Effective_Calibration": "isotonic",
-    "requested_method": "isotonic",
-    "effective_method": "isotonic",
+    "Effective_Calibration": "platt",
+    "requested_method": "platt",
+    "effective_method": "platt",
     "fallback_used": false,
     "fallback_reason": null,
     "n_cal": 218,
@@ -3150,9 +3152,9 @@
     "conformal_protocol": "split_conformal_disjoint_val",
     "conformal_n_cal": 70,
     "conformal_q95_hz": 0.05421,
-    "isotonic_knots": 6,
-    "platt_a": 8.0,
-    "platt_b": -396.0
+    "isotonic_knots": 0,
+    "platt_a": 71.95455,
+    "platt_b": -3561.33327
   },
   "calibrated_ridge_platt": {
     "Model": "Calibrated Ridge (Platt)",
@@ -3213,22 +3215,22 @@
     "alpha": 0.0001
   },
   "calibrated_ridge": {
-    "Model": "Calibrated Ridge (Isotonic)",
-    "Val Brier": 0.0047,
+    "Model": "Calibrated Ridge (Platt)",
+    "Val Brier": 0.0048,
     "Precision": 1.0,
     "Recall": 1.0,
     "F1": 1.0,
     "PR-AUC": 1.0,
     "ROC-AUC": 1.0,
-    "Brier": 0.0,
-    "ECE": 0.0,
-    "MCE": 0.0,
+    "Brier": 0.0069,
+    "ECE": 0.0291,
+    "MCE": 0.3615,
     "FNR_insecure": 0.0,
     "Missed_Insecure": 0,
     "FPR_secure": 0.0,
-    "Effective_Calibration": "isotonic",
-    "requested_method": "isotonic",
-    "effective_method": "isotonic",
+    "Effective_Calibration": "platt",
+    "requested_method": "platt",
+    "effective_method": "platt",
     "fallback_used": false,
     "fallback_reason": null,
     "n_cal": 218,
@@ -3236,9 +3238,9 @@
     "conformal_protocol": "split_conformal_disjoint_val",
     "conformal_n_cal": 70,
     "conformal_q95_hz": 0.01242,
-    "isotonic_knots": 6,
-    "platt_a": 8.0,
-    "platt_b": -396.0,
+    "isotonic_knots": 0,
+    "platt_a": 74.56933,
+    "platt_b": -3690.90745,
     "alpha": 0.0001
   }
 }

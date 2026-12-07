@@ -26,6 +26,7 @@ import pandas as pd
 import scipy
 import sklearn
 
+from pmu_fsa.evaluation.latency import detect_cpu_brand
 from pmu_fsa.evaluation.noise_stress import MeasurementNoiseBenchmark
 from pmu_fsa.models.calibration_metrics import compute_calibration_metrics
 from pmu_fsa.pipeline.run_experiments import ExperimentConfig
@@ -261,28 +262,22 @@ def _git_output(project_root: Path, args: List[str], default: str = "unknown") -
     return default
 
 
+def _clean_cpu_label(raw: str) -> str:
+    return re.sub(r"\s+", " ", raw.replace("(R)", "").replace("(TM)", "")).strip()
+
+
 def _detect_cpu_brand(project_root: Path) -> str:
     eval_md = project_root / "results" / "evaluation_report.md"
     if eval_md.exists():
         m = re.search(r"\*\*Hardware / OS\*\*:\s*`([^`]+)`", eval_md.read_text(encoding="utf-8"))
         if m:
-            raw = m.group(1).strip()
-            # Clean trademark symbols for prose friendliness while keeping exact chip name
-            return raw.replace("(R)", "").replace("(TM)", "").replace("  ", " ")
-    if sys.platform == "darwin":
-        try:
-            res = subprocess.run(
-                ["sysctl", "-n", "machdep.cpu.brand_string"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if res.returncode == 0 and res.stdout.strip():
-                return res.stdout.strip().replace("(R)", "").replace("(TM)", "").replace("  ", " ")
-        except Exception:
-            pass
-    return platform.processor() or "unknown"
+            raw = _clean_cpu_label(m.group(1))
+            if raw and raw.lower() != "unknown":
+                return raw
+    brand = _clean_cpu_label(detect_cpu_brand())
+    if brand and brand.lower() != "unknown":
+        return brand
+    return f"{platform.system()} {platform.machine()} ({os.cpu_count() or 1}-core CPU)"
 
 
 def _collect_test_counts(
@@ -382,10 +377,21 @@ def _scan_raw_sim_saturation(raw_sim_dir: Path, manifest: Dict[str, Any]) -> Tup
         raise ValueError("data/manifest.json is missing check '15_turbine_limits_and_nadir_arrest'")
     max_pm_excess = _check_finite(check15.get("max_pm_excess_pu", float("nan")), "manifest.check15.max_pm_excess_pu")
 
+    # Prefer canonical tracked manifest Check 15 over potentially stale gitignored raw_sim/.
+    if "saturated_scenario_count" in check15:
+        return int(check15["saturated_scenario_count"]), max_pm_excess
+
     if raw_sim_dir.exists():
         sim_files = sorted(raw_sim_dir.glob("*.npz"))
         if not sim_files:
             raise FileNotFoundError(f"raw_sim_dir exists but has no .npz files: {raw_sim_dir}")
+        manifest_ids = {str(r["scenario_id"]) for r in manifest.get("scenario_records", []) if "scenario_id" in r}
+        sim_stems = {fp.stem for fp in sim_files}
+        if manifest_ids and sim_stems != manifest_ids:
+            raise ValueError(
+                f"Stale raw_sim_dir {raw_sim_dir} does not match manifest scenario IDs "
+                f"({len(sim_stems)} files vs {len(manifest_ids)} in manifest); regenerate simulations."
+            )
         sat_count = 0
         for fp in sim_files:
             with np.load(fp, allow_pickle=True) as d:
@@ -395,14 +401,12 @@ def _scan_raw_sim_saturation(raw_sim_dir: Path, manifest: Dict[str, Any]) -> Tup
                 meta = json.loads(meta_raw) if isinstance(meta_raw, str) else meta_raw
                 pmax_post = np.asarray(meta["Pmax_post_pu"], dtype=float)
                 t_disturb = float(meta.get("t_disturb", 1.0))
-                post_mask = ts >= t_disturb
+                post_mask = ts >= (t_disturb - 1e-12)
                 online = pmax_post > 0.0
                 if np.any(pm[post_mask][:, online] >= pmax_post[online] - 1e-4):
                     sat_count += 1
         return sat_count, max_pm_excess
 
-    if "saturated_scenario_count" in check15:
-        return int(check15["saturated_scenario_count"]), max_pm_excess
     raise FileNotFoundError(
         f"Cannot compute saturated_scenario_count: {raw_sim_dir} is missing and "
         "manifest check 15 does not record saturated_scenario_count."
@@ -1318,8 +1322,23 @@ def build_summary(
             out_g[f"{mk}_gap"] = _check_finite(r["Generalization Gap"], f"ood_gap.{label}.{mk}")
         return out_g
 
+    ood_models_canonical: Dict[str, Dict[str, float]] = {}
+    if "ood_all" in ood_regimes:
+        ood_models_canonical["linear"] = {
+            "ood_all_mae_hz": round(float(ood_regimes["ood_all"]["ridge_mae_hz"]), 4),
+            "ood_all_mae_mhz": round(float(ood_regimes["ood_all"]["ridge_mae_mhz"]), 2),
+        }
+    for _, srow in tables["statistical_tests_regression_ood.csv"].iterrows():
+        mk_ood = str(srow["baseline_model"]).strip()
+        ood_mae_hz = _check_finite(srow["baseline_score"], f"ood.models.{mk_ood}.ood_all_mae_hz")
+        ood_models_canonical[mk_ood] = {
+            "ood_all_mae_hz": round(ood_mae_hz, 4),
+            "ood_all_mae_mhz": round(ood_mae_hz * 1000.0, 2),
+        }
+
     ood: Dict[str, Any] = {
         "regimes": ood_regimes,
+        "models": ood_models_canonical,
         "gaps": {
             "gbdt": _parse_gap_df(tables["ood_generalization.csv"], "gbdt"),
             "ridge": _parse_gap_df(tables["ood_generalization_ridge.csv"], "ridge"),
@@ -1399,11 +1418,15 @@ def build_summary(
     variants: Dict[str, Dict[str, float]] = {}
     for _, row in df_lat_cmp.iterrows():
         v_label = str(row["Pipeline_Variant"]).strip()
-        vk = (
-            "ridge_plus_cal_gbdt"
-            if ("Validation-Selected" in v_label or "Ridge" in v_label)
-            else "gbdt_plus_cal_gbdt"
-        )
+        v_low = v_label.lower()
+        if "conformal" in v_low:
+            vk = "calibrated_ridge_platt_lw_conformal"
+        elif "calibrated ridge" in v_low:
+            vk = "calibrated_ridge_platt"
+        elif "validation-selected" in v_low or ("ridge" in v_low and "gbdt" in v_low):
+            vk = "ridge_plus_cal_gbdt"
+        else:
+            vk = "gbdt_plus_cal_gbdt"
         med_t = _check_finite(row["Median_Total_ms"], f"latency.variants.{vk}.median_total_ms")
         p99_t = _check_finite(row["P99_Total_ms"], f"latency.variants.{vk}.p99_total_ms")
         variants[vk] = {
@@ -1562,6 +1585,20 @@ def build_summary(
             "variance_reduction_pct": round((1.0 - var_ratio) * 100.0, 2),
             "var_ols": _check_finite(rocof_cmp["var_ols"], "noise.rocof.var_ols"),
             "var_endpoint": _check_finite(rocof_cmp["var_endpoint"], "noise.rocof.var_endpoint"),
+            "n_points_window": int(rocof_cmp.get("n_points_window", 26)),
+            "n_points_instantaneous": int(rocof_cmp.get("n_points_instantaneous", 5)),
+            "var_ols_5pt": _check_finite(rocof_cmp.get("var_ols_5pt", 0.0), "noise.rocof.var_ols_5pt"),
+            "variance_ratio_5pt": _check_finite(rocof_cmp.get("variance_ratio_5pt", 0.05), "noise.rocof.variance_ratio_5pt"),
+            "variance_reduction_5pt_pct": round(
+                (1.0 - _check_finite(rocof_cmp.get("variance_ratio_5pt", 0.05), "noise.rocof.variance_ratio_5pt")) * 100.0,
+                2,
+            ),
+            "analytical_reduction_5pt_pct": _check_finite(
+                rocof_cmp.get("analytical_reduction_5pt_pct", 95.0), "noise.rocof.analytical_5pt"
+            ),
+            "analytical_reduction_26pt_pct": _check_finite(
+                rocof_cmp.get("analytical_reduction_26pt_pct", 99.97), "noise.rocof.analytical_26pt"
+            ),
         },
     }
 
@@ -1613,6 +1650,18 @@ def build_summary(
         "fps_reduced": 25,
         "fps_baseline": int(cfg.fps),
         **{k: v for k, v in sr_row.items() if k != "description"},
+    }
+    ablation["sparse_and_25fps_summary"] = {
+        "min_f1_pct": round(
+            min(
+                float(sparse_pmu["id_f1_pct"]),
+                float(sparse_pmu["ood_f1_pct"]),
+                float(sampling_rate["id_f1_pct"]),
+                float(sampling_rate["ood_f1_pct"]),
+            ),
+            1,
+        ),
+        "evaluator_model": "GBDT (train-only default)",
     }
 
     # --- 12. Threshold Sweep (Probability & Physical Frequency) ---
@@ -1818,7 +1867,7 @@ def build_summary(
         },
     }
 
-    # --- 14B. Validation-Selected Safety Thresholds (Task 5.3) ---
+    # --- 14B. Validation-Selected Safety Thresholds ---
     df_tsel = tables["threshold_selection_validation.csv"]
     thr_val_models: Dict[str, Dict[str, Any]] = {}
     for _, trow in df_tsel.iterrows():
@@ -1853,7 +1902,7 @@ def build_summary(
         "models": thr_val_models,
     }
 
-    # --- 14C. Grouped Cross-Validation (LOGO, LOLO, LORO; Tasks 5.5 & 7.2) ---
+    # --- 14C. Grouped Cross-Validation (LOGO, LOLO, LORO) ---
     df_gcv = tables["grouped_cv_summary.csv"]
     grouped_cv: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for _, grow in df_gcv.iterrows():
@@ -1906,20 +1955,37 @@ def build_summary(
             }
         grouped_cv.setdefault(sch, {}).setdefault(tsk, {})[mk] = rec_g
 
-    # --- 14D. Reliability Bins Summary (Task 7.2) ---
+    ridge_gcv_maes = [
+        float(grouped_cv[sch]["regression"]["linear"]["pooled_mae_mhz"])
+        for sch in ("logo", "lolo", "loro")
+        if sch in grouped_cv and "linear" in grouped_cv[sch].get("regression", {})
+    ]
+    if ridge_gcv_maes:
+        grouped_cv["ridge_range_mhz"] = {
+            "min": round(min(ridge_gcv_maes), 1),
+            "max": round(max(ridge_gcv_maes), 1),
+        }
+
+    # --- 14D. Reliability Bins Summary ---
     df_rb = tables["reliability_bins.csv"]
     reliability_bins: Dict[str, Any] = {}
     for (sp_name, mk), sub_rb in df_rb.groupby(["split", "model_key"]):
         sp_k = str(sp_name).strip().lower()
         non_empty_bins = int((~sub_rb["is_empty"].astype(bool)).sum())
         max_bin_n = int(sub_rb["bin_count"].max())
+        interior = sub_rb[(sub_rb["bin_index"] >= 2) & (sub_rb["bin_index"] <= 9)]
+        int_counts = interior["bin_count"].astype(int).tolist()
+        int_nonempty = [c for c in int_counts if c > 0]
         reliability_bins.setdefault(sp_k, {})[str(mk).strip()] = {
             "total_samples": int(sub_rb["bin_count"].sum()),
             "n_non_empty_bins": non_empty_bins,
             "max_bin_count": max_bin_n,
+            "interior_min_count": int(min(int_counts)) if int_counts else 0,
+            "interior_nonempty_min_count": int(min(int_nonempty)) if int_nonempty else 0,
+            "interior_max_count": int(max(int_counts)) if int_counts else 0,
         }
 
-    # --- 14E. COI vs. PMU Frequency Gap & Dense Nadir Delta (Task 5.6a/b) ---
+    # --- 14E. COI vs. PMU Frequency Gap & Dense Nadir Delta ---
     df_coi = tables["coi_vs_pmu_gap.csv"]
     coi_gap: Dict[str, Dict[str, Any]] = {}
     for _, crow in df_coi.iterrows():
@@ -1941,7 +2007,7 @@ def build_summary(
             "dense_vs_50fps_time_delta_max_ms": _check_finite(crow["Dense_vs_50fps_TimeDelta_Max_ms"], f"coi_gap.{rk}.t_max"),
         }
 
-    # --- 14F. Detection-Delay Sweep & Pre-Event Baseline (Task 5.6c/d) ---
+    # --- 14F. Detection-Delay Sweep & Pre-Event Baseline ---
     df_del = tables["detection_delay_sweep.csv"]
     detection_delay: Dict[str, Any] = {}
     for _, drow in df_del.iterrows():
@@ -1975,21 +2041,33 @@ def build_summary(
             "ood_missed_insecure_mean": _check_finite(drow["ood_missed_insecure_mean"], f"delay.{dk}.ood_miss"),
         }
 
-    # --- 14G. Matched Hyperparameter Tuning Summary (Task 5.4) ---
+    # --- 14G. Matched Hyperparameter Tuning Summary ---
     df_hp = tables["hyperparameter_tuning.csv"]
     hyperparameter_tuning: Dict[str, Dict[str, Any]] = {}
     for _, hrow in df_hp.iterrows():
         mk = str(hrow["Model_Key"]).strip()
-        hyperparameter_tuning[mk] = {
+        sel_str = str(hrow["Selected_Params"]).strip()
+        rec_hp: Dict[str, Any] = {
             "display_name": str(hrow["Model"]).strip(),
             "task": str(hrow["Task"]).strip(),
             "selection_metric": str(hrow["Selection_Metric"]).strip(),
             "n_candidates": int(hrow["N_Candidates"]),
-            "selected_params": str(hrow["Selected_Params"]).strip(),
+            "selected_params": sel_str,
             "best_val_score": _check_finite(hrow["Best_Val_Score"], f"hp.{mk}.best"),
             "default_val_score": _check_finite(hrow["Default_Val_Score"], f"hp.{mk}.default"),
             "improvement": _check_finite(hrow["Improvement"], f"hp.{mk}.imp"),
         }
+        try:
+            parsed_p = json.loads(sel_str)
+            if isinstance(parsed_p, dict) and parsed_p:
+                clean_p = {
+                    str(pk): ("none" if pv is None else str(pv) if isinstance(pv, list) else pv)
+                    for pk, pv in parsed_p.items()
+                }
+                rec_hp["params"] = clean_p
+        except (ValueError, TypeError):
+            pass
+        hyperparameter_tuning[mk] = rec_hp
 
     # --- 15. Artifacts ---
     csv_files = sorted(tables_dir.glob("*.csv"))
@@ -2047,6 +2125,8 @@ def build_summary(
         summary["model_manifest_meta"] = extra_model_meta
 
     validate_summary(summary)
+    if str(summary["environment"].get("cpu_brand", "")).strip().lower() in ("", "unknown"):
+        raise ValueError(f"Invalid environment.cpu_brand: {summary['environment'].get('cpu_brand')!r}")
     return summary
 
 

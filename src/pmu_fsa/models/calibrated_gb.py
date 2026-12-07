@@ -29,7 +29,7 @@ def _pava_isotonic(scores: List[float], targets: List[float]) -> Tuple[List[floa
     """Pool Adjacent Violators Algorithm (PAVA) for monotonic step calibration.
 
     Pre-pools tied scores and merges adjacent blocks whenever ``mean_i >= mean_next``
-    (within floating-point tolerance) so equal-probability plateaus collapse cleanly
+    (within floating-point tolerance) so equal-probability plateaus collapse
     into minimal boundary knots instead of emitting redundant interior points.
     """
     if not scores:

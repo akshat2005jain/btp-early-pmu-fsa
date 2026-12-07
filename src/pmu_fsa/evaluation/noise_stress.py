@@ -31,10 +31,11 @@ from pmu_fsa.simulation.pmu_recorder import (
     estimate_pmu_system_frequency,
 )
 
-# Default noise grid covering IEEE C37.118 steady-state compliance (0-5 mHz),
+# Default noise grid covering zero noise, sub-5 mHz, Gaussian sigma_f = 5 mHz (equal to
+# IEEE C37.118.1 / IEC/IEEE 60255-118-1 steady-state max-FE bound; stricter stochastic stress test),
 # degraded (10 mHz), and high-noise stress (20 mHz).
 DEFAULT_MATCHED_NOISE_LEVELS_HZ: List[float] = [0.0, 0.002, 0.005, 0.010, 0.020]
-RIDGE_NOISE_ALPHA_GRID: Tuple[float, ...] = (1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)
+RIDGE_NOISE_ALPHA_GRID: Tuple[float, ...] = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)
 
 
 class _ScenarioGroupedCalibratedModel:
@@ -899,13 +900,19 @@ class MeasurementNoiseBenchmark:
         t_vals = [i * dt for i in range(n_points)]
 
         ols_slopes: List[float] = []
+        ols_5pt_slopes: List[float] = []
         fd_slopes: List[float] = []
+        fps_eff = 1.0 / dt
 
         for _ in range(n_trials):
             noisy_f = [50.0 + true_slope * t + rng.gauss(0.0, noise_std) for t in t_vals]
 
             fd = (noisy_f[1] - noisy_f[0]) / dt
             fd_slopes.append(fd)
+
+            # Instantaneous 5-point causal backward OLS ROCOF: 0.1*fps*(2*(f_4-f_0) + (f_3-f_1))
+            ols5 = 0.1 * fps_eff * (2.0 * (noisy_f[4] - noisy_f[0]) + (noisy_f[3] - noisy_f[1]))
+            ols_5pt_slopes.append(ols5)
 
             n = len(t_vals)
             mean_t = sum(t_vals) / n
@@ -921,13 +928,23 @@ class MeasurementNoiseBenchmark:
         mean_ols = sum(ols_slopes) / len(ols_slopes)
         var_ols = sum((v - mean_ols) ** 2 for v in ols_slopes) / len(ols_slopes)
 
+        mean_ols5 = sum(ols_5pt_slopes) / len(ols_5pt_slopes)
+        var_ols5 = sum((v - mean_ols5) ** 2 for v in ols_5pt_slopes) / len(ols_5pt_slopes)
+
         variance_ratio = float(var_ols / var_fd) if var_fd > 0 else 0.0
+        variance_ratio_5pt = float(var_ols5 / var_fd) if var_fd > 0 else 0.0
         verified = bool(variance_ratio < 0.15)
 
         return {
             "var_ols": float(round(var_ols, 6)),
+            "var_ols_5pt": float(round(var_ols5, 6)),
             "var_endpoint": float(round(var_fd, 6)),
             "variance_ratio": float(round(variance_ratio, 4)),
+            "variance_ratio_5pt": float(round(variance_ratio_5pt, 4)),
+            "n_points_window": int(n_points),
+            "n_points_instantaneous": 5,
+            "analytical_reduction_5pt_pct": 95.0,
+            "analytical_reduction_26pt_pct": 99.97,
             "noise_resilience_verified": verified,
         }
 

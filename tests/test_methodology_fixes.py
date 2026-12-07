@@ -1,4 +1,4 @@
-"""Unit and methodology-integrity tests for Task 5 (Part B) & Tasks 7.2 / 7.3 evaluation modules."""
+"""Unit and methodology-integrity tests for evaluation modules (noise, thresholds, grouped CV, COI gap, detection delay)."""
 
 from __future__ import annotations
 
@@ -436,7 +436,7 @@ FIGURES_DIR = REPO_ROOT / "results" / "figures"
     reason="Evaluation pipeline tables not present",
 )
 class TestArtifactAndSchemaContracts:
-    """Verify generated Task 5 + 7.2 + 7.3 tables and figures satisfy methodology contracts."""
+    """Verify generated evaluation tables and figures satisfy methodology contracts."""
 
     def test_required_new_tables_exist_and_have_no_forbidden_nans(self) -> None:
         required_stems = (

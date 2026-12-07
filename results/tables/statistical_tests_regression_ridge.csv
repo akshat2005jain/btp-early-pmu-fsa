@@ -1,11 +1,11 @@
 reference_model,baseline_model,n_paired,metric,direction,reference_score,baseline_score,delta_ref_minus_base,ci95_low,ci95_high,test_statistic,p_value_permutation,p_holm_adjusted,p_value_bootstrap,p_value_wilcoxon,significant_unadjusted_005,significant_holm_005,significant_p005,practical_significance,test_disagreement_note
-linear,mean,52,mae,lower_is_better,0.00295,0.21055,-0.2076,-0.2467,-0.17166,-0.2076,0.0002,0.0018,0.0005,0.0,True,True,True,material (>=20 mHz MAE difference),consistent
-linear,physics_sfr,52,mae,lower_is_better,0.00295,0.12451,-0.12156,-0.14638,-0.09863,-0.12156,0.0002,0.0018,0.0005,0.0,True,True,True,material (>=20 mHz MAE difference),consistent
-linear,analytical,52,mae,lower_is_better,0.00295,0.00421,-0.00126,-0.00216,-0.00036,-0.00126,0.010598,0.031794,0.005997,0.004622,True,True,True,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
-linear,linear,52,mae,lower_is_better,0.00295,0.00295,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,False,False,False,self_reference,self_reference
-linear,dt,52,mae,lower_is_better,0.00295,0.01305,-0.0101,-0.01513,-0.00641,-0.0101,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
-linear,rf,52,mae,lower_is_better,0.00295,0.00874,-0.00579,-0.00858,-0.00372,-0.00579,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
-linear,gbdt,52,mae,lower_is_better,0.00295,0.00792,-0.00497,-0.00743,-0.00296,-0.00497,0.0002,0.0018,0.0005,4e-06,True,True,True,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
-linear,lgbm,52,mae,lower_is_better,0.00295,0.00899,-0.00604,-0.00812,-0.0041,-0.00604,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
-linear,mlp,52,mae,lower_is_better,0.00295,0.00318,-0.00023,-0.00117,0.00074,-0.00023,0.623875,0.623875,0.622189,0.329838,False,False,False,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
-linear,svr,52,mae,lower_is_better,0.00295,0.00404,-0.00109,-0.00293,0.00037,-0.00109,0.216757,0.433513,0.189405,0.73615,False,False,False,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
+linear,mean,52,mae,lower_is_better,0.002951,0.210554,-0.207603,-0.246696,-0.171658,-0.207603,0.0002,0.0018,0.0005,0.0,True,True,True,material (>=20 mHz MAE difference),consistent
+linear,physics_sfr,52,mae,lower_is_better,0.002951,0.124508,-0.121557,-0.14638,-0.098633,-0.121557,0.0002,0.0018,0.0005,0.0,True,True,True,material (>=20 mHz MAE difference),consistent
+linear,analytical,52,mae,lower_is_better,0.002951,0.004207,-0.001256,-0.002158,-0.000359,-0.001256,0.010598,0.031794,0.005997,0.004622,True,True,True,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
+linear,linear,52,mae,lower_is_better,0.002951,0.002951,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,False,False,False,self_reference,self_reference
+linear,dt,52,mae,lower_is_better,0.002951,0.013047,-0.010097,-0.015126,-0.006415,-0.010097,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
+linear,rf,52,mae,lower_is_better,0.002951,0.008741,-0.00579,-0.008583,-0.003725,-0.00579,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
+linear,gbdt,52,mae,lower_is_better,0.002951,0.007922,-0.004971,-0.007425,-0.002961,-0.004971,0.0002,0.0018,0.0005,4e-06,True,True,True,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
+linear,lgbm,52,mae,lower_is_better,0.002951,0.008991,-0.00604,-0.008122,-0.004105,-0.00604,0.0002,0.0018,0.0005,0.0,True,True,True,moderate (5-20 mHz MAE difference),consistent
+linear,mlp,52,mae,lower_is_better,0.002951,0.002705,0.000246,-0.000539,0.001045,0.000246,0.524295,0.524295,0.534233,0.749922,False,False,False,negligible (<5 mHz; below typical PMU frequency noise floor),consistent
+linear,svr,52,mae,lower_is_better,0.002951,0.004041,-0.001091,-0.002932,0.00037,-0.001091,0.216757,0.433513,0.189405,0.73615,False,False,False,negligible (<5 mHz; below typical PMU frequency noise floor),consistent

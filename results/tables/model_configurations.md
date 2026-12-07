@@ -8,7 +8,7 @@
 | Regression | rf | Random Forest | baseline_regressor | {"max_depth": null, "min_samples_leaf": 1, "n_estimators": 200} | train+val (N=218) | MAE=0.0108 | MAE=0.0087 |
 | Regression | gbdt | Gradient Boosting (GBDT) | proposed_nonlinear_regressor | {"learning_rate": 0.08, "max_depth": 4, "n_estimators": 200} | train+val (N=218) | MAE=0.0093 | MAE=0.0079 |
 | Regression | lgbm | HistGradientBoosting (sklearn) | baseline_regressor | {"backend": "sklearn_hist_gbdt", "learning_rate": 0.08, "max_depth": 6, "min_child_samples": 5, "n_estimators": 100, "num_leaves": 31} | train+val (N=218) | MAE=0.0140 | MAE=0.0090 |
-| Regression | mlp | MLP Regressor | baseline_regressor | {"alpha": 0.01, "hidden_layer_sizes": [64, 64]} | train+val (N=218) | MAE=0.0033 | MAE=0.0032 |
+| Regression | mlp | MLP Regressor | baseline_regressor | {"alpha": 0.01, "hidden_layer_sizes": [64, 64]} | train+val (N=218) | MAE=0.0027 | MAE=0.0027 |
 | Regression | svr | SVR (RBF) | baseline_regressor | {"C": 10.0, "epsilon": 0.001, "gamma": "scale"} | train+val (N=218) | MAE=0.0108 | MAE=0.0040 |
 | Classification | logistic_clf | Logistic Regression | baseline_classifier | {"C": 100.0, "class_weight": null} | train+val (N=218) | Brier=0.0078 | Brier=0.0219 |
 | Classification | dt_clf | Decision Tree | baseline_classifier | {"max_depth": 3, "min_samples_leaf": 3} | train+val (N=218) | Brier=0.0063 | Brier=0.0192 |

@@ -500,7 +500,7 @@ def test_turbine_output_limits_enforced_under_heavy_contingency():
         assert pmax_post[trip_idx] == 0.0
         assert float(np.max(np.abs(pm_lim[post_mask, trip_idx]))) == 0.0
 
-        # Trajectory still arrests cleanly strictly before t_sim = 10.0 s within physical bounds
+        # Trajectory still arrests strictly before t_sim = 10.0 s within physical bounds
         assert 45.0 <= meta_lim["ground_truth_nadir"] < 50.0
         assert 1.0 < meta_lim["ground_truth_t_nadir"] < 10.0 - 1e-6
 

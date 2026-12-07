@@ -638,7 +638,10 @@ def _evaluate_margin(
 
     X_tr, y_tr = X_df.loc[tr_mask], y[tr_mask]
     X_va, y_va = X_df.loc[va_mask], y[va_mask]
-    X_trva, y_trva = X_df.loc[trva_mask], y[trva_mask]
+    # Use identical concat([train, val]) row ordering as scripts/train_models.py so
+    # stochastic learners (RF/MLP) at 20% match nadir_regression.csv identically.
+    X_trva = pd.concat([X_tr, X_va], axis=0, ignore_index=True)
+    y_trva = np.concatenate([y_tr, y_va])
     X_te, y_te = X_df.loc[te_mask], y[te_mask]
     X_ood, y_ood = X_df.loc[ood_mask], y[ood_mask]
     X_res, y_res = X_df.loc[ood_res_mask], y[ood_res_mask]
@@ -878,15 +881,15 @@ def main(args: Optional[List[str]] = None) -> int:
     df_sweep = pd.DataFrame(sweep_rows)
     df_models = pd.DataFrame(all_model_rows)
 
-    df_sweep.to_csv(tables_dir / "reserve_adequacy_sweep.csv", index=False)
+    df_sweep.to_csv(tables_dir / "reserve_adequacy_sweep.csv", index=False, lineterminator="\n")
     (tables_dir / "reserve_adequacy_sweep.md").write_text(_df_to_markdown(df_sweep), encoding="utf-8")
 
-    df_models.to_csv(tables_dir / "reserve_adequacy_models.csv", index=False)
+    df_models.to_csv(tables_dir / "reserve_adequacy_models.csv", index=False, lineterminator="\n")
     (tables_dir / "reserve_adequacy_models.md").write_text(_df_to_markdown(df_models), encoding="utf-8")
 
     t_rb = time.perf_counter()
     df_rb = _rating_basis_sensitivity(cfg, combos, workers)
-    df_rb.to_csv(tables_dir / "rating_basis_sensitivity.csv", index=False)
+    df_rb.to_csv(tables_dir / "rating_basis_sensitivity.csv", index=False, lineterminator="\n")
     (tables_dir / "rating_basis_sensitivity.md").write_text(_df_to_markdown(df_rb), encoding="utf-8")
     logger.info("Rating-basis sensitivity (MVA vs. MW capability) completed in %.1f s.", time.perf_counter() - t_rb)
 

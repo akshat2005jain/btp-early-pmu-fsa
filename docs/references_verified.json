@@ -1,11 +1,11 @@
 {
-  "schema_version": "1.0.0",
-  "verified_by": "ref-verifier (Stage 0, board post #38) & Task 4 registry compilation",
+  "schema_version": "1.1.0",
+  "verified_by": "ref-verifier (Stage 0, #38) & Stage B5 live CrossRef/DOI/primary-PDF audit (master-audit)",
   "verification_summary": {
-    "active_reference_count": 32,
+    "active_reference_count": 34,
     "retained_from_initial_24": 23,
     "dropped_from_initial_24": 1,
-    "added_core_references": 9,
+    "added_core_references": 11,
     "fabricated_papers_found": 0,
     "critical_fixes_applied": [
       "[10] Added missing verified authors (M. J. Jimenez-Navarro, J. M. Riquelme-Dominguez, M. Carranza-Garcia, F. M. Gonzalez-Longatt) and month (Apr. 2025).",
@@ -14,29 +14,45 @@
       "[17] Dropped P. Sarajcev et al. (2021, Zenodo 10.5281/zenodo.4521886) from active paper bibliography because it is a short-circuit TSA dataset never individually cited in the paper.",
       "[18] Fixed hallucinated author 'A. Brown et al.' to verified authors A. B. Kilembe, R. I. Hamilton, and P. N. Papadopoulos (Int. J. Electr. Power Energy Syst., vol. 170, Art. no. 110885, Sep. 2025, doi:10.1016/j.ijepes.2025.110885).",
       "[21] Corrected Platt chapter title and year to MIT Press 2000 ('Probabilities for SV machines', pp. 61-74).",
-      "Added 9 verified missing core references (D20 + Task 3/5.1/6): Anderson & Mirheydar (1990), Milano & Ortega (2017), L. Liu et al. (2020), Dhanuja Lekshmi J. et al. (2024), X. Liu et al. (KPEC/NREL 2022), Lei et al. (JASA 2018), Romano et al. (NeurIPS 2019), Holm (1979), and IEC/IEEE 60255-118-1-2018."
-    ]
+      "Added 9 verified missing core references (D20 + Task 3/5.1/6): Anderson & Mirheydar (1990), Milano & Ortega (2017), L. Liu et al. (2020), Dhanuja Lekshmi J. et al. (2024), X. Liu et al. (KPEC/NREL 2022), Lei et al. (JASA 2018), Romano et al. (NeurIPS 2019), Holm (1979), and IEC/IEEE 60255-118-1-2018.",
+      "[4] Fixed IEEE Std C37.118.1a-2014 note DOI from dead 404 (10.1109/IEEESTD.2014.6830177) to verified 10.1109/IEEESTD.2014.6804630.",
+      "[6] Restored verbatim primary-PDF CERC IEGC 2023 attribution (Reg. 30(1)-(2), Reg. 29(12) Table 2 & Note 2, Reg. 30(10)(f), and Annexure-2 Clause 6(b) >= 49.5 Hz nadir floor) from 180-Regulations.pdf / Gazette 180-GAZ.pdf and fixed dead 404 URL.",
+      "[13] & [16] Corrected CrossRef official issue months to Jun. 2026 (He et al., vol. 46) and Sep. 2026 (Shamseldein, vol. 25).",
+      "[33] & [34] Added CrossRef-verified citations for Clopper & Pearson (1934, doi:10.1093/biomet/26.4.404) and IEEE Committee Report (1973, doi:10.1109/TPAS.1973.293570).",
+      "Added 1:1 paper_ref numbering ('[1]'..'[34]') across all active entries."
+    ],
+    "doi_verified_count": 28,
+    "non_doi_verified_count": 6
   },
   "regulatory_provisions": {
     "cerc_iegc_2023": {
       "regulation": "Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023",
       "notification_no": "L-1/265/2022/CERC",
       "notification_date": "2023-05-29",
+      "gazette_no": "Part III Section 4, No. 488 (2023-07-11)",
       "effective_date": "2023-10-01",
-      "reg_30_1_to_2": "Nominal frequency 50.000 Hz; normal allowable operating band 49.900-50.050 Hz.",
-      "reg_29_12_ufr_stages": "Default UFR settings: Stage-1 UFLS = 49.40 Hz; Stages 2-4 = 49.20 Hz, 49.00 Hz, 48.80 Hz.",
+      "official_urls": [
+        "https://cercind.gov.in/Regulations/180-Regulations.pdf",
+        "https://cercind.gov.in/Regulations/180-GAZ.pdf"
+      ],
+      "reg_30_1_to_2": "The National Reference Frequency shall be 50.000 Hz and the allowable band of frequency shall be 49.900-50.050 Hz.",
+      "reg_29_12_table_2_ufr_stages": "Table 2 (Default UFR Settings): Stage-1 = 49.40 Hz, Stage-2 = 49.20 Hz, Stage-3 = 49.00 Hz, Stage-4 = 48.80 Hz.",
       "reg_29_12_note_2_verbatim": "Pumped storage hydro plants operating in pumping mode or ESS operating in charging mode shall be automatically disconnected before the first stage of UFR.",
-      "nadir_margin_basis": "Not in the final IEGC 2023 text as verified. Reg. 30 leaves the reference-contingency minimum inertia to NLDC. The 0.1 Hz margin above Stage-1 UFLS (nadir >= 49.5 Hz) is from CERC 2022 draft IEGC Explanatory Memorandum; previously mislabelled as verbatim Annexure-2.",
-      "cross_check_source": "IIT Kanpur CER IEGC-2023 training deck, https://cer.iitk.ac.in/assets/downloads/CBP/presentation/Day2/IEGC_2023.pdf (Reg. 30 band, Reg. 29(12) stages, Note 2)"
+      "reg_30_9_and_10f": "Reg. 30(9) requires minimum inertia stipulated by NLDC so post-reference-contingency nadir stays above UFLS; Reg. 30(10)(f) incorporates Annexure-2 for FRC and reserve estimation.",
+      "annexure_2_clause_6b_verbatim": "the nadir frequency should be at least 0.1 Hz above the first stage of under frequency load shedding scheme. This implies that the nadir frequency shall be above or 49.5 Hz (considering first stage of under frequency loading shedding setting as 49.4 Hz) for the reference contingency event",
+      "first_amendment_2024_check": "Confirmed unchanged in CERC (IEGC) (First Amendment) Regulations, 2024 (193.pdf, Gazette No. 880, 29 Oct. 2024)."
     }
   },
   "references": [
     {
       "id": "kundur1994",
+      "paper_ref": "[1]",
       "legacy_ref": "[1]",
       "category": "existing_verified",
       "type": "book",
-      "authors": ["P. Kundur"],
+      "authors": [
+        "P. Kundur"
+      ],
       "title": "Power System Stability and Control",
       "venue": "McGraw-Hill, New York, NY, USA",
       "year": 1994,
@@ -48,10 +64,13 @@
     },
     {
       "id": "pai1989",
+      "paper_ref": "[2]",
       "legacy_ref": "[2]",
       "category": "existing_verified",
       "type": "book",
-      "authors": ["M. A. Pai"],
+      "authors": [
+        "M. A. Pai"
+      ],
       "title": "Energy Function Analysis for Power System Stability",
       "venue": "Kluwer Academic Publishers, Boston, MA, USA",
       "year": 1989,
@@ -63,10 +82,15 @@
     },
     {
       "id": "athay1979",
+      "paper_ref": "[3]",
       "legacy_ref": "[3]",
       "category": "existing_verified",
       "type": "article",
-      "authors": ["T. Athay", "R. Podmore", "S. Virmani"],
+      "authors": [
+        "T. Athay",
+        "R. Podmore",
+        "S. Virmani"
+      ],
       "title": "A practical method for the direct analysis of transient stability",
       "venue": "IEEE Transactions on Power Apparatus and Systems",
       "volume": "PAS-98",
@@ -81,26 +105,32 @@
     },
     {
       "id": "ieee_c37_118_1_2011",
+      "paper_ref": "[4]",
       "legacy_ref": "[4]",
       "category": "existing_corrected",
       "type": "standard",
-      "authors": ["IEEE"],
+      "authors": [
+        "IEEE"
+      ],
       "title": "IEEE Standard for Synchrophasor Measurements for Power Systems",
       "venue": "IEEE Std C37.118.1-2011",
       "month": "Dec.",
       "year": 2011,
       "doi": "10.1109/IEEESTD.2011.6111219",
       "url": "https://doi.org/10.1109/IEEESTD.2011.6111219",
-      "notes": "Amended by IEEE Std C37.118.1a-2014 (doi: 10.1109/IEEESTD.2014.6830177) and superseded by dual-logo IEC/IEEE 60255-118-1-2018 (doi: 10.1109/IEEESTD.2018.8577045).",
+      "notes": "Amended by IEEE Std C37.118.1a-2014 (doi: 10.1109/IEEESTD.2014.6804630) and superseded by dual-logo IEC/IEEE 60255-118-1-2018 (doi: 10.1109/IEEESTD.2018.8577045).",
       "ieee_citation": "*IEEE Standard for Synchrophasor Measurements for Power Systems*, IEEE Std C37.118.1-2011, Dec. 2011, doi: 10.1109/IEEESTD.2011.6111219.",
       "verification_status": "VERIFIED_CORRECTED"
     },
     {
       "id": "ieee_c37_118_2_2024",
+      "paper_ref": "[5]",
       "legacy_ref": "[5]",
       "category": "existing_corrected",
       "type": "standard",
-      "authors": ["IEEE"],
+      "authors": [
+        "IEEE"
+      ],
       "title": "IEEE Standard for Synchrophasor Data Transfer for Power Systems",
       "venue": "IEEE Std C37.118.2-2024",
       "month": "Dec.",
@@ -112,26 +142,36 @@
     },
     {
       "id": "cerc_iegc_2023",
+      "paper_ref": "[6]",
       "legacy_ref": "[6] / [M6]",
       "category": "existing_corrected",
       "type": "regulation",
-      "authors": ["Central Electricity Regulatory Commission (CERC)"],
+      "authors": [
+        "Central Electricity Regulatory Commission (CERC)"
+      ],
       "title": "Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023",
       "venue": "Notification No. L-1/265/2022/CERC, New Delhi, India",
       "month": "May",
       "year": 2023,
       "doi": null,
-      "url": "https://cercind.gov.in/regulations/IEGC-2023.pdf",
-      "notes": "Notified May 29, 2023 (effective Oct. 1, 2023). Reg. 29(12) sets Stage-1 UFLS at 49.40 Hz; Note 2 mandates PSP/ESS charging disconnect before Stage-1 UFR. The study threshold 49.50 Hz adds the 0.10 Hz nadir margin proposed in the CERC 2022 draft IEGC Explanatory Memorandum.",
-      "ieee_citation": "Central Electricity Regulatory Commission (CERC), *Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023*, Notification No. L-1/265/2022/CERC, New Delhi, India, May 29, 2023 (effective Oct. 1, 2023).",
-      "verification_status": "VERIFIED_CORRECTED"
+      "url": "https://cercind.gov.in/Regulations/180-Regulations.pdf",
+      "notes": "Notified May 29, 2023 (Gazette No. 488, Jul. 11, 2023; effective Oct. 1, 2023). Reg. 30(1)-(2): 50.000 Hz nominal, 49.900-50.050 Hz allowable band. Reg. 29(12) Table 2: Stage-1 UFLS 49.40 Hz (Stages 2-4: 49.20/49.00/48.80 Hz) & Note 2 PSP/ESS disconnect prior to Stage-1 UFR. Annexure-2 Clause 6(b) (incorporated by Reg. 30(10)(f)): reference-contingency nadir >= 49.50 Hz (>= 0.10 Hz above Stage-1 UFLS).",
+      "ieee_citation": "Central Electricity Regulatory Commission (CERC), *Central Electricity Regulatory Commission (Indian Electricity Grid Code) Regulations, 2023*, Notification No. L-1/265/2022/CERC, New Delhi, India, May 29, 2023 (Gazette No. 488, Jul. 11, 2023; effective Oct. 1, 2023). [Online]. Available: https://cercind.gov.in/Regulations/180-Regulations.pdf",
+      "verification_status": "VERIFIED_CORRECTED",
+      "gazette_url": "https://cercind.gov.in/Regulations/180-GAZ.pdf"
     },
     {
       "id": "zhang2022csee",
+      "paper_ref": "[7]",
       "legacy_ref": "[7]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["Y. Zhang", "Q. Guo", "Y. Zhou", "H. Sun"],
+      "authors": [
+        "Y. Zhang",
+        "Q. Guo",
+        "Y. Zhou",
+        "H. Sun"
+      ],
       "title": "Online frequency security assessment based on analytical model considering limiting modules",
       "venue": "CSEE Journal of Power and Energy Systems",
       "volume": "8",
@@ -146,10 +186,15 @@
     },
     {
       "id": "li2022ijepes",
+      "paper_ref": "[8]",
       "legacy_ref": "[8]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["H. Li", "C. Li", "Y. Liu"],
+      "authors": [
+        "H. Li",
+        "C. Li",
+        "Y. Liu"
+      ],
       "title": "Machine learning-based frequency security early warning considering uncertainty of renewable generation",
       "venue": "International Journal of Electrical Power & Energy Systems",
       "volume": "134",
@@ -163,10 +208,16 @@
     },
     {
       "id": "wang2021iet",
+      "paper_ref": "[9]",
       "legacy_ref": "[9]",
       "category": "existing_verified",
       "type": "article",
-      "authors": ["C. Wang", "B. Li", "C. Liu", "P. Li"],
+      "authors": [
+        "C. Wang",
+        "B. Li",
+        "C. Liu",
+        "P. Li"
+      ],
       "title": "Convolutional neural network-based power system frequency security assessment",
       "venue": "IET Energy Systems Integration",
       "volume": "3",
@@ -181,6 +232,7 @@
     },
     {
       "id": "jimenez2025neurocomputing",
+      "paper_ref": "[10]",
       "legacy_ref": "[10]",
       "category": "existing_corrected_critical",
       "type": "article",
@@ -204,10 +256,16 @@
     },
     {
       "id": "boronuosi2025rineng",
+      "paper_ref": "[11]",
       "legacy_ref": "[11]",
       "category": "existing_corrected_critical",
       "type": "article",
-      "authors": ["F. Boronuosi", "S. Azad", "M.-T. Ameli", "M. R. Shadi"],
+      "authors": [
+        "F. Boronuosi",
+        "S. Azad",
+        "M.-T. Ameli",
+        "M. R. Shadi"
+      ],
       "title": "Dynamic security assessment of power systems using a deep learning and GAIN-based approach for addressing missing data",
       "venue": "Results in Engineering",
       "volume": "27",
@@ -222,10 +280,17 @@
     },
     {
       "id": "paldino2026ijepes",
+      "paper_ref": "[12]",
       "legacy_ref": "[12]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["G. M. Paldino", "R. Petit", "S. Iuliano", "A. Vaccaro", "G. Bontempi"],
+      "authors": [
+        "G. M. Paldino",
+        "R. Petit",
+        "S. Iuliano",
+        "A. Vaccaro",
+        "G. Bontempi"
+      ],
       "title": "Topology-aware feature engineering for data-driven Dynamic Security Assessment using electricity market data",
       "venue": "International Journal of Electrical Power & Energy Systems",
       "volume": "177",
@@ -239,27 +304,40 @@
     },
     {
       "id": "he2026segan",
+      "paper_ref": "[13]",
       "legacy_ref": "[13]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["W. He", "X.-P. Pan", "J.-P. Guo", "X.-R. Sun", "P. Zhou"],
+      "authors": [
+        "W. He",
+        "X.-P. Pan",
+        "J.-P. Guo",
+        "X.-R. Sun",
+        "P. Zhou"
+      ],
       "title": "Frequency stability assessment under partial observability: A mixed Gramian Angular Field and ConvNeXt approach",
       "venue": "Sustainable Energy, Grids and Networks",
       "volume": "46",
       "article_number": "102272",
-      "month": "Apr.",
+      "month": "Jun.",
       "year": 2026,
       "doi": "10.1016/j.segan.2026.102272",
       "url": "https://doi.org/10.1016/j.segan.2026.102272",
-      "ieee_citation": "W. He, X.-P. Pan, J.-P. Guo, X.-R. Sun, and P. Zhou, \"Frequency stability assessment under partial observability: A mixed Gramian Angular Field and ConvNeXt approach,\" *Sustain. Energy Grids Netw.*, vol. 46, Art. no. 102272, Apr. 2026, doi: 10.1016/j.segan.2026.102272.",
+      "ieee_citation": "W. He, X.-P. Pan, J.-P. Guo, X.-R. Sun, and P. Zhou, \"Frequency stability assessment under partial observability: A mixed Gramian Angular Field and ConvNeXt approach,\" *Sustain. Energy Grids Netw.*, vol. 46, Art. no. 102272, Jun. 2026, doi: 10.1016/j.segan.2026.102272.",
       "verification_status": "VERIFIED_CORRECTED"
     },
     {
       "id": "aygul2026knosys",
+      "paper_ref": "[14]",
       "legacy_ref": "[14]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["K. Aygul", "N. Aksoy", "F. Kucuktezcan", "I. Genc"],
+      "authors": [
+        "K. Aygul",
+        "N. Aksoy",
+        "F. Kucuktezcan",
+        "I. Genc"
+      ],
       "title": "From black box to decision support: An interpretable clustering-based ensemble for dynamic security assessment in modern power systems",
       "venue": "Knowledge-Based Systems",
       "volume": "338",
@@ -273,10 +351,17 @@
     },
     {
       "id": "wu2026ijepes",
+      "paper_ref": "[15]",
       "legacy_ref": "[15]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["J. Wu", "J. Li", "F. Shi", "L. Li", "Z. Zhang"],
+      "authors": [
+        "J. Wu",
+        "J. Li",
+        "F. Shi",
+        "L. Li",
+        "Z. Zhang"
+      ],
       "title": "Data-driven integrated method for frequency security assessment and control in power systems",
       "venue": "International Journal of Electrical Power & Energy Systems",
       "volume": "176",
@@ -290,28 +375,36 @@
     },
     {
       "id": "shamseldein2026dsasafetybench",
+      "paper_ref": "[16]",
       "legacy_ref": "[16]",
       "category": "existing_verified",
       "type": "article",
-      "authors": ["M. Shamseldein"],
+      "authors": [
+        "M. Shamseldein"
+      ],
       "title": "DSA-SafetyBench: A safety-aware benchmark for artificial-intelligence-based dynamic security assessment in energy systems",
       "venue": "Energy and AI",
       "volume": "25",
       "article_number": "100811",
-      "month": "Jun.",
+      "month": "Sep.",
       "year": 2026,
       "doi": "10.1016/j.egyai.2026.100811",
       "url": "https://doi.org/10.1016/j.egyai.2026.100811",
       "correction_note": "Confirmed REAL published paper via publisher record (#38), explicitly rebutting the Stage 0 brief's search miss; retained with complete volume/article/month metadata.",
-      "ieee_citation": "M. Shamseldein, \"DSA-SafetyBench: A safety-aware benchmark for artificial-intelligence-based dynamic security assessment in energy systems,\" *Energy AI*, vol. 25, Art. no. 100811, Jun. 2026, doi: 10.1016/j.egyai.2026.100811.",
+      "ieee_citation": "M. Shamseldein, \"DSA-SafetyBench: A safety-aware benchmark for artificial-intelligence-based dynamic security assessment in energy systems,\" *Energy AI*, vol. 25, Art. no. 100811, Sep. 2026, doi: 10.1016/j.egyai.2026.100811.",
       "verification_status": "VERIFIED"
     },
     {
       "id": "kilembe2025shap",
+      "paper_ref": "[17]",
       "legacy_ref": "[18]",
       "category": "existing_corrected_critical",
       "type": "article",
-      "authors": ["A. B. Kilembe", "R. I. Hamilton", "P. N. Papadopoulos"],
+      "authors": [
+        "A. B. Kilembe",
+        "R. I. Hamilton",
+        "P. N. Papadopoulos"
+      ],
       "title": "Explainable machine learning: A SHAP value-based approach to locational frequency stability",
       "venue": "International Journal of Electrical Power & Energy Systems",
       "volume": "170",
@@ -326,10 +419,13 @@
     },
     {
       "id": "breiman2001rf",
+      "paper_ref": "[18]",
       "legacy_ref": "[19]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["L. Breiman"],
+      "authors": [
+        "L. Breiman"
+      ],
       "title": "Random forests",
       "venue": "Machine Learning",
       "volume": "45",
@@ -344,10 +440,13 @@
     },
     {
       "id": "friedman2001gbm",
+      "paper_ref": "[19]",
       "legacy_ref": "[20]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["J. H. Friedman"],
+      "authors": [
+        "J. H. Friedman"
+      ],
       "title": "Greedy function approximation: A gradient boosting machine",
       "venue": "The Annals of Statistics",
       "volume": "29",
@@ -362,10 +461,13 @@
     },
     {
       "id": "platt2000sv",
+      "paper_ref": "[20]",
       "legacy_ref": "[21]",
       "category": "existing_corrected",
       "type": "incollection",
-      "authors": ["J. C. Platt"],
+      "authors": [
+        "J. C. Platt"
+      ],
       "title": "Probabilities for SV machines",
       "venue": "Advances in Large-Margin Classifiers, A. J. Smola et al., Eds., Cambridge, MA, USA: MIT Press",
       "pages": "61-74",
@@ -379,10 +481,14 @@
     },
     {
       "id": "zadrozny2002kdd",
+      "paper_ref": "[21]",
       "legacy_ref": "[22]",
       "category": "existing_corrected",
       "type": "inproceedings",
-      "authors": ["B. Zadrozny", "C. Elkan"],
+      "authors": [
+        "B. Zadrozny",
+        "C. Elkan"
+      ],
       "title": "Transforming classifier scores into accurate multiclass probability estimates",
       "venue": "Proc. 8th ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining, Edmonton, AB, Canada",
       "pages": "694-699",
@@ -395,10 +501,14 @@
     },
     {
       "id": "niculescu2005icml",
+      "paper_ref": "[22]",
       "legacy_ref": "[23]",
       "category": "existing_corrected",
       "type": "inproceedings",
-      "authors": ["A. Niculescu-Mizil", "R. Caruana"],
+      "authors": [
+        "A. Niculescu-Mizil",
+        "R. Caruana"
+      ],
       "title": "Predicting good probabilities with supervised learning",
       "venue": "Proc. 22nd Int. Conf. Machine Learning (ICML), Bonn, Germany",
       "pages": "625-632",
@@ -411,10 +521,13 @@
     },
     {
       "id": "brier1950mwr",
+      "paper_ref": "[23]",
       "legacy_ref": "[24]",
       "category": "existing_corrected",
       "type": "article",
-      "authors": ["G. W. Brier"],
+      "authors": [
+        "G. W. Brier"
+      ],
       "title": "Verification of forecasts expressed in terms of probability",
       "venue": "Monthly Weather Review",
       "volume": "78",
@@ -429,10 +542,14 @@
     },
     {
       "id": "anderson1990sfr",
+      "paper_ref": "[24]",
       "legacy_ref": "[M1]",
       "category": "added_core",
       "type": "article",
-      "authors": ["P. M. Anderson", "M. Mirheydar"],
+      "authors": [
+        "P. M. Anderson",
+        "M. Mirheydar"
+      ],
       "title": "A low-order system frequency response model",
       "venue": "IEEE Transactions on Power Systems",
       "volume": "5",
@@ -447,10 +564,14 @@
     },
     {
       "id": "milano2017freqdivider",
+      "paper_ref": "[25]",
       "legacy_ref": "[M2] / [R4]",
       "category": "added_core",
       "type": "article",
-      "authors": ["F. Milano", "Á. Ortega"],
+      "authors": [
+        "F. Milano",
+        "Á. Ortega"
+      ],
       "title": "Frequency divider",
       "venue": "IEEE Transactions on Power Systems",
       "volume": "32",
@@ -465,10 +586,18 @@
     },
     {
       "id": "liu2020analytical",
+      "paper_ref": "[26]",
       "legacy_ref": "[M3] / [R5]",
       "category": "added_core",
       "type": "article",
-      "authors": ["L. Liu", "W. Li", "Y. Ba", "J. Shen", "C. Jin", "K. Wen"],
+      "authors": [
+        "L. Liu",
+        "W. Li",
+        "Y. Ba",
+        "J. Shen",
+        "C. Jin",
+        "K. Wen"
+      ],
       "title": "An analytical model for frequency nadir prediction following a major disturbance",
       "venue": "IEEE Transactions on Power Systems",
       "volume": "35",
@@ -483,10 +612,15 @@
     },
     {
       "id": "lekshmi2024nadir",
+      "paper_ref": "[27]",
       "legacy_ref": "[M4] / [R6]",
       "category": "added_core",
       "type": "article",
-      "authors": ["Dhanuja Lekshmi J.", "Z. H. Rather", "B. C. Pal"],
+      "authors": [
+        "Dhanuja Lekshmi J.",
+        "Z. H. Rather",
+        "B. C. Pal"
+      ],
       "title": "Online estimation of disturbance size and frequency nadir prediction in renewable energy integrated power systems",
       "venue": "IEEE Transactions on Power Systems",
       "volume": "39",
@@ -501,10 +635,19 @@
     },
     {
       "id": "liu2022kpec",
+      "paper_ref": "[28]",
       "legacy_ref": "[M5]",
       "category": "added_core",
       "type": "inproceedings",
-      "authors": ["X. Liu", "J. Xie", "X. Fang", "H. Yuan", "B. Wang", "H. Wu", "J. Tan"],
+      "authors": [
+        "X. Liu",
+        "J. Xie",
+        "X. Fang",
+        "H. Yuan",
+        "B. Wang",
+        "H. Wu",
+        "J. Tan"
+      ],
       "title": "A comparison of machine learning methods for frequency nadir estimation in power systems",
       "venue": "Proc. IEEE Kansas Power and Energy Conference (KPEC), Manhattan, KS, USA",
       "pages": "1-5",
@@ -518,10 +661,17 @@
     },
     {
       "id": "lei2018conformal",
+      "paper_ref": "[29]",
       "legacy_ref": "[M7a]",
       "category": "added_core",
       "type": "article",
-      "authors": ["J. Lei", "M. G'Sell", "A. Rinaldo", "R. J. Tibshirani", "L. Wasserman"],
+      "authors": [
+        "J. Lei",
+        "M. G'Sell",
+        "A. Rinaldo",
+        "R. J. Tibshirani",
+        "L. Wasserman"
+      ],
       "title": "Distribution-free predictive inference for regression",
       "venue": "Journal of the American Statistical Association",
       "volume": "113",
@@ -536,10 +686,15 @@
     },
     {
       "id": "romano2019cqr",
+      "paper_ref": "[30]",
       "legacy_ref": "[M7b]",
       "category": "added_core",
       "type": "inproceedings",
-      "authors": ["Y. Romano", "E. Patterson", "E. J. Candès"],
+      "authors": [
+        "Y. Romano",
+        "E. Patterson",
+        "E. J. Candès"
+      ],
       "title": "Conformalized quantile regression",
       "venue": "Advances in Neural Information Processing Systems (NeurIPS)",
       "volume": "32",
@@ -554,10 +709,13 @@
     },
     {
       "id": "holm1979stepdown",
+      "paper_ref": "[31]",
       "legacy_ref": "[M8] / [R8]",
       "category": "added_core",
       "type": "article",
-      "authors": ["S. Holm"],
+      "authors": [
+        "S. Holm"
+      ],
       "title": "A simple sequentially rejective multiple test procedure",
       "venue": "Scandinavian Journal of Statistics",
       "volume": "6",
@@ -572,10 +730,13 @@
     },
     {
       "id": "iec_ieee_60255_118_1_2018",
+      "paper_ref": "[32]",
       "legacy_ref": "[M9]",
       "category": "added_core",
       "type": "standard",
-      "authors": ["IEEE/IEC"],
+      "authors": [
+        "IEEE/IEC"
+      ],
       "title": "IEEE/IEC International Standard—Measuring Relays and Protection Equipment—Part 118-1: Synchrophasor for Power Systems—Measurements",
       "venue": "IEC/IEEE 60255-118-1-2018",
       "month": "Dec.",
@@ -585,13 +746,61 @@
       "notes": "Superseding dual-logo international update to IEEE Std C37.118.1-2011.",
       "ieee_citation": "*IEEE/IEC International Standard—Measuring Relays and Protection Equipment—Part 118-1: Synchrophasor for Power Systems—Measurements*, IEC/IEEE 60255-118-1-2018, Dec. 2018, doi: 10.1109/IEEESTD.2018.8577045.",
       "verification_status": "VERIFIED"
+    },
+    {
+      "id": "clopper1934biometrika",
+      "paper_ref": "[33]",
+      "legacy_ref": "[M10]",
+      "category": "added_core",
+      "type": "article",
+      "authors": [
+        "C. J. Clopper",
+        "E. S. Pearson"
+      ],
+      "title": "The use of confidence or fiducial limits illustrated in the case of the binomial",
+      "venue": "Biometrika",
+      "volume": "26",
+      "number": "4",
+      "pages": "404-413",
+      "month": "Dec.",
+      "year": 1934,
+      "doi": "10.1093/biomet/26.4.404",
+      "url": "https://doi.org/10.1093/biomet/26.4.404",
+      "ieee_citation": "C. J. Clopper and E. S. Pearson, \"The use of confidence or fiducial limits illustrated in the case of the binomial,\" *Biometrika*, vol. 26, no. 4, pp. 404-413, Dec. 1934, doi: 10.1093/biomet/26.4.404.",
+      "verification_status": "VERIFIED"
+    },
+    {
+      "id": "ieee_committee1973turbines",
+      "paper_ref": "[34]",
+      "legacy_ref": "[M11]",
+      "category": "added_core",
+      "type": "article",
+      "authors": [
+        "IEEE Committee Report"
+      ],
+      "title": "Dynamic models for steam and hydro turbines in power system studies",
+      "venue": "IEEE Transactions on Power Apparatus and Systems",
+      "volume": "PAS-92",
+      "number": "6",
+      "pages": "1904-1915",
+      "month": "Nov./Dec.",
+      "year": 1973,
+      "doi": "10.1109/TPAS.1973.293570",
+      "url": "https://doi.org/10.1109/TPAS.1973.293570",
+      "ieee_citation": "IEEE Committee Report, \"Dynamic models for steam and hydro turbines in power system studies,\" *IEEE Trans. Power App. Syst.*, vol. PAS-92, no. 6, pp. 1904-1915, Nov./Dec. 1973, doi: 10.1109/TPAS.1973.293570.",
+      "verification_status": "VERIFIED"
     }
   ],
   "dropped_references": [
     {
       "id": "sarajcev2021zenodo",
       "legacy_ref": "[17]",
-      "authors": ["P. Sarajčev", "A. Kunac", "G. Petrović", "M. Despalatović"],
+      "authors": [
+        "P. Sarajčev",
+        "A. Kunac",
+        "G. Petrović",
+        "M. Despalatović"
+      ],
       "title": "Power System Transient Stability Assessment Simulations Dataset - IEEE New England 39-bus test case",
       "venue": "Zenodo",
       "month": "Feb.",

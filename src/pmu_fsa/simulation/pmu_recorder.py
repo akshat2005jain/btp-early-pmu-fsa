@@ -28,7 +28,13 @@ def compute_crc_ccitt(data: bytes) -> int:
 
 @dataclass
 class PMUNoiseConfig:
-    """Gaussian noise standard deviations for synthetic PMU measurement channels."""
+    """Gaussian noise standard deviations for synthetic PMU measurement channels.
+
+    Note on IEEE C37.118.1 / IEC/IEEE 60255-118-1: the 5 mHz (0.005 Hz) steady-state
+    frequency-error (FE) specification is a maximum absolute error bound (both P-class
+    and M-class). Setting Gaussian ``sigma_f = 0.005 Hz`` therefore acts as a stricter
+    stochastic stress test (~31.8% of samples exceed 5 mHz; P99 |FE| ~= 12.9 mHz).
+    """
 
     sigma_f: float = 0.005  # Hz
     sigma_rocof: float = 0.02  # Hz/s
@@ -386,11 +392,16 @@ class PMURecorder:
         pmu_stream: Dict[str, Any],
         id_code: Optional[int] = None,
     ) -> bytes:
-        """Pack one timestamp into a simplified single-station IEEE C37.118.2-style binary data frame.
+        """Pack one timestamp into a simplified single-station IEEE C37.118.2-inspired emulation frame.
 
-        Encodes the 16-byte C37.118.2 header (SYNC=0xAA01, FRAMESIZE, IDCODE, SOC, FRACSEC, STAT),
-        32-bit float polar phasors (V_mag_pu, theta_rad), wide-area PMU FREQ deviation (Hz) and
-        causal DFREQ (Hz/s), and a 16-bit CRC-CCITT trailer.
+        Encodes the 16-byte C37.118.2-style header (SYNC=0xAA01, FRAMESIZE, IDCODE, SOC, FRACSEC, STAT),
+        32-bit float polar phasors (V_mag_pu, theta_rad), wide-area PMU frequency deviation (f - f_nom, Hz)
+        and causal DFREQ (Hz/s), and a 16-bit CRC-CCITT trailer.
+
+        Note: this is an emulation frame; IEEE C37.118.2 Table 9 stores actual frequency (Hz) in
+        32-bit floating-point FREQ (reserving deviation for 16-bit integer FREQ), whereas this
+        emulation frame stores ``freq_hz - f_nom`` in the float FREQ slot and reconstructs ``f_nom + freq_dev``
+        in :meth:`parse_frame`.
         """
         pmu_id = int(id_code if id_code is not None else self.id_code)
         soc = int(pmu_stream["soc"][frame_idx])

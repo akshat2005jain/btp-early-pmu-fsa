@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Train leak-free nadir regressors and calibrated security classifiers (50.0 Hz standard).
 
-Implements Task 5.4 matched validation hyperparameter tuning strictly on ``train -> val``
+Implements matched validation hyperparameter tuning strictly on ``train -> val``
 (never inspecting ``test`` or ``ood_test``), refits final point/probability models on
 ``train+val``, and calibrates finite-sample Split Conformal predictors strictly on the
 disjoint ``train -> val`` split (``N_cal = 70``).
@@ -744,7 +744,7 @@ def _export_conformal_diagnostics(
             ev = cp.evaluate_coverage(
                 X[mask], y_nadir[mask], alpha=alpha, threshold_hz=threshold_hz, boundary_margins=(0.10, 0.15)
             )
-            # Round floats cleanly for deterministic JSON
+            # Round floats for deterministic JSON
             b_clean: Dict[str, Any] = {}
             for bk, bv in ev["boundary"].items():
                 b_clean[bk] = {
@@ -1394,14 +1394,10 @@ def main(args=None) -> int:
                 stale_iso.unlink()
 
             primary_cal_key = f"calibrated_gb_{'iso' if parsed.calibration == 'isotonic' else 'platt'}"
-            if parsed.model_type == "all" and val_metrics_clf:
-                cal_cands = {
-                    k: val_metrics_clf[k]["brier_score"]
-                    for k in ("calibrated_gb_platt", "calibrated_gb_iso")
-                    if k in val_metrics_clf and "brier_score" in val_metrics_clf[k] and k in trained_clf_objects
-                }
-                if cal_cands:
-                    primary_cal_key = min(cal_cands, key=cal_cands.get)
+            if primary_cal_key not in trained_clf_objects:
+                primary_cal_key = next(
+                    k for k in ("calibrated_gb_platt", "calibrated_gb_iso") if k in trained_clf_objects
+                )
             primary_cal_model = trained_clf_objects[primary_cal_key]
             joblib.dump(primary_cal_model, out_dir / "calibrated_gb.joblib")
             test_metrics_clf["calibrated_gb"] = test_metrics_clf[primary_cal_key]
@@ -1542,14 +1538,10 @@ def main(args=None) -> int:
                 joblib.dump(cal_final, out_dir / f"{key_cal}.joblib")
 
             primary_ridge_cal_key = f"calibrated_ridge_{'iso' if parsed.calibration == 'isotonic' else 'platt'}"
-            if parsed.model_type == "all" and val_metrics_clf:
-                ridge_cands = {
-                    k: val_metrics_clf[k]["brier_score"]
-                    for k in ("calibrated_ridge_platt", "calibrated_ridge_iso")
-                    if k in val_metrics_clf and "brier_score" in val_metrics_clf[k] and k in trained_clf_objects
-                }
-                if ridge_cands:
-                    primary_ridge_cal_key = min(ridge_cands, key=ridge_cands.get)
+            if primary_ridge_cal_key not in trained_clf_objects:
+                primary_ridge_cal_key = next(
+                    k for k in ("calibrated_ridge_platt", "calibrated_ridge_iso") if k in trained_clf_objects
+                )
             primary_ridge_cal = trained_clf_objects[primary_ridge_cal_key]
             joblib.dump(primary_ridge_cal, out_dir / "calibrated_ridge.joblib")
             test_metrics_clf["calibrated_ridge"] = test_metrics_clf[primary_ridge_cal_key]
@@ -1610,32 +1602,32 @@ def main(args=None) -> int:
 
     if reg_rows:
         df_reg = pd.DataFrame(reg_rows)
-        df_reg.to_csv(tables_dir / "nadir_regression.csv", index=False)
+        df_reg.to_csv(tables_dir / "nadir_regression.csv", index=False, lineterminator="\n")
         (tables_dir / "nadir_regression.md").write_text(_df_to_markdown(df_reg), encoding="utf-8")
 
     if clf_rows:
         df_clf = pd.DataFrame(clf_rows)
-        df_clf.to_csv(tables_dir / "security_classification.csv", index=False)
+        df_clf.to_csv(tables_dir / "security_classification.csv", index=False, lineterminator="\n")
         (tables_dir / "security_classification.md").write_text(_df_to_markdown(df_clf), encoding="utf-8")
 
     if model_cfg_rows:
         df_mcfg = pd.DataFrame(model_cfg_rows)
-        df_mcfg.to_csv(tables_dir / "model_configurations.csv", index=False)
+        df_mcfg.to_csv(tables_dir / "model_configurations.csv", index=False, lineterminator="\n")
         (tables_dir / "model_configurations.md").write_text(_df_to_markdown(df_mcfg), encoding="utf-8")
 
     if cal_comp_rows:
         df_cal = pd.DataFrame(cal_comp_rows)
-        df_cal.to_csv(tables_dir / "calibration_comparison.csv", index=False)
+        df_cal.to_csv(tables_dir / "calibration_comparison.csv", index=False, lineterminator="\n")
         (tables_dir / "calibration_comparison.md").write_text(_df_to_markdown(df_cal), encoding="utf-8")
 
     if subgroup_rows:
         df_sub = pd.DataFrame(subgroup_rows)
-        df_sub.to_csv(tables_dir / "subgroup_performance.csv", index=False)
+        df_sub.to_csv(tables_dir / "subgroup_performance.csv", index=False, lineterminator="\n")
         (tables_dir / "subgroup_performance.md").write_text(_df_to_markdown(df_sub), encoding="utf-8")
 
     if threshold_sweep_rows:
         df_thr = pd.DataFrame(threshold_sweep_rows)
-        df_thr.to_csv(tables_dir / "threshold_sweep_safety.csv", index=False)
+        df_thr.to_csv(tables_dir / "threshold_sweep_safety.csv", index=False, lineterminator="\n")
         (tables_dir / "threshold_sweep_safety.md").write_text(_df_to_markdown(df_thr), encoding="utf-8")
 
     primary_cal_info = test_metrics_clf.get("calibrated_gb", {})
@@ -1675,6 +1667,8 @@ def main(args=None) -> int:
         },
         "val_selected_best_regressor": best_reg_key,
         "val_selected_best_classifier": best_clf_key,
+        "recommended_regressor": "linear",
+        "recommended_classifier": f"calibrated_ridge_{'iso' if parsed.calibration == 'isotonic' else 'platt'}",
         "calibration_method": parsed.calibration,
         "effective_calibration_method": primary_cal_info.get("effective_method", parsed.calibration),
         "calibration_fallback_used": primary_cal_info.get("fallback_used", False),

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 186" width="820" height="186" role="img" aria-label="AC Power Flow to Kron Reduction and RK45 Integration">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#133b5c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0e7490"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="820" height="186" rx="8" fill="#fbfdff" stroke="#d2dde8" stroke-width="1.2"/>
+
+  <text x="410" y="24" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="13.5" font-weight="700" fill="#0f2942">
+    Network-to-Dynamics Pipeline: AC Power Flow, Kron Reduction &amp; 6-Iteration t0+ Conductance Update
+  </text>
+
+  <rect x="20" y="46" width="172" height="122" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="106" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10.5" font-weight="700" fill="#0369a1">Stage A: Pre-Fault PF</text>
+  <text x="106" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.1" fill="#1e293b">39 buses, 46 branches</text>
+  <text x="106" y="99" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.1" fill="#1e293b">Newton–Raphson AC PF</text>
+  <text x="106" y="114" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.1" fill="#0369a1">Mismatch &lt; 10⁻¹¹ pu</text>
+  <text x="106" y="131" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" fill="#475569">Compute constant E'_i</text>
+  <text x="106" y="145" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" fill="#475569">behind transient X'_d,i</text>
+  <text x="106" y="160" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.4" fill="#64748b">dynamic_engine.py:65</text>
+
+  <line x1="192" y1="107" x2="218" y2="107" stroke="#133b5c" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="220" y="46" width="180" height="122" rx="7" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="310" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10.5" font-weight="700" fill="#92400e">Stage B: Schur / Kron</text>
+  <text x="310" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.1" fill="#1e293b">Eliminate 39 network nodes</text>
+  <text x="310" y="101" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.4" font-weight="700" fill="#92400e">Y_red = Y_GG − Y_GN Y_NN⁻¹ Y_NG</text>
+  <text x="310" y="118" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.1" fill="#1e293b">49×49 aug. → 10×10 Y_red</text>
+  <text x="310" y="134" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.9" fill="#0f2942">Voltage map: V_bus = K E'</text>
+  <text x="310" y="148" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.6" fill="#475569">K = −Y_NN⁻¹ Y_NG (39×10)</text>
+  <text x="310" y="160" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.4" fill="#64748b">dynamic_engine.py:204</text>
+
+  <line x1="400" y1="107" x2="426" y2="107" stroke="#133b5c" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="428" y="46" width="186" height="122" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="521" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10.5" font-weight="700" fill="#991b1b">Stage C: t0+ Trip &amp; 6-Iter</text>
+  <text x="521" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.0" fill="#1e293b">Trip unit j (η=1.0 or 0.4/0.7)</text>
+  <text x="521" y="99" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.0" fill="#991b1b" font-weight="700">6 fixed-point load updates:</text>
+  <text x="521" y="114" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.9" fill="#1e293b">G_L = P_L / max(|V_post|², 0.65)</text>
+  <text x="521" y="129" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.7" fill="#7f1d1d">Floor |V| ≥ √0.65 ≈ 0.8062 pu</text>
+  <text x="521" y="144" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.6" fill="#475569">Lock Y_red,post for t &gt; t0</text>
+  <text x="521" y="160" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.4" fill="#64748b">dynamic_engine.py:457</text>
+
+  <line x1="614" y1="107" x2="640" y2="107" stroke="#133b5c" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="642" y="46" width="158" height="122" rx="7" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+  <text x="721" y="66" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10.5" font-weight="700" fill="#065f46">Stage D: RK45 + Brent</text>
+  <text x="721" y="84" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.0" fill="#1e293b">30 coupled ODE states</text>
+  <text x="721" y="99" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="9.0" fill="#1e293b">(δ_i, Δω_i, P_m,i) × 10</text>
+  <text x="721" y="114" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.9" fill="#047857">rtol=1e-6, atol=1e-8</text>
+  <text x="721" y="129" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" fill="#1e293b">Dense quartic output</text>
+  <text x="721" y="144" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.8" fill="#065f46">+ Brent exact f_nadir</text>
+  <text x="721" y="160" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="8.4" fill="#64748b">dynamic_engine.py:878</text>
+
+</svg>
