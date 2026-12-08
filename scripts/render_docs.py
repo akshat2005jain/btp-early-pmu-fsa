@@ -18,8 +18,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Canonical (template_relative_path, output_relative_path) pairs
 DOC_TARGETS: Tuple[Tuple[str, str], ...] = (
     ("docs/templates/README.md.tmpl", "README.md"),
-    ("docs/templates/IEEE_BTP_Research_Paper.md.tmpl", "docs/IEEE_BTP_Research_Paper.md"),
-    ("docs/templates/BTP_Final_Presentation.html.tmpl", "docs/BTP_Final_Presentation.html"),
     ("docs/templates/generate_project_guide.py.tmpl", "scripts/generate_project_guide.py"),
 )
 
