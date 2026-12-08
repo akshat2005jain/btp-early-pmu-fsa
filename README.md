@@ -82,9 +82,9 @@ make test
 
 ## Declared Modeling Scope, Limitations & Future Work
 
-Two plant-level modeling abstractions are declared explicitly upfront (Section II-B of the paper) rather than treated as undisclosed caveats:
+Two plant-level modeling abstractions are declared explicitly upfront rather than treated as undisclosed caveats:
 
-1. **Classical 2nd-Order Synchronous Machine with 1st-Order Lag Governor (`T_g = 4.20 s`, no reheat; `3` ODE states per unit):** Combined with turbine headroom `Pmax = min((1 + 0.20)|Pm0|, S_rated)` (MVA used as MW cap at unity PF; capability sensitivity in Paper §VIII-A) enforced via a post-lag non-windup integrator limit (`dP_m/dt = 0` when pushing past `[0, P_max]`, applied `P_m,eff = clip(P_m, 0, P_max)`) and a 6-iteration `t0+` active-load conductance recalibration (`|V|^2 >= 0.65`, floor `sqrt(0.65) ≈ 0.8062 pu`) followed by fixed Kron-reduced `Y_red_post` for `t > t0`, single-lag governor dynamics produce post-trip nadirs in `[1.94, 3.07] s`—earlier than steam systems dominated by reheat lags.
+1. **Classical 2nd-Order Synchronous Machine with 1st-Order Lag Governor (`T_g = 4.20 s`, no reheat; `3` ODE states per unit):** Combined with turbine headroom `Pmax = min((1 + 0.20)|Pm0|, S_rated)` (MVA used as MW cap at unity PF; capability sensitivity in `results/tables/rating_basis_sensitivity.md`) enforced via a post-lag non-windup integrator limit (`dP_m/dt = 0` when pushing past `[0, P_max]`, applied `P_m,eff = clip(P_m, 0, P_max)`) and a 6-iteration `t0+` active-load conductance recalibration (`|V|^2 >= 0.65`, floor `sqrt(0.65) ≈ 0.8062 pu`) followed by fixed Kron-reduced `Y_red_post` for `t > t0`, single-lag governor dynamics produce post-trip nadirs in `[1.94, 3.07] s`—earlier than steam systems dominated by reheat lags.
 2. **Renewable Penetration via Uniform Inertia/Damping/Droop Scaling ("Approach B"):** Across the 9 non-slack units, synchronous inertia `H_i`, damping `D_i`, and inverse droop `R_sys,i^-1` scale uniformly by `1 - alpha` while active dispatch, AC network flows, and disturbance magnitudes remain fixed. Consequently, the aggregate SFR natural frequency and damping ratio remain approximately invariant (`< 0.3%`, due to the undisplaced slack unit at Bus 31) to RES share until turbine valve saturation activates.
 
 ### Key Operational Boundaries
@@ -102,13 +102,13 @@ Two plant-level modeling abstractions are declared explicitly upfront (Section I
 
 - **CERC IEGC 2023 Mapping:** Normal band `49.900–50.050 Hz` (Reg. 30(1)–(2)), Stage-1 UFLS relay pickup at `49.40 Hz` (Reg. 29(12) Table 2; Stages 2–4 at `49.20, 49.00, 48.80 Hz`, with Note 2 mandating automatic PSP pumping and ESS charging disconnection prior to Stage-1 UFR), and a **`49.50 Hz`** security threshold directly aligned with **Annexure-2, Clause 6(b)** (incorporated by Reg. 30(10)(f): *"nadir frequency shall be above or 49.5 Hz (considering first stage of under frequency loading shedding setting as 49.4 Hz)"*).
 - **14 Pre-Nadir PMU Features (`T_obs = 1.0 s`, `50 fps`):** Computed strictly over `[t_0, t_0 + T_obs]` with zero post-window leakage: initial `0.10 s` OLS slope (`rocof_init`), peak-negative and window-end causal `5-pt` backward OLS ROCOF (`rocof_peak_neg`, `rocof_end`), and full-window OLS ROCOF (`rocof_mean`); window-end and peak wide-area frequency drops (`freq_drop_end`, `freq_drop_max`); cumulative frequency-deviation integral (`freq_dev_integral`); deepest bus frequency drop (`bus_drop_worst`); peak inter-area frequency spread (`area_freq_spread_max`); mean cross-bus frequency standard deviation (`bus_freq_std_mean`); peak relative bus phase-angle divergence and tie-line angle excursion (`angle_divergence_max`, `tie_line_angle_excursion`); and early/window-mean ROCOF deceleration curvature (`freq_curvature_init`, `freq_curvature_mean`).
-- **Verification & Data Hygiene:** Every metric, CI, Holm–Bonferroni `p`-value, latency, width, and coverage across `README.md`, `docs/IEEE_BTP_Research_Paper.md`, `docs/BTP_Final_Presentation.html`, and `scripts/generate_project_guide.py` is rendered deterministically from `results/summary.json` via `scripts/render_docs.py` and guarded by `tests/test_doc_consistency.py`.
+- **Verification & Data Hygiene:** Every metric, CI, Holm–Bonferroni `p`-value, latency, width, and coverage across `README.md` and `scripts/generate_project_guide.py` is rendered deterministically from `results/summary.json` via `scripts/render_docs.py` and guarded by `tests/test_doc_consistency.py`.
 - **Standalone Benchmarks:** Re-run individual stages without rebuilding waveforms:
   - `PYTHONPATH=src python3 scripts/run_reserve_study.py --config configs/default_50hz.yaml` (4-margin reserve-adequacy crossover sweep)
   - `PYTHONPATH=src python3 scripts/build_summary.py` (re-aggregate `results/summary.json` from all tables & reports)
   - `PYTHONPATH=src python3 scripts/generate_figures.py` (regenerate all `17` dual PNG/PDF figures in `results/figures/`)
-  - `PYTHONPATH=src python3 scripts/render_docs.py` / `scripts/render_docs.py --check` (render and verify all 4 synchronized documents)
-  - `PYTHONPATH=src python3 scripts/build_pdfs.py` (rebuild the three PDFs with headless Chrome/Chromium; set `CHROME_BIN` if it is not found automatically; works offline, using the MathJax and marked.js copies in `docs/vendor/`)
+  - `PYTHONPATH=src python3 scripts/render_docs.py` / `scripts/render_docs.py --check` (render and verify synchronized project documents)
+  - `PYTHONPATH=src python3 scripts/build_pdfs.py` (rebuild the project guide PDF with headless Chrome/Chromium; set `CHROME_BIN` if it is not found automatically)
 
 ---
 
@@ -132,7 +132,7 @@ src/pmu_fsa/
   evaluation/            # Grouped CV, OOD, matched-noise, detection-delay, COI gap, Holm stats, latency
 scripts/                 # run_all.py, run_reserve_study.py, build_summary.py, render_docs.py, generate_figures.py
 results/                 # summary.json (SSOT), 55 CSV / 52 MD tables, 17 PNG+PDF figures
-docs/                    # Templates, 9-section IEEE paper, presentation deck, 34 verified references
+docs/                    # Templates, learning guide, 34 verified references
 tests/                   # 314 isolated unit, methodology, doc-consistency & E2E tests
 ```
 
@@ -140,7 +140,6 @@ tests/                   # 314 isolated unit, methodology, doc-consistency & E2E
 
 ## Documentation, Attribution & License
 
-- **Research Paper (9 IEEE Sections):** [`docs/IEEE_BTP_Research_Paper.md`](docs/IEEE_BTP_Research_Paper.md) | [`docs/IEEE_BTP_Research_Paper.pdf`](docs/IEEE_BTP_Research_Paper.pdf)
-- **Presentation & Complete Project Guide:** [`docs/BTP_Final_Presentation.html`](docs/BTP_Final_Presentation.html) | [`docs/BTP_Final_Presentation.pdf`](docs/BTP_Final_Presentation.pdf) | [`BTP_Complete_Project_Guide.pdf`](BTP_Complete_Project_Guide.pdf)
+- **Project Guide:** [`BTP_Complete_Project_Guide.pdf`](BTP_Complete_Project_Guide.pdf)
 - **Verified Bibliography Registry (34 Verified Entries: 28 DOI + 6 ISBN/URL/Regulatory):** [`docs/references_verified.md`](docs/references_verified.md) | [`docs/references_verified.json`](docs/references_verified.json)
 - **Authorship, Citation & License:** [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) | [`CITATION.cff`](CITATION.cff) | [`LICENSE`](LICENSE) (MIT License)

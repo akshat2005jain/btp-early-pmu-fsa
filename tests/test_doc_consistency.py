@@ -264,7 +264,7 @@ def test_summary_json_schema_completeness_and_no_nan_inf():
 def test_render_docs_check_passes_for_all_four_documents():
     ok, diffs, counts = check_all_docs(project_root=PROJECT_ROOT, summary_path=SUMMARY_PATH)
     assert ok, "Drift detected between templates+summary.json and rendered docs:\n" + "\n".join(diffs)
-    assert len(counts) == 4
+    assert len(counts) == len(DOC_TARGETS)
     for out_rel, n_ph in counts.items():
         assert n_ph >= 100, f"Expected substantial templating in {out_rel}, found only {n_ph} placeholders"
         rendered_text = (PROJECT_ROOT / out_rel).read_text(encoding="utf-8")
@@ -296,10 +296,9 @@ def test_all_empirical_numeric_tokens_in_four_docs_trace_to_summary_json():
         f"(or minimal domain allowlist): {json.dumps(untraced, indent=2)}"
     )
 
-    # Also verify SHA-256 dataset hash in README and Paper matches summary.json
+    # Also verify SHA-256 dataset hash in README matches summary.json
     expected_sha = summary["dataset"]["aggregate_sha256"]
     assert expected_sha in doc_texts["README.md"]
-    assert expected_sha in doc_texts["docs/IEEE_BTP_Research_Paper.md"]
 
 
 def test_deliberate_mutation_binding_propagates_and_triggers_drift_and_token_failures(tmp_path: Path):
@@ -346,7 +345,7 @@ def test_deliberate_mutation_binding_propagates_and_triggers_drift_and_token_fai
         output_root=stale_out,
     )
     assert not ok, "--check unexpectedly passed on un-rerendered docs after mutating summary.json"
-    assert len(diffs) == 4, f"Expected all 4 docs to show drift, got {len(diffs)}"
+    assert len(diffs) == len(DOC_TARGETS), f"Expected all {len(DOC_TARGETS)} docs to show drift, got {len(diffs)}"
 
     cli_check = subprocess.run(
         [
@@ -526,7 +525,7 @@ def test_task4_discrepancy_and_reference_registry_hygiene():
         "clopper1934biometrika", "ieee_committee1973turbines",
     }
     assert required_ids.issubset(ref_ids), f"Missing required verified refs: {required_ids - ref_ids}"
-    assert "A. Brown" not in (PROJECT_ROOT / "docs" / "IEEE_BTP_Research_Paper.md").read_text(encoding="utf-8")
+    assert all("A. Brown" not in str(r.get("authors", "")) for r in refs["references"])
 
 
 def test_prose_significance_claims_match_holm_flags():
